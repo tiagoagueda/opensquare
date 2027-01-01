@@ -1,5 +1,6 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
@@ -86,19 +87,59 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Ends a trade contract with a neighbour before its term is over (issue #245).</summary>
+    /// <summary>
+    /// Ends a trade contract with a neighbour before its term is over (issue #245), for the exit payment
+    /// (<see cref="UtilityTrade.ExitCents"/>, issue #1786). Refused when the city cannot pay it; free in the scenario editor.
+    /// </summary>
     public sealed class EndTradeContractCommand : ISimCommand
     {
         public readonly int Id;
 
+        [Net.RulesOnly] public readonly bool Editor;
+
         public string Reason { get; private set; }
 
-        public EndTradeContractCommand(int id) => Id = id;
+        /// <summary>What the city paid to leave it, cents.</summary>
+        public long PaidCents { get; private set; }
+
+        public EndTradeContractCommand(int id) : this(id, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public EndTradeContractCommand(int id, bool editor)
+        {
+            Id = id;
+            Editor = editor;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             UtilityTradeBook book = MapSession.HasMap ? UtilityTradeSession.Of(MapSession.Current) : null;
-            if (book == null || !book.End(Id)) Reason = Translations.Mark("There is no trade contract with that number.");
+            TradeContract contract = book?.Find(Id);
+            if (contract == null)
+            {
+                Reason = Translations.Mark("There is no trade contract with that number.");
+                return;
+            }
+
+            MunicipalBudget budget = Editor ? null : EconomySession.Current?.Budget;
+            long due = 0;
+            if (budget != null)
+            {
+                using EntityQuery q = entityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+                if (q.TryGetSingleton(out SimClock clock)) due = UtilityTrade.ExitCents(contract, GameCalendar.MonthNumber(clock.CalendarMs));
+            }
+
+            if (due > 0 && !budget.CanAfford(due))
+            {
+                Reason = Translations.Mark("The city cannot afford to leave the contract.");
+                return;
+            }
+
+            book.End(Id);
+            if (due <= 0) return;
+            budget.Pay(UtilityTradeSystem.ExitLine, due);
+            PaidCents = due;
         }
     }
 }

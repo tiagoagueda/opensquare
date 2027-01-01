@@ -184,7 +184,7 @@ namespace OpenSquare.Commands
             Undone = true;
             Answer = UndoAnswer.Applied;
             UndoLedger.Use(em, proof);
-            RoadCharges.Pay(owner, -PaidCents);
+            RoadCharges.Pay(owner, -PaidCents, SegmentCrossSection.Read(em, segment));
         }
     }
 }

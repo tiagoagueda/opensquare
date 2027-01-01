@@ -38,6 +38,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WorksThatAddToABuildingAreJudgedWithWhatItHasCostSoFar()
+        {
+            // Issue #1786: 2 M€ more on a 5 M€ building is 7 M€, over the mayor's 5 M€.
+            PoliticsWorld w = World(DefaultWorks());
+            Proposal p = w.Submit(PublicWorks.Request(w.PlayerPartyId, "Clinic", 2_000_000_00, 0f, 0f, 300, null, 7_000_000_00));
+            Assert.That(p.Rule.By, Is.EqualTo(Approver.Body));
+            Assert.That(p.CostCents, Is.EqualTo(2_000_000_00L), "the money asked for is still the extension's");
+            Assert.That(PublicWorks.Request(w.PlayerPartyId, "Clinic", 2_000_000_00, 0f, 0f, 300, null).JudgedCents, Is.EqualTo(2_000_000_00L));
+        }
+
+        [Test]
         public void SmallWorksGoAheadWithoutAProposalAndBigOnesGoToTheVote()
         {
             PoliticsWorld w = World(DefaultWorks());

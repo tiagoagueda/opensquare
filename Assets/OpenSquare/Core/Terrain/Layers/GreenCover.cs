@@ -47,6 +47,7 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             Natural => 0.45f,
             Protected => 0.55f,
+            LandCover.Grassland => 0.02f, // a lone tree now and then (issue #1824)
             Park => 0.25f,
             Agricultural => 0.05f,
             _ => 0f,
@@ -57,6 +58,7 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             Natural => 0.9f,
             Protected => 0.95f,
+            LandCover.Grassland => 0.9f,
             Park => 0.85f,
             Agricultural => 0.6f,
             _ => 0f,
@@ -158,15 +160,17 @@ namespace OpenSquare.Core.Terrain.Layers
         /// stand at a point, or below 0 where there is none; on natural and
         /// protected land it stands in for the class's default, so the cover
         /// follows the trees as they grow and are felled. Null: the defaults.
+        /// <paramref name="leftWoodCanopyAt"/> (issue #1823): the same for a wild
+        /// wood left on land planned for something else, below 0 where there is none.
         /// </summary>
         public static void Rebuild(NumberLayer treeCover, NumberLayer greenSpace, Func<float, float, byte> landUseAt, IReadOnlyList<Source> sources,
-            Func<float, float, float> standCanopyAt = null)
+            Func<float, float, float> standCanopyAt = null, Func<float, float, float> leftWoodCanopyAt = null)
         {
             if (treeCover == null) throw new ArgumentNullException(nameof(treeCover));
             if (greenSpace == null) throw new ArgumentNullException(nameof(greenSpace));
             sources ??= Array.Empty<Source>();
 
-            if (landUseAt != null) treeCover.Fill((x, z) => LandCanopy(landUseAt(x, z), x, z, standCanopyAt));
+            if (landUseAt != null) treeCover.Fill((x, z) => LandCanopy(landUseAt(x, z), x, z, standCanopyAt, leftWoodCanopyAt));
             else treeCover.Clear();
             for (int k = 0; k < sources.Count; k++)
             {
@@ -175,13 +179,7 @@ namespace OpenSquare.Core.Terrain.Layers
 
             treeCover.Flush();
 
-            float half = greenSpace.CellSize * 0.5f;
-            greenSpace.Fill((x, z) =>
-            {
-                float land = landUseAt != null ? LandGreenSpace(landUseAt(x, z)) : 0f;
-                float trees = treeCover.IsEmpty ? 0f : treeCover.Mean(new LayerArea(x - half, z - half, x + half, z + half));
-                return Math.Max(land, trees);
-            });
+            greenSpace.Fill((x, z) => LandGreen(treeCover, greenSpace.CellSize * 0.5f, landUseAt, x, z));
             for (int k = 0; k < sources.Count; k++)
             {
                 if (sources[k].Shape == Shape.Rectangle) Stamp(greenSpace, sources[k]);
@@ -190,8 +188,99 @@ namespace OpenSquare.Core.Terrain.Layers
             greenSpace.Flush();
         }
 
+        static float LandGreen(NumberLayer treeCover, float half, Func<float, float, byte> landUseAt, float x, float z)
+        {
+            float land = landUseAt != null ? LandGreenSpace(landUseAt(x, z)) : 0f;
+            float trees = treeCover.IsEmpty ? 0f : treeCover.Mean(new LayerArea(x - half, z - half, x + half, z + half));
+            return Math.Max(land, trees);
+        }
+
+        /// <summary>
+        /// The same as <see cref="Rebuild"/>, cell for cell and bit for bit, when since the last one only the forest stands
+        /// in <paramref name="areas"/> changed: only the cells there are worked out again (issue #1823), which on a large
+        /// map is a thousandth of the work.
+        /// </summary>
+        public static void Refresh(NumberLayer treeCover, NumberLayer greenSpace, Func<float, float, byte> landUseAt, IReadOnlyList<Source> sources,
+            Func<float, float, float> standCanopyAt, Func<float, float, float> leftWoodCanopyAt, IReadOnlyList<LayerArea> areas)
+        {
+            if (treeCover == null) throw new ArgumentNullException(nameof(treeCover));
+            if (greenSpace == null) throw new ArgumentNullException(nameof(greenSpace));
+            if (landUseAt == null) throw new ArgumentNullException(nameof(landUseAt));
+            sources ??= Array.Empty<Source>();
+            if (areas.Count == 0) return;
+
+            // A cell more on every side does no harm: what is worked out again comes out as it was.
+            var cells = new CellSet(treeCover, areas, treeCover.CellSize);
+            foreach ((int i, int j) in cells.All)
+            {
+                float x = treeCover.CellX(i), z = treeCover.CellZ(j);
+                treeCover.Set(i, j, LandCanopy(landUseAt(x, z), x, z, standCanopyAt, leftWoodCanopyAt));
+            }
+
+            for (int k = 0; k < sources.Count; k++)
+            {
+                if (sources[k].Shape == Shape.Ellipse) Stamp(treeCover, sources[k], cells);
+            }
+
+            treeCover.Flush();
+
+            // Every green cell that reads one of those.
+            cells = new CellSet(greenSpace, areas, greenSpace.CellSize + 3f * treeCover.CellSize);
+            foreach ((int i, int j) in cells.All) greenSpace.Set(i, j, LandGreen(treeCover, greenSpace.CellSize * 0.5f, landUseAt, greenSpace.CellX(i), greenSpace.CellZ(j)));
+            for (int k = 0; k < sources.Count; k++)
+            {
+                if (sources[k].Shape == Shape.Rectangle) Stamp(greenSpace, sources[k], cells);
+            }
+
+            greenSpace.Flush();
+        }
+
+        /// <summary>Some cells of a layer, each once.</summary>
+        sealed class CellSet
+        {
+            public readonly List<(int i, int j)> All = new List<(int i, int j)>();
+            readonly ulong[] m_Bits;
+            readonly int m_Width;
+            int m_MinI = int.MaxValue, m_MinJ = int.MaxValue, m_MaxI = -1, m_MaxJ = -1;
+
+            /// <summary>The cells centred in some areas, or within <paramref name="reach"/> metres of them.</summary>
+            public CellSet(NumberLayer layer, IReadOnlyList<LayerArea> areas, float reach)
+            {
+                m_Width = layer.CellsX;
+                m_Bits = new ulong[((long)layer.CellsX * layer.CellsZ + 63) / 64];
+                foreach (LayerArea a in areas)
+                {
+                    int i0 = Math.Max(0, (int)Math.Floor((a.MinX - reach - layer.OriginX) / layer.CellSize));
+                    int j0 = Math.Max(0, (int)Math.Floor((a.MinZ - reach - layer.OriginZ) / layer.CellSize));
+                    int i1 = Math.Min(layer.CellsX - 1, (int)Math.Ceiling((a.MaxX + reach - layer.OriginX) / layer.CellSize));
+                    int j1 = Math.Min(layer.CellsZ - 1, (int)Math.Ceiling((a.MaxZ + reach - layer.OriginZ) / layer.CellSize));
+                    for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        long c = (long)j * m_Width + i;
+                        if ((m_Bits[c >> 6] >> (int)(c & 63) & 1ul) != 0) continue;
+                        m_Bits[c >> 6] |= 1ul << (int)(c & 63);
+                        All.Add((i, j));
+                    }
+
+                    m_MinI = Math.Min(m_MinI, i0);
+                    m_MinJ = Math.Min(m_MinJ, j0);
+                    m_MaxI = Math.Max(m_MaxI, i1);
+                    m_MaxJ = Math.Max(m_MaxJ, j1);
+                }
+            }
+
+            public bool Reaches(int i0, int j0, int i1, int j1) => i0 <= m_MaxI && j0 <= m_MaxJ && i1 >= m_MinI && j1 >= m_MinJ;
+
+            public bool Has(int i, int j)
+            {
+                long c = (long)j * m_Width + i;
+                return (m_Bits[c >> 6] >> (int)(c & 63) & 1ul) != 0;
+            }
+        }
+
         /// <summary>The canopy of land at a point: the forest stand's on natural and protected land where there is one, else the class's default.</summary>
-        static float LandCanopy(byte landUse, float x, float z, Func<float, float, float> standCanopyAt)
+        static float LandCanopy(byte landUse, float x, float z, Func<float, float, float> standCanopyAt, Func<float, float, float> leftWoodCanopyAt)
         {
             if (standCanopyAt != null && (landUse == Natural || landUse == Protected))
             {
@@ -199,14 +288,18 @@ namespace OpenSquare.Core.Terrain.Layers
                 if (c >= 0f) return Math.Min(1f, c);
             }
 
-            return LandTreeCover(landUse);
+            float land = LandTreeCover(landUse);
+            if (leftWoodCanopyAt == null || landUse == Natural || landUse == Protected) return land;
+            return Math.Min(1f, Math.Max(land, leftWoodCanopyAt(x, z)));
         }
 
         /// <summary>Samples per cell side: each cell's share of a footprint is counted on a 4x4 grid.</summary>
         const int Sub = 4;
 
         /// <summary>Adds a source's share of each cell it covers (counted on a fixed grid of points in the cell). Call <see cref="NumberLayer.Flush"/> after.</summary>
-        public static void Stamp(NumberLayer layer, Source s)
+        public static void Stamp(NumberLayer layer, Source s) => Stamp(layer, s, null);
+
+        static void Stamp(NumberLayer layer, Source s, CellSet only)
         {
             if (!(s.Width > 0f) || !(s.Depth > 0f) || !(s.Share > 0f)) return;
             SinCosDegrees(s.YawDegrees, out float sin, out float cos);
@@ -218,6 +311,7 @@ namespace OpenSquare.Core.Terrain.Layers
             int j0 = Math.Max(0, (int)Math.Floor((s.Z - reach - layer.OriginZ) / cell - 0.5f));
             int i1 = Math.Min(layer.CellsX - 1, (int)Math.Ceiling((s.X + reach - layer.OriginX) / cell + 0.5f));
             int j1 = Math.Min(layer.CellsZ - 1, (int)Math.Ceiling((s.Z + reach - layer.OriginZ) / cell + 0.5f));
+            if (only != null && !only.Reaches(i0, j0, i1, j1)) return;
             float step = cell / Sub;
             float perPoint = s.Share / (Sub * Sub);
             for (int j = j0; j <= j1; j++)
@@ -225,6 +319,7 @@ namespace OpenSquare.Core.Terrain.Layers
                 float cz = layer.OriginZ + j * cell;
                 for (int i = i0; i <= i1; i++)
                 {
+                    if (only != null && !only.Has(i, j)) continue;
                     float cx = layer.OriginX + i * cell;
                     int inside = 0;
                     for (int b = 0; b < Sub; b++)

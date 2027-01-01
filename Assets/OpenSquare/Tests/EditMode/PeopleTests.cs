@@ -607,6 +607,52 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SavingsDebtsAndCarsMoveInWithAPartner()
+        {
+            // Issue #1788: forty single people, some in debt, some with a car.
+            PeopleWorld.Ensure(Em);
+            int today = (int)GameCalendar.DaysFromCivil(2026, 2, 1);
+            long cash = 0;
+            int cars = 0, electric = 0;
+            for (uint i = 1; i <= 40; i++)
+            {
+                Entity e = Em.CreateEntity(typeof(Household), typeof(Person));
+                var h = new Household { Id = i, HomeId = -1, CashCents = i % 5 == 0 ? -2_000_00 : i * 1_000_00, Cars = (byte)(i % 2), ElectricCars = (byte)(i % 4 == 1 ? 1 : 0) };
+                cash += h.CashCents;
+                cars += h.Cars;
+                electric += h.ElectricCars;
+                Em.SetComponentData(e, h);
+                Em.GetBuffer<Person>(e).Add(new Person { Id = i, Sex = i % 4 < 2 ? Sex.Female : Sex.Male, BirthDay = today - 30 * 365 });
+            }
+
+            int empty = 0;
+            for (int month = 0; month < 60; month++)
+            {
+                using NativeArray<Entity> all = HouseholdOps.SortedHouseholds(Em, Allocator.Temp);
+                HouseholdMonthSystem.PairUp(Em, all, new List<Entity>(), today, 7u, month);
+            }
+
+            using NativeArray<Entity> after = HouseholdOps.SortedHouseholds(Em, Allocator.Temp);
+            foreach (Entity e in after)
+            {
+                Household h = Em.GetComponentData<Household>(e);
+                if (Em.GetBuffer<Person>(e).Length == 0)
+                {
+                    empty++;
+                    Assert.That((h.CashCents, (int)h.Cars), Is.EqualTo((0L, 0)), "nothing is left behind in the empty home");
+                    continue;
+                }
+
+                cash -= h.CashCents;
+                cars -= h.Cars;
+                electric -= h.ElectricCars;
+            }
+
+            Assert.That(empty, Is.GreaterThan(0), "some paired up");
+            Assert.That((cash, cars, electric), Is.EqualTo((0L, 0, 0)), "what they had, the couples have");
+        }
+
+        [Test]
         public void TripsGoToTrafficAtTheirTimeAndComeBack()
         {
             Settle(300, 300, 120);

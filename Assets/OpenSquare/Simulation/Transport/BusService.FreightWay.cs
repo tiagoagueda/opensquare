@@ -6,16 +6,16 @@ namespace OpenSquare.Simulation.Transport
     public sealed partial class BusService
     {
         /// <summary>
-        /// Adds the routes a freight service's trains take from its yard to the end of the railway at the map edge, call by
-        /// call (#1358, the goods lens). False, and nothing added, when there is no such service or its track does not
+        /// Adds the routes a freight service's trains take from its yard to the end of the railway at the map edge, or to the
+        /// sorting yard (#1364), call by call (#1358, the goods lens). False, and nothing added, when there is no such service or its track does not
         /// reach. Each is a path search: keep them until the roads change. Not for the simulation.
         /// </summary>
         public bool TryFreightWay(int line, List<Route> into)
         {
             Line service = LineByNumber(line);
-            if (m_Sim == null || service == null || !service.Freight || service.OutsideIndex <= 0 || service.OutsideIndex >= service.Round.Count) return false;
+            if (m_Sim == null || service == null || !service.Freight || service.FarIndex <= 0 || service.FarIndex >= service.Round.Count) return false;
             int before = into.Count;
-            for (int i = 0; i < service.OutsideIndex; i++)
+            for (int i = 0; i < service.FarIndex; i++)
             {
                 Route route = LegRoute(service, service.Round[i], service.Round[i + 1]);
                 if (route == null)

@@ -109,6 +109,8 @@ namespace OpenSquare.Core.Economy
                     CashCents = h.Cash,
                     MonthlyIncomeCents = h.IncomeLastMonth,
                     HomeAssessedValueCents = h.HomeValue,
+                    OwnsHome = true,
+                    Dependants = h.Dependants,
                 });
             }
         }

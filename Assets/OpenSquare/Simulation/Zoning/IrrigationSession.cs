@@ -229,7 +229,10 @@ namespace OpenSquare.Simulation.Zoning
             return System.Math.Min(s.DemandM3PerDay, RiverAvailableM3s(s, out _) * Irrigation.SecondsPerDay);
         }
 
-        /// <summary>What a river intake may take now, m³/s: its share of what the river carries above its minimum flow.</summary>
+        /// <summary>
+        /// What a river intake may take now, m³/s: what irrigation may take of the stretch beside the towns' intakes
+        /// (<see cref="Irrigation.RiverAvailableM3s"/>), shared between the schemes on it by what they need (issue #1813).
+        /// </summary>
         static double RiverAvailableM3s(IrrigationScheme s, out int reach)
         {
             RiverFlow flow = RiverFlowSession.Current;
@@ -238,7 +241,14 @@ namespace OpenSquare.Simulation.Zoning
             RiverReach r = flow.Reach(reach);
             double minimum = UtilityRules.Current.Rivers.MinimumFlowPermille / 1000d * r.YearlyMeanM3s;
             // What arrives before the intakes take theirs (this one's own take included, so it does not chase itself down).
-            return System.Math.Max(0, r.InflowM3s + r.TakenM3s - minimum) * Irrigation.RiverTakePermille / 1000d;
+            double available = Irrigation.RiverAvailableM3s(r.Regulated ? r.FlowM3s : r.InflowM3s + r.TakenM3s, minimum, RiverFlowSession.TownTakeM3s(reach));
+            double all = 0d;
+            foreach (IrrigationScheme other in s_Works.Schemes)
+            {
+                if (other.Source == IrrigationSource.River && flow.ReachAt(other.Xs[0], other.Zs[0], IntakeReachM) == reach) all += other.DemandM3s;
+            }
+
+            return all > s.DemandM3s && all > 0d ? available * s.DemandM3s / all : available;
         }
 
         /// <summary>The river intakes' takes until the next solve (from <c>UtilitySystem.SetRiverExchanges</c>).</summary>

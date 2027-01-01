@@ -360,6 +360,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The file of ponds, in the map's water folder, beside the lines.</summary>
         public const string FileName = "ponds.bin";
 
+        /// <summary>The file of the lakes and reservoirs wider than a pond, in the same form (issue #1814): not drawn from their outlines, only known as still water.</summary>
+        public const string LakesFileName = "lakes.bin";
+
         const uint Magic = 0x5057534F; // "OSWP"
         const int Version = 1;
 
@@ -367,9 +370,9 @@ namespace OpenSquare.Core.Terrain
         const int MaxPonds = 1000000, MaxRings = 10000, MaxPoints = 1000000;
 
         /// <summary>Saves ponds into the folder (made if it is not there). With none, no file is written and an old one is removed.</summary>
-        public static void Write(string waterFolder, IReadOnlyList<WaterPond> ponds)
+        public static void Write(string waterFolder, IReadOnlyList<WaterPond> ponds, string fileName = FileName)
         {
-            string path = Path.Combine(waterFolder, FileName);
+            string path = Path.Combine(waterFolder, fileName);
             if (ponds == null || ponds.Count == 0)
             {
                 if (File.Exists(path)) File.Delete(path);
@@ -394,10 +397,10 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The ponds in a map's water folder; none when it has no file (a map imported before ponds were kept).</summary>
-        public static List<WaterPond> Read(string waterFolder)
+        public static List<WaterPond> Read(string waterFolder, string fileName = FileName)
         {
             var ponds = new List<WaterPond>();
-            string path = Path.Combine(waterFolder, FileName);
+            string path = Path.Combine(waterFolder, fileName);
             if (!File.Exists(path)) return ponds;
 
             // Unity's Mono reports bad compressed data as a bare IOException where .NET says InvalidDataException:

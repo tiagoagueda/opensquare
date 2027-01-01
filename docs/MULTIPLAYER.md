@@ -149,7 +149,9 @@ Multiplayer page and the "Could not connect" notice say so in short.
   connect out, from behind any router. On the VPS: open TCP 47625 in its
   firewall, then run the game headless, for example
   `OpenSquare -batchmode -nographics -osserver 47625 -osnewmap 4000,4000 -ospassword WORD -osadmin SECRET -osroles roles.txt`
-  (or `-osload city.ossave`). Players join at the VPS's address with the
+  (or `-osload city.ossave`). The new map starts with its road to the outside and
+  the grid and water connections, as from the menu; give a seed and a grid after the
+  size, or the code of a map copied on the New game page ([COMMANDS.md](COMMANDS.md)). Players join at the VPS's address with the
   password; whoever also gives the admin secret may be its mayor ("Who may
   join"). The game
   needs the same content on the server as on the players' machines ("Same
@@ -815,7 +817,10 @@ It travels as a name under a root every machine has: `maps:Lisboa`,
 `cache`, `scenarios`, `exports`, `MultiplayerSnapshots.ContentRoots`). A
 folder anywhere else is not sent; the receiver then finds the map as the
 load dialog does, by its `map.json` under its Maps folder or from its
-description.
+description. A copy of the same real place built from other data, such as other
+rivers, land use or climate (the `"Data"` hash of `map.json` differs,
+[MAPS.md](MAPS.md)), is refused, and the player is told to ask the host for the
+map's folder (issue #1819).
 
 **The loader** (`MultiplayerSnapshots.Load`, behind
 `MultiplayerRuntime.SnapshotLoader`). The bytes are untrusted:
@@ -858,7 +863,8 @@ alike.**
   "unsaved changes" question, not state; a joiner's starts empty.
 - `GovernanceSession.PendingLoad`, `PoliticsSession.PendingLoad`: the loaded
   government and politics, waiting for the first tick, written back as read
-  if hashed before it, rebuilt at it as on every load.
+  if hashed before it, rebuilt at its start (`ApplyCommandsSystem`), before
+  any command and any system that reads them, as on every load.
 - `GovernanceSession.LocalPlayer`: this machine's, by design; set by the
   loader (and by the runtime each frame).
 - The clocks and random numbers: saved (`core.clock`); every random stream
@@ -1034,6 +1040,10 @@ proof (issue #1070). Every undo is proved from state every machine has:
   sender's, no older than `MaxTicks`, and uses it up once it took something
   back (#2006). The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones;
+- what each player's stroke of the terraform brush has relaid so far (#1808, `RelayStrokes`) is worked
+  out from the commands, their player and the stroke's number in them, and saved
+  (`terrain.relay-strokes`), so every machine charges the same. A client that never raises the number
+  gains nothing over one who holds the button: a stroke ends after 3,000 steps or 144,000 ticks;
 - what moving pipes and cables cost under a placed or a service building
   (#1688) is kept with such a proof, by building. Placed buildings are undone
   without one, but that money comes back only with it, and only for those still
@@ -1048,7 +1058,8 @@ proof (issue #1070). Every undo is proved from state every machine has:
 Whether an undo is refused is known only as it applies, on every machine
 alike (#2006). One that takes nothing back leaves its proof
 (`UndoLedger.Holds` reads it, `UndoLedger.Use` uses it up), so its player can
-send it again when what was in its way is gone. One that takes back any part of
+send it again when what was in its way is gone. The wood its command felled stays
+felled and paid for as well (`WoodlandWorks.TakeBack`). One that takes back any part of
 what it names uses the proof up: the rest is an ordinary demolition, and nothing
 is paid back twice. Each undo command says which it was (`IUndoCommand.Answer`:
 applied, refused, or gone for good), and the sender's own machine keeps or drops

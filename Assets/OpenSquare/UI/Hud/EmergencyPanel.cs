@@ -341,6 +341,7 @@ namespace OpenSquare.UI
         {
             WinterServiceLevel level = RoadSnowSession.Level;
             WinterWork work = RoadSnowSession.LastWork;
+            bool deciding = PoliticalGate.ServiceLevelPending(Core.Politics.PlayerRequests.WinterService); // where the rules want a vote (issue #1796)
             // TRANSLATORS: A row in a panel in the emergency panel, beside the snow icon. {0} is the trucks; {1} is the ploughed; {2} is the gritted
             into.Add(Row(IconKind.Snow, Translations.T("Winter service: {0} trucks; last hour {1} ploughed, {2} gritted", RoadSnow.Trucks(level), work.Ploughed, work.Gritted)));
             var choices = Ui.Box("os-row", "os-wrap-items");
@@ -351,6 +352,12 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A tooltip in the emergency panel. {0} is the trucks; {1} is an amount of money
                 b.tooltip = Translations.T("{0} trucks, {1} a month", RoadSnow.Trucks(l), DisplayUnits.Money(RoadSnow.FleetMonthlyCents(l) / 100.0));
                 b.EnableInClassList("os-on", l == level);
+                if (deciding)
+                {
+                    b.SetEnabled(false);
+                    b.tooltip = Translations.T("The council is already deciding this service's level.");
+                }
+
                 choices.Add(b);
             }
 

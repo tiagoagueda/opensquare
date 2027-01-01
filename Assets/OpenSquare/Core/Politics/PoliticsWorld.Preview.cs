@@ -50,7 +50,10 @@ namespace OpenSquare.Core.Politics
         /// <summary>Seats for, against and in all, when an elected body decides; otherwise 0.</summary>
         public int SeatsFor, SeatsAgainst, SeatsTotal;
 
-        /// <summary>Whether the body would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is a body).</summary>
+        /// <summary>The day it may be put forward again when the same was turned down not long ago (<see cref="PoliticsWorld.RetryDay(ProposalRequest)"/>); 0 when it may be now.</summary>
+        public long RetryDay;
+
+        /// <summary>Whether the body, or the voters of a referendum, would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is one of them).</summary>
         public bool WouldPass;
     }
 
@@ -64,28 +67,57 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         public VotePreview Preview(ProposalRequest r, int maxHomes = 500)
         {
+            Proposal p = Draft(r);
+            p.Id = -1;
+            p.Payload = null;
+            VotePreview preview = Preview(p, maxHomes);
+            preview.RetryDay = RetryDay(r);
+            return preview;
+        }
+
+        /// <summary>
+        /// Whether <see cref="Submit"/> would enact <paramref name="r"/> at once, with no vote to forecast (issue #1791):
+        /// the mayor's own decision, the state's while the player acts as the state, or anything ruled by decree.
+        /// </summary>
+        public bool DecidedAtOnce(ProposalRequest r) => DecidedAtOnce(Draft(r));
+
+        /// <summary>How an open proposal would fare on today's count (issue #1791), counted on a copy: looking changes nothing. No homes are listed.</summary>
+        public VotePreview Forecast(Proposal open)
+        {
             var p = new Proposal
             {
-                Id = -1,
-                Kind = r.Kind ?? Decisions.Works,
-                Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
-                CostCents = Math.Max(0, r.CostCents),
-                HasLocation = r.HasLocation,
-                Location = r.Location,
-                RadiusM = Math.Max(0, r.RadiusM),
-                Stance = r.Stance,
-                Contested = r.Contested,
-                SponsorParty = r.SponsorParty,
-                SubmittedDay = Day,
+                Id = open.Id,
+                Kind = open.Kind,
+                Title = open.Title,
+                CostCents = open.CostCents,
+                HasLocation = open.HasLocation,
+                Location = open.Location,
+                RadiusM = open.RadiusM,
+                LocalImpactBp = open.LocalImpactBp,
+                CityImpactBp = open.CityImpactBp,
+                Stance = open.Stance,
+                Contested = open.Contested,
+                SponsorParty = open.SponsorParty,
+                Rule = open.Rule,
+                Stage = open.Stage,
+                SubmittedDay = open.SubmittedDay,
+                StageEndsDay = open.StageEndsDay,
+                GoesToReferendum = open.GoesToReferendum,
+                StateOpinion = open.StateOpinion,
+                RegionOpinion = open.RegionOpinion,
+                Petition = open.Petition,
+                PlayerVote = open.PlayerVote,
             };
-            if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
-            if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
-            p.Rule = m_Rules.ApprovalFor(p.Kind, p.CostCents);
+            return Preview(p, 0);
+        }
+
+        VotePreview Preview(Proposal p, int maxHomes)
+        {
             Count(p);
 
             var preview = new VotePreview
             {
-                DecidedBy = p.Rule.By,
+                DecidedBy = p.GoesToReferendum ? Approver.Referendum : p.Rule.By,
                 NeighbourElectors = p.LocalElectors,
                 NeighbourElectorsAgainst = p.LocalOpposed,
                 TownFor = p.CityFor,
@@ -116,7 +148,7 @@ namespace OpenSquare.Core.Politics
             IReadOnlyList<int> seats = SeatsIn(body);
             foreach (Party party in m_Parties)
             {
-                int s = p.Rule.By == Approver.Body && party.Id < seats.Count ? seats[party.Id] : 0;
+                int s = preview.DecidedBy == Approver.Body && party.Id < seats.Count ? seats[party.Id] : 0;
                 Vote vote = PartyVote(party, p, out PartyBallot ballot);
                 ballot.Seats = s;
                 preview.Parties.Add(new PartyPreview { PartyId = party.Id, Name = party.Name, Seats = s, Vote = vote, Ballot = ballot });
@@ -125,7 +157,7 @@ namespace OpenSquare.Core.Politics
                 else if (vote == Vote.Against) preview.SeatsAgainst += s;
             }
 
-            preview.WouldPass = p.Rule.By == Approver.Body
+            preview.WouldPass = preview.DecidedBy == Approver.Referendum ? preview.TownFor > preview.TownAgainst : preview.DecidedBy == Approver.Body
                 && Passes(p.Rule.Majority, new VoteRecord { For = preview.SeatsFor, Against = preview.SeatsAgainst, Total = preview.SeatsTotal });
             return preview;
         }

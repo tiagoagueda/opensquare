@@ -220,6 +220,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // the state fells what it pays for (#1823)
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
@@ -227,9 +228,16 @@ namespace OpenSquare.Commands
             {
                 // The whole bill, as the tool shows it (#619): the earthworks, bridges and tunnels are paid after
                 // the road is built, and a street over a valley once overdrew a town of 5 million by 13.
+                Core.Forestry.ForestStands.Felling wood = null;
                 long cents = owner == TransportOwner.Municipal
-                    ? RoadBills.RoadCents(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape)
+                    ? RoadBills.RoadCents(entityManager, Curve, section, Vertical, Context, out wood, Dig, Layout, Shape)
                     : RoadBills.StreetCents(null, section, Curve);
+                if (FellingPermit.Refuse(Issuer, wood) is string permit)   // #1823
+                {
+                    Reason = permit;
+                    return;
+                }
+
                 if (!RoadCharges.CanAfford(owner, cents))
                 {
                     Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this road."));
@@ -335,7 +343,7 @@ namespace OpenSquare.Commands
             }
             else
             {
-                budget.Receive("refund:roads", -cents);
+                budget.Refund("refund:roads", -cents, ProjectTags.ForRoad(HasTrack(section)));   // off what grants counted (#1786)
             }
         }
 
@@ -525,6 +533,16 @@ namespace OpenSquare.Commands
             Context = context;
         }
 
+        /// <summary>The wood the wider road fells at the city's cost (#1823), or null where the state pays or nothing is billed.</summary>
+        internal Core.Forestry.ForestStands.Felling WoodIn(EntityManager em)
+        {
+            if (Section == null || StatePays || Context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(Section) != TransportOwner.Municipal) return null;
+            Entity segment = RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _);
+            if (segment == Entity.Null) return null;
+            CrossSection becomes = AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(SegmentCrossSection.Read(em, segment), Section);
+            return Simulation.Zoning.WoodlandWorks.OfSegments(em, new[] { segment }, becomes.HalfWidth);
+        }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Entity segment = RoadNetworkEditor.FindSegment(entityManager, Point, RoadSpec.SnapRadius, out _);
@@ -534,6 +552,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
@@ -619,6 +638,12 @@ namespace OpenSquare.Commands
             if (!RoadCharges.CanAfford(owner, bill))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford to rebuild this road."));
+                return;
+            }
+
+            if (!free && owner == TransportOwner.Municipal && FellingPermit.Refuse(Issuer, Simulation.Zoning.WoodlandWorks.OfSegments(entityManager, new[] { segment }, becomes.HalfWidth)) is string permit)   // #1823
+            {
+                Reason = permit;
                 return;
             }
 
@@ -866,6 +891,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Plan.Ring);
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total + Plan.TunnelCents;
 
@@ -893,7 +919,7 @@ namespace OpenSquare.Commands
             if (plan.Replaces != null && Context != TerraformContext.ScenarioEditor && !StatePays)
             {
                 OldRingCents = plan.OldRingCents;
-                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
+                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents, plan.Replaces.Section);
             }
 
             if (plan.SettingsDropped)   // #1653
@@ -1024,7 +1050,7 @@ namespace OpenSquare.Commands
             if (Removed)
             {
                 RefundCents = refund;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund, section);
             }
         }
     }
@@ -1171,7 +1197,13 @@ namespace OpenSquare.Commands
                 // The whole grid's bill, as the tool shows it (issue #886): each street's road, earthworks, bridges
                 // and tunnels, so that half of one is never built for want of money. Streets that cannot be built
                 // there are left out, and cost nothing.
-                long municipal = RoadBills.GridCents(entityManager, Grid, Section, EdgeSection, Context);
+                var wood = new List<Core.Forestry.ForestStands.Felling>();
+                long municipal = RoadBills.GridCents(entityManager, Grid, Section, EdgeSection, Context, wood);
+                if (FellingPermit.Refuse(Issuer, wood.ToArray()) is string permit)   // the whole grid is one work (#1823)
+                {
+                    Reason = permit;
+                    return;
+                }
 
                 if (!RoadCharges.CanAfford(TransportOwner.Municipal, municipal))
                 {

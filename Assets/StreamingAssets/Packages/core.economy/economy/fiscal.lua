@@ -9,7 +9,8 @@
 --   fees               per household and month: default_amount, min_amount, max_amount
 --   transfers          from higher government by formula: base_per_year, per_resident_per_year
 --   grants             applied for: amount, co_funding (the municipality's share of the
---                      project), deadline_months, requires (a project tag), min_population
+--                      project), deadline_months, requires (a project tag), min_population,
+--                      again_after_years (until it can be applied for again; 5 when left out)
 --   bank               base_interest, risk_premium (added as debt nears the limit),
 --                      max_years, overdraft_interest (all yearly rates)
 --   minimum_wage_month lowest monthly wage

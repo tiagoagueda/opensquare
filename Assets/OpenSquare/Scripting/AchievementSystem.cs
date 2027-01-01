@@ -24,12 +24,15 @@ namespace OpenSquare.Scripting
         /// <summary>Kinds of community packages in the running game (none before a game starts).</summary>
         public static ModKind ModdedKinds => GameContent.Loaded?.ModdedKinds ?? ModKind.None;
 
+        /// <summary>Whether no achievement counts now: marked for good (<see cref="GameSetup.TurnsOffAchievements"/>), or building is free in the scenario editor, before anything marks the city (#1809).</summary>
+        static bool TurnedOff => GameSetup.Current.TurnsOffAchievements || GameSession.IsScenarioEditor;
+
         /// <summary>A tracker for the running game: its catalog, the local profile, its cheats and packages.</summary>
         public static AchievementTracker Tracker() =>
-            new AchievementTracker(AchievementCatalog.Current, AchievementProfile.Local, GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools);
+            new AchievementTracker(AchievementCatalog.Current, AchievementProfile.Local, GameSetup.Current.Cheats, ModdedKinds, TurnedOff);
 
         /// <summary>What may turn off the running game's achievements (each allows some cheats and package kinds); None when every one counts.</summary>
-        public static AchievementBlock Blocked => AchievementTracker.BlockedBy(GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools);
+        public static AchievementBlock Blocked => AchievementTracker.BlockedBy(GameSetup.Current.Cheats, ModdedKinds, TurnedOff);
 
         /// <summary>
         /// The achievements a new game starts with for its unlocks
@@ -186,7 +189,7 @@ namespace OpenSquare.Scripting
             var counting = new List<Achievement>();
             foreach (Achievement a in by)
             {
-                if (a.CountsWith(GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools))
+                if (a.CountsWith(GameSetup.Current.Cheats, ModdedKinds, TurnedOff))
                 {
                     counting.Add(a);
                 }

@@ -24,6 +24,10 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing changed when there are no such woods, marked for translation.</summary>
         public static string Nothing => Translations.Mark("There is no woodland of another kind to replace there.");
 
+        /// <summary>The fee for the woods of an area that would change, by the hectares that still stand.</summary>
+        public static long FeeCents(in AreaSelection area, TreeKind to) =>
+            WoodlandSwap.FeeCents(ForestrySession.Current, area, to, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
+
         /// <summary>The limits a swap's numbers keep to (issue #500).</summary>
         public static string Check(float x0, float z0, float x1, float z1, float angleDegrees, TreeKind to) => CommandLimits.First(
             WoodlandPermit.Check(x0, z0, x1, z1, angleDegrees),
@@ -108,7 +112,7 @@ namespace OpenSquare.Commands
                 // TRANSLATORS: What the city asked the state for: a permit to replant natural woodland with the other kind of tree (#692)
                 Title = To == TreeKind.Broadleaf ? new LocalText("Broadleaf woods in place of conifers") : new LocalText("Conifer woods in place of broadleaves"),
                 Target = WoodlandSwapPermit.Target,
-                CostCents = Math.Max(1, WoodlandPermit.FeeCents(stands)),
+                CostCents = Math.Max(1, WoodlandSwapPermit.FeeCents(WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees), To)),
                 // The replanting fee is the city's: it pays all of it, whatever share it offered.
                 CityPaysAll = true,
                 HasLocation = true,
@@ -148,13 +152,13 @@ namespace OpenSquare.Commands
         {
             AreaSelection area = WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees);
             ForestStands forest = ForestrySession.Current;
-            int swapped = 0;
             int stands = forest == null || Validate() != null ? 0 : WoodlandSwap.Find(forest, area, To, out _).Count;
             Reason = stands == 0 ? WoodlandSwapPermit.Nothing : WoodlandPermit.Refusal(stands);
-            if (Reason == null) swapped = WoodlandSwap.Swap(forest, area, To).Length;
+            long fee = Reason == null ? WoodlandSwapPermit.FeeCents(area, To) : 0;
+            if (Reason == null) WoodlandSwap.Swap(forest, area, To);
 
             // The city pays the replanting fee for the hectares replanted (its share of the request is all of it).
-            RoadStateAsks.Finish(entityManager, RequestId, Reason, WoodlandPermit.FeeCents(swapped), -1, Translations.Mark("the replanting of the woods"));
+            RoadStateAsks.Finish(entityManager, RequestId, Reason, fee, -1, Translations.Mark("the replanting of the woods"));
         }
 
         public string PayloadId => "state.woodland-swap";

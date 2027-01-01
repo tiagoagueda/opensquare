@@ -21,6 +21,10 @@ namespace OpenSquare.Core.Forestry
             return cells;
         }
 
+        /// <summary>The replanting fee, by the hectares that still stand, as clearing them costs.</summary>
+        public static long FeeCents(ForestStands forest, in AreaSelection area, TreeKind to, long centsPerHectare) =>
+            forest == null ? 0 : WoodlandFelling.FeeCents(WoodlandClearing.Hectares(forest, Find(forest, area, to, out _)), centsPerHectare);
+
         /// <summary>Swaps them; returns the stands swapped, by <see cref="ForestStands.IndexAt"/>, for <see cref="Restore"/>.</summary>
         public static int[] Swap(ForestStands forest, in AreaSelection area, TreeKind to)
         {

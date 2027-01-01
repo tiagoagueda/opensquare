@@ -11,9 +11,9 @@ namespace OpenSquare.Tests
         sealed class Purse : IDamagePurse
         {
             public bool TryPay(DamageRecord record, long cents) => true;
-            public void OwnersPay(DamageRecord record, long cents) { }
+            public void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers) { }
             public void Refund(RecoveryRule rule, long cents) { }
-            public void AidOwners(RecoveryRule rule, long cents) { }
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents) => true;
         }
 
         // A city with a calamity: ten destroyed streets of its own, declared on the first step.

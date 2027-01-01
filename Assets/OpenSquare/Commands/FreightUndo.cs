@@ -16,8 +16,8 @@ using Unity.Mathematics;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// Undo of what the freight tools build (#1363), one of these for each of the seven kinds: a yard's tracks, track roles, a
-    /// loading place drawn (one point) or reshaped (two), a store, a gate, a whole ready-made terminal, a terminal's dangerous goods marks (#1695). Named by where it stands and
+    /// Undo of what the freight tools build (#1363), one of these for each of the eight kinds: a yard's tracks, track roles, a
+    /// loading place drawn (one point) or reshaped (two), a store, a gate, a whole ready-made terminal, a terminal's dangerous goods marks (#1695) or its sorting of wagons (#1364). Named by where it stands and
     /// when it was built, never by entity ids.
     /// </summary>
     sealed class FreightUndo : IUndoKind
@@ -40,6 +40,7 @@ namespace OpenSquare.Commands
                 PlaceTerminalPartCommand part => (UndoKind.TerminalPart, part.UndoPoints, part.CostCents, 1),
                 PlaceTerminalPresetCommand preset => (UndoKind.TerminalPreset, preset.UndoPoints, preset.CostCents, preset.Pieces),
                 SetDangerousGoodsCommand marks => (UndoKind.DangerousGoodsMark, marks.UndoPoints, 0L, marks.UndoPoints.Length),
+                SetWagonSortingCommand sorting => (UndoKind.WagonSorting, sorting.UndoPoints, 0L, 1),
                 _ => (default, null, 0L, 0),
             };
             return points == null || points.Length == 0 || kind != Kind ? null
@@ -49,7 +50,7 @@ namespace OpenSquare.Commands
         /// <summary>A role or a mark given back or a reshape builds; everything else is taken away.</summary>
         public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
         {
-            bool changes = Kind == UndoKind.TrackRole || Kind == UndoKind.DangerousGoodsMark || (Kind == UndoKind.LoadingPlace && undo.Points != null && undo.Points.Length == 2);
+            bool changes = Kind == UndoKind.TrackRole || Kind == UndoKind.DangerousGoodsMark || Kind == UndoKind.WagonSorting || (Kind == UndoKind.LoadingPlace && undo.Points != null && undo.Points.Length == 2);
             yield return changes ? Permissions.TransportFacilities : Permissions.TransportRemove;
         }
 
@@ -71,6 +72,7 @@ namespace OpenSquare.Commands
                 case UndoKind.TerminalPart: return Part<TerminalPart>(undo, em);
                 case UndoKind.TerminalPreset: return Preset(undo, em);
                 case UndoKind.DangerousGoodsMark: return Marks(undo, em);
+                case UndoKind.WagonSorting: return Sorting(undo, em);
                 default: return default;
             }
         }
@@ -87,7 +89,7 @@ namespace OpenSquare.Commands
                 NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
                 FreightEditor.Remove(em, part);
                 undone++;
-                refund += NetworkUndo.Refund(built, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             foreach (float3 p in undo.Points)
@@ -123,7 +125,7 @@ namespace OpenSquare.Commands
                 long paid = RoadCharges.PaidCents(em, segment);
                 if (!RoadNetworkEditor.Bulldoze(em, segment)) continue;
                 undone++;
-                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = undo.BuiltMs, PaidCents = paid }, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = undo.BuiltMs, PaidCents = paid }, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             return new UndoOutcome(undone, refund, reason);
@@ -150,7 +152,7 @@ namespace OpenSquare.Commands
 
                 em.GetBuffer<FreightRoleChange>(segment).RemoveAt(index);
                 undone++;
-                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             return new UndoOutcome(undone, refund, reason);
@@ -162,7 +164,7 @@ namespace OpenSquare.Commands
             if (place == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, place, undo, out NetworkBuilt built);
             built.PaidCents = math.max(0L, built.PaidCents - FreightEditor.UndoPlace(em, place));
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         static UndoOutcome Resize(UndoBuildCommand undo, EntityManager em)
@@ -174,7 +176,7 @@ namespace OpenSquare.Commands
             if (FreightQueries.RestoreRefusal(em, place, change.Before) is string refusal) return UndoOutcome.Refused(refusal);
             em.GetBuffer<FreightPlaceResize>(place).RemoveAt(index);
             FreightEditor.RestoreSize(em, place, change.Before);
-            return new UndoOutcome(1, NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         // The marks as they were; one put back asks what was built near since.
@@ -203,6 +205,28 @@ namespace OpenSquare.Commands
             return new UndoOutcome(undone, 0, reason);
         }
 
+        // The terminal is the one changed then whose gate is nearest; of two as near the lower id.
+        static UndoOutcome Sorting(UndoBuildCommand undo, EntityManager em)
+        {
+            Entity terminal = Entity.Null;
+            float nearest = float.PositiveInfinity;
+            foreach (Entity e in FreightQueries.All<FreightTerminal>(em))
+            {
+                if (FreightBuilds.SortingAt(em, e, undo.BuiltMs) < 0) continue;
+                float off = math.distancesq(FreightQueries.GateOf(em, e).xz, undo.Points[0].xz);
+                if (off >= nearest) continue;
+                nearest = off;
+                terminal = e;
+            }
+
+            if (terminal == Entity.Null) return default;
+            int index = FreightBuilds.SortingAt(em, terminal, undo.BuiltMs);
+            bool before = em.GetBuffer<FreightSortingChange>(terminal, true)[index].Before != 0;
+            em.GetBuffer<FreightSortingChange>(terminal).RemoveAt(index);
+            FreightEditor.PutSorting(em, terminal, before);
+            return new UndoOutcome(1, 0);
+        }
+
         // Of a place and a store that both reach a point, the one whose middle it is.
         static Entity Nearest(EntityManager em, float3 at, Entity place, Entity store) =>
             place == Entity.Null ? store : store == Entity.Null ? place
@@ -214,7 +238,7 @@ namespace OpenSquare.Commands
             if (part == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
             FreightEditor.Remove(em, part);
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         /// <summary>What stands at a point and passes <paramref name="test"/>, the first in persistent-id order.</summary>

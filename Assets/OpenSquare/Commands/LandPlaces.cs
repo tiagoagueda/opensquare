@@ -63,6 +63,8 @@ namespace OpenSquare.Commands
                     return Flat(feature.Points);
                 case SetLampChoiceCommand lamps:
                     return Flat(lamps.Points); // #1146
+                case RebuildStreetCommand street:
+                    return street.Places(); // #1823
                 case ReplaceRoadsCommand replaced:
                     return Flat(replaced.Points); // #692
                 case BuildRoundaboutCommand roundabout:

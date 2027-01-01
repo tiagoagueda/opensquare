@@ -11,7 +11,8 @@ namespace OpenSquare.Simulation.Freight
     /// Freight terminals (#1363): the freight role of each track that has one, the terminals with their numbers, then
     /// their loading places, stores and parts, each by persistent id (<see cref="FreightTerminalState"/> is the layout,
     /// tested without the engine). What is in the stores is not here: it follows from the freight trains' goods
-    /// (transport.runs). Version 1. A place, store or part whose terminal is gone, or a place whose track is, is left out
+    /// (transport.runs). Version 2: the sorting switch and the track of a sorting yard (#1364); in a save of version 1 no terminal sorts, and its yards get
+    /// terminals of their own, switched off. A place, store or part whose terminal is gone, or a place whose track is, is left out
     /// with a warning. A save without the section has no roles and no terminals.
     /// </summary>
     [SaveSection]
@@ -31,7 +32,7 @@ namespace OpenSquare.Simulation.Freight
         public override void Write(SaveWriter w)
         {
             EntityManager em = w.EntityManager;
-            var s = new FreightTerminalState { NextNumber = FreightNumbers.PeekNext(em) };
+            var s = new FreightTerminalState { NextNumber = FreightNumbers.PeekNext(em), OldYards = FreightNumbers.OldYards(em) };
             foreach (Entity e in w.Owned(ComponentType.ReadOnly<FreightTrack>()))
             {
                 FreightTrackRole role = em.GetComponentData<FreightTrack>(e).Role;
@@ -49,7 +50,7 @@ namespace OpenSquare.Simulation.Freight
         {
             EntityManager em = r.EntityManager;
             FreightTerminalState s = FreightTerminalState.Read(r.In, r.Version);
-            FreightNumbers.SetNext(em, s.NextNumber);
+            FreightNumbers.Set(em, s.NextNumber, s.OldYards);
             foreach (FreightTerminalState.Role role in s.Roles)
             {
                 Entity e = r.Find(role.Segment);
@@ -67,7 +68,7 @@ namespace OpenSquare.Simulation.Freight
                     continue;
                 }
 
-                (FreightTerminal terminal, FreightTerminalTrain train) = FreightRecords.ToTerminal(t, r.Find(t.Facility));
+                (FreightTerminal terminal, FreightTerminalTrain train) = FreightRecords.ToTerminal(t, r.Find(t.Facility), r.Find(t.YardTrack));
                 em.AddComponentData(e, terminal);
                 em.AddComponentData(e, train);
             }
@@ -103,7 +104,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>A save without the section has no terminals: their numbers start again.</summary>
         public override void ReadMissing(SaveReader r)
         {
-            FreightNumbers.SetNext(r.EntityManager, 1);
+            FreightNumbers.Set(r.EntityManager, 1, false);
             FreightQueries.Changed();
         }
 

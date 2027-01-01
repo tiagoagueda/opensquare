@@ -542,6 +542,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Door to door: the drive there, check-in, the wait for a train with room, the run, driving off, the drive on.</summary>
         public float Seconds;
 
+        /// <summary>Of those, the wait for a train with room once through the check-in.</summary>
+        public float WaitSeconds;
+
+        /// <summary>The booking it joins (<see cref="CarShuttles.QuoteWith"/>, #1694), or 0 for one of its own.</summary>
+        public long Ticket;
+
         /// <summary>The fare a vehicle.</summary>
         public long FareCents;
 
@@ -746,6 +752,44 @@ namespace OpenSquare.Core.Transit
             m_Lines.RemoveAt(index);
         }
 
+        // Why a line takes nobody of a kind from an end, in the quote's reason.
+        static bool Refuses(ShuttleLine line, int from, ShuttleVehicle kind, out ShuttleQuote q)
+        {
+            q = new ShuttleQuote { Line = line?.Number ?? 0, From = from, GeneralisedSeconds = float.PositiveInfinity };
+            if (line == null || (uint)from > 1)
+            {
+                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                q.Reason = Translations.Mark("No such car shuttle.");
+                return true;
+            }
+
+            if (!line.Running)
+            {
+                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                q.Reason = Translations.Mark("The car shuttle does not run now.");
+                return true;
+            }
+
+            if (line.Train.PlacesFor(kind) <= 0)
+            {
+                q.Reason = kind == ShuttleVehicle.Lorry
+                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                    ? Translations.Mark("This shuttle carries no lorries.")
+                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                    : Translations.Mark("This shuttle carries only lorries.");
+                return true;
+            }
+
+            if (!line.Ends[from].IsTerminal || !line.Ends[1 - from].IsTerminal)
+            {
+                // TRANSLATORS: why a road vehicle cannot take a car shuttle (a train that carries road vehicles between two terminals): one of its ends is an ordinary station.
+                q.Reason = Translations.Mark("Road vehicles board car shuttles only at shuttle terminals.");
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// A booking for <paramref name="count"/> vehicles of <paramref name="kind"/> reaching end
         /// <paramref name="from"/> of a line at <paramref name="arrivesTick"/>: whether it runs,
@@ -755,41 +799,9 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public ShuttleQuote Quote(ShuttleLine line, int from, ShuttleVehicle kind, int count, ulong arrivesTick, int ticksPerSecond)
         {
-            var q = new ShuttleQuote { Line = line?.Number ?? 0, From = from, GeneralisedSeconds = float.PositiveInfinity };
-            if (line == null || (uint)from > 1)
-            {
-                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
-                q.Reason = Translations.Mark("No such car shuttle.");
-                return q;
-            }
-
-            if (!line.Running)
-            {
-                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
-                q.Reason = Translations.Mark("The car shuttle does not run now.");
-                return q;
-            }
-
-            int places = line.Train.PlacesFor(kind);
-            if (places <= 0)
-            {
-                q.Reason = kind == ShuttleVehicle.Lorry
-                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
-                    ? Translations.Mark("This shuttle carries no lorries.")
-                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
-                    : Translations.Mark("This shuttle carries only lorries.");
-                return q;
-            }
-
+            if (Refuses(line, from, kind, out ShuttleQuote q)) return q;
             count = Math.Max(1, count);
             ShuttleTerminal end = line.Ends[from];
-            if (!end.IsTerminal || !line.Ends[1 - from].IsTerminal)
-            {
-                // TRANSLATORS: why a road vehicle cannot take a car shuttle (a train that carries road vehicles between two terminals): one of its ends is an ordinary station.
-                q.Reason = Translations.Mark("Road vehicles board car shuttles only at shuttle terminals.");
-                return q;
-            }
-
             if (end.QueueMetres(Rules) + (long)count * Rules.MetresOf(kind) > end.LaneMetres)
             {
                 // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
@@ -799,13 +811,51 @@ namespace OpenSquare.Core.Transit
 
             int tps = Math.Max(1, ticksPerSecond);
             ulong ready = ReadyTick(end, count, arrivesTick, tps);
-            float checkIn = (ready - arrivesTick) / (float)tps;
+            return Ride(line, from, kind, q, (ready - arrivesTick) / (float)tps, Ahead(line, end, end.Waiting.Count));
+        }
+
+        /// <summary>
+        /// The same for a lorry that joins one booked before, in whose place it rides (#1694): it takes no lane of its own, so
+        /// full lanes do not stop it, and only those ahead of that booking are ahead of it. <paramref name="queued"/>: the
+        /// booking is at the terminal (false: it is still driving there). Not Ok when it has gone aboard already, and when a
+        /// lorry that is there in <paramref name="thereSeconds"/> would come after its train; without a reason then, for it may book a place.
+        /// </summary>
+        public ShuttleQuote QuoteWith(ShuttleLine line, int from, ShuttleVehicle kind, long ticket, bool queued, float thereSeconds, ulong nowTick, int ticksPerSecond)
+        {
+            if (Refuses(line, from, kind, out ShuttleQuote q)) return q;
+            ShuttleTerminal end = line.Ends[from];
+            int at = queued ? end.Waiting.FindIndex(a => a.Ticket == ticket) : end.Waiting.Count;
+            if (ticket == 0 || at < 0) return q;
+
+            int tps = Math.Max(1, ticksPerSecond);
+            ulong arrives = nowTick + (ulong)Math.Round(Math.Max(0f, thereSeconds) * tps);
+            float checkIn = !queued ? (ReadyTick(end, 1, arrives, tps) - arrives) / (float)tps
+                : end.Waiting[at].ReadyTick > nowTick ? (end.Waiting[at].ReadyTick - nowTick) / (float)tps : 0f;
+            ShuttleQuote own = Ride(line, from, kind, q, checkIn, Ahead(line, end, at));
+            if (thereSeconds > (queued ? checkIn : 0f) + own.WaitSeconds) return q;
+
+            // The wait of one at the terminal runs while this one drives there.
+            if (queued) own.Seconds -= thereSeconds;
+            own.Ticket = ticket;
+            return own;
+        }
+
+        // The vehicles of the first bookings of a queue that take places of the line's train.
+        static int Ahead(ShuttleLine line, ShuttleTerminal end, int bookings)
+        {
             int ahead = 0;
-            foreach (ShuttleArrival a in end.Waiting)
+            for (int i = 0; i < bookings; i++)
             {
-                if (line.Train.PlacesFor(a.Kind) > 0) ahead += a.Count;
+                if (line.Train.PlacesFor(end.Waiting[i].Kind) > 0) ahead += end.Waiting[i].Count;
             }
 
+            return ahead;
+        }
+
+        // The quote of one through the check-in in so many seconds, with so many vehicles before it: the wait, the run, driving off.
+        ShuttleQuote Ride(ShuttleLine line, int from, ShuttleVehicle kind, ShuttleQuote q, float checkIn, int ahead)
+        {
+            int places = line.Train.PlacesFor(kind);
             int trainsAhead = ahead / places;
             float wait = (trainsAhead + 0.5f) * line.HeadwaySeconds;
             float run = from == 0 ? line.SecondsOut : line.SecondsBack;
@@ -813,6 +863,7 @@ namespace OpenSquare.Core.Transit
             // Half a train's vehicles drive off ahead of it, on average.
             float off = 0.5f * places / lanes * Rules.DriveOffSeconds;
             q.Ok = true;
+            q.WaitSeconds = wait;
             q.Seconds = checkIn + wait + run + off;
             q.FareCents = Rules.FareOf(kind);
             q.Reason = string.Empty;
@@ -1022,10 +1073,11 @@ namespace OpenSquare.Core.Transit
         /// wins, the first among equals. Not Ok when none takes the trip. With
         /// <paramref name="onTheWay"/>, only terminals on the way: the straight lines to the
         /// first and from the other at most twice the trip's and 3 km more (no road searches
-        /// for a shuttle far out of the way).
+        /// for a shuttle far out of the way). <paramref name="join"/>: a booking it may join on a line, from an end, that is so
+        /// many seconds away (#1694), asked before a place of its own; not Ok when there is none.
         /// </summary>
         public ShuttleQuote BestTrip(float fromX, float fromZ, float toX, float toZ, ShuttleVehicle kind, int count,
-            Func<float, float, float, float, float> driveSeconds, long valueOfTimeCentsPerHour, ulong nowTick, int ticksPerSecond, bool onTheWay = false)
+            Func<float, float, float, float, float> driveSeconds, long valueOfTimeCentsPerHour, ulong nowTick, int ticksPerSecond, bool onTheWay = false, Func<ShuttleLine, int, float, ShuttleQuote> join = null)
         {
             double direct = Math.Sqrt((toX - fromX) * (double)(toX - fromX) + (toZ - fromZ) * (double)(toZ - fromZ));
             var best = new ShuttleQuote { Line = 0, From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneRuns };
@@ -1050,7 +1102,8 @@ namespace OpenSquare.Core.Transit
                     if (there < 0f) continue;
                     float on = driveSeconds(bx, bz, toX, toZ);
                     if (on < 0f) continue;
-                    ShuttleQuote q = Quote(line, from, kind, count, nowTick + (ulong)Math.Round(there * tps), tps);
+                    ShuttleQuote q = join?.Invoke(line, from, there) ?? default;
+                    if (!q.Ok) q = Quote(line, from, kind, count, nowTick + (ulong)Math.Round(there * tps), tps);
                     if (!q.Ok)
                     {
                         if (!best.Ok) best.Reason = q.Reason;

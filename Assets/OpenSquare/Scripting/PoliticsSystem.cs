@@ -28,10 +28,16 @@ namespace OpenSquare.Scripting
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
+            PoliticsSession.StartPending = StartIfPending;   // a loaded game's, before the tick's other systems read them
         }
 
         protected override void OnDestroy()
         {
+            if (PoliticsSession.StartPending == (System.Action<long>)StartIfPending)
+            {
+                PoliticsSession.StartPending = null;
+            }
+
             RuleStats.Unregister("approval");
             Detach();
             PoliticsSession.EndGame();
@@ -85,6 +91,24 @@ namespace OpenSquare.Scripting
             }
         }
 
+        /// <summary>
+        /// A tick begins with a loaded game's politics still waiting: they start now, not at this system's turn, by
+        /// when the economy may have closed a month without them. Its day is still stepped at that turn.
+        /// </summary>
+        void StartIfPending(long calendarMs)
+        {
+            Ruleset rules = Rules.Current;
+            if (rules == null)
+            {
+                return;
+            }
+
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            Core.Naming.ResidentNames.Use(clock.WorldSeed);
+            m_LastCalendarMs = calendarMs;
+            Begin(rules, clock);
+        }
+
         void Begin(Ruleset rules, in SimClock clock)
         {
             Detach();
@@ -113,13 +137,16 @@ namespace OpenSquare.Scripting
                 if (!MapSession.HasMap) return 0;
                 byte d = OpenSquare.Core.Terrain.Layers.DistrictLayer.At(MapSession.Current, new Unity.Mathematics.float2(at.X, at.Z));
                 return MapSession.Current.Districts.Contains(d) ? d : (byte)0;
-            });
+            }, inAirportNoise: at => MapSession.HasMap && OpenSquare.Core.Air.AirportNoise.InContour(MapSession.Current.NumberLayers, at.X, at.Z));
 
             // Its districts and streets name the neighbourhood associations and the consultations' areas (issues #756 and #757).
             if (services.Areas == null || (services.Areas is OpenSquare.Simulation.People.PoliticalAreas areas && areas.World != World))
             {
                 services.Areas = new OpenSquare.Simulation.People.PoliticalAreas(World);
             }
+
+            // The departments its coalition partners ask to run are the government's own offices (issue #1790).
+            services.Offices ??= new GovernanceOffices(() => GovernanceSession.Current);
 
             // A loaded game rebuilds its saved politics; a new one starts fresh.
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);

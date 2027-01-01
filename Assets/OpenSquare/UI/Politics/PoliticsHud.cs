@@ -189,7 +189,9 @@ namespace OpenSquare.UI
         {
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);   // a neighbour's player: its own politics (issue #442)
             PoliticsWorld w = PoliticsSession.Current;
-            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w)
+            long asked = 0; // a proposal changed in place keeps its number (issue #1791)
+            if (w != null) foreach (Proposal p in w.OpenProposals) asked += p.Effect.Value * 31L + p.StageEndsDay;
+            return w == null ? -1 : asked + (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w)
                 + (CompanyTerms.Current.Revision + OpenSquare.Simulation.Utilities.UtilityConcessionSystem.Revision) * 13L;   // the companies tab (issue #1412)
         }
 
@@ -402,7 +404,9 @@ namespace OpenSquare.UI
                 else if (w.PlayerIsMayor && !w.InCoalition(p.Id))
                 {
                     int id = p.Id;
-                    row.Add(Ui.IconButton(IconKind.Handshake, "Ask them to govern with you", () => Act(new ProposeCoalitionCommand(id))));
+                    Button ask = Ui.IconButton(IconKind.Handshake, "Ask them to govern with you", () => Act(new ProposeCoalitionCommand(id)));
+                    ask.tooltip = PriceText(w, p);
+                    row.Add(ask);
                 }
                 else if (w.PlayerIsMayor && w.InCoalition(p.Id))
                 {
@@ -426,8 +430,72 @@ namespace OpenSquare.UI
                     card.Add(Ui.Raw(string.Join(" · ", p.Goals.Select(g => g.Describe())), "os-tiny", "os-dim"));
                 }
 
+                CoalitionPartner partner = w.PartnerOf(p.Id);
+                if (partner != null) Partnership(card, w, partner);
+
                 into.Add(card);
             }
+        }
+
+        /// <summary>What a party would ask for to govern with the player (issue #1790), for its button's mouse-over.</summary>
+        static string PriceText(PoliticsWorld w, Party p)
+        {
+            List<PromiseSpec> price = w.CoalitionPrice(p, out PartnerDepartment department, out string office);
+            string asks = string.Join(" · ", price.Select(g => g.Describe()));
+            if (department != PartnerDepartment.None) asks = asks.Length == 0 ? OfficeName(office) : asks + " · " + OfficeName(office);
+            string ask = Translations.T("Ask them to govern with you");
+            // TRANSLATORS: A tooltip: what a party wants in return for joining the government. {0} is a list of promises and an office, separated by dots
+            return asks.Length == 0 ? ask : ask + "\n" + Translations.T("They ask for: {0}", asks);
+        }
+
+        static string OfficeName(string office) => GovernanceSession.Current?.Definition.Office(office)?.Name is string name ? Translations.T(name) : office;
+
+        /// <summary>A partner's mood, the department it asked to run and the terms it was promised (issue #1790).</summary>
+        void Partnership(VisualElement card, PoliticsWorld w, CoalitionPartner partner)
+        {
+            var row = Ui.Box("os-row");
+            PartnerMood mood = w.MoodOf(partner);
+            bool unhappy = mood.Sum < PoliticsWorld.PartnerPatience;
+            // TRANSLATORS: A tooltip: how content a coalition partner is, in points. {0} is what it was promised; {1} is the votes; {2} is the mayor's approval; {3} is the department it asked for; {4} is the sum; {5} is the points below which it warns
+            string why = Translations.T("Promises {0}, votes {1}, approval {2}, department {3}: {4} in all. Below {5} they warn, and leave if it lasts another quarter.",
+                mood.Terms, mood.Votes, mood.Approval, mood.Department, mood.Sum, PoliticsWorld.PartnerPatience);
+            if (partner.Warned) why = Translations.T("They have warned that they will leave the government") + "\n" + why;
+            var face = new Icon(partner.Warned ? IconKind.Warning : unhappy ? IconKind.ThumbsDown : IconKind.ThumbsUp) { tooltip = why }.Classes("os-icon-sm", "os-lead-sm");
+            face.pickingMode = PickingMode.Position;
+            row.Add(face);
+
+            if (partner.Department != PartnerDepartment.None)
+            {
+                bool runs = w.RunsItsDepartment(partner);
+                string office = OfficeName(partner.Office);
+                var icon = new Icon(partner.Department == PartnerDepartment.Treasury ? IconKind.Finance : IconKind.Hospital)
+                {
+                    // TRANSLATORS: "{0}: run by their line": A tooltip: a coalition partner runs a department of the town. {0} is the office's name | "They ask to run: {0}": A tooltip: a coalition partner wants a department of the town. {0} is the office's name
+                    tooltip = runs ? Translations.T("{0}: run by their line", office) : Translations.T("They ask to run: {0}", office),
+                }.Classes("os-icon-sm", "os-lead-sm");
+                icon.pickingMode = PickingMode.Position;
+                row.Add(icon);
+                GovernanceState government = GovernanceSession.Current;
+                if (w.PlayerIsMayor && !runs && government?.Definition.Office(partner.Office) is OfficeDefinition o)
+                {
+                    row.Add(Ui.IconButton(IconKind.Check, "Hand them the department: they will run it, and its tools are theirs until you dismiss them or they leave", () => GiveDepartment(government, o, partner)));
+                }
+            }
+
+            card.Add(row);
+            foreach (Promise term in w.Promises.Where(x => x.CoalitionTerm && x.WithParty == partner.PartyId && x.MadeDay >= partner.SinceDay))
+            {
+                card.Add(PromiseGoalView.Build(w, term));
+            }
+        }
+
+        void GiveDepartment(GovernanceState government, OfficeDefinition office, CoalitionPartner partner)
+        {
+            string[] powers = GovernanceOffices.DelegationFor(government.Definition, office, partner.Department);
+            // A colleague already there with another department gets this one as well.
+            OfficeHolder colleague = government.HoldersOf(office.Id).FirstOrDefault(h => h.Player == GovernanceActors.Ai);
+            if (colleague == null) Act(new AppointCommand(office.Id, GovernanceActors.Ai, powers));
+            else Act(new DelegateCommand(office.Id, GovernanceActors.Ai, colleague.Delegated.Concat(powers).Distinct().ToArray()));
         }
 
         /// <summary>A small scale from -100 to 100 with a marker where the party stands.</summary>
@@ -623,6 +691,10 @@ namespace OpenSquare.UI
                 card.Add(support);
             }
 
+            // How it would go today: who decides, the seats and the cost (issue #1791).
+            if (p.Stage <= ProposalStage.AwaitingDecision) card.Add(VoteForecasts.Row(VoteForecasts.Of(w, p), p.CostCents));
+            if (p.IsOpen && VoteForecasts.Felt(p.CityImpactBp, p.LocalImpactBp) is VisualElement felt) card.Add(felt);
+
             if (GroupSides(w, p) is VisualElement sides) card.Add(sides); // the interest groups' (issue #756)
 
             if (p.LocalElectors > 0 || p.Petition != null)
@@ -815,7 +887,7 @@ namespace OpenSquare.UI
                     if (ballot.Basis == VoteBasis.Weighed)
                     {
                         // TRANSLATORS: A tooltip in the politics hud. {0} is the programme; {1} is the voters; {2} is the neighbours; {3} is the government; {4} is the score
-                        reason.tooltip = Translations.T("Programme {0}, residents {1}, neighbours {2}, government or opposition {3}: {4} in all. Above 30 is a vote for, below -30 against.",
+                        reason.tooltip = Translations.T("Programme {0}, their voters {1}, neighbours {2}, government or opposition {3}: {4} in all. Above 30 is a vote for, below -30 against.",
                             ballot.Programme, ballot.Voters, ballot.Neighbours, ballot.Government, ballot.Score);
                     }
 

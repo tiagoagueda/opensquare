@@ -250,6 +250,22 @@ namespace OpenSquare.Tests
             Assert.That(RollingRoadFacts.Missing(Ramp(1), false), Does.Contain("No train for lorries"), "nothing is missing, but no train comes");
         }
 
+        /// <summary>The figures of the gate's line stand where they belong (#2120): it said "10 of 0 m of queueing lane taken; room for 200 m lorries".</summary>
+        [Test]
+        public void TheGateSaysHowMuchLaneIsTakenAndHowManyLorriesFit()
+        {
+            var figures = new RollingRoadFigures { Booths = 2, LaneMetres = 200 };
+            Assert.That(RollingRoadFacts.CheckIn(figures, 0, 20), Does.EndWith("0 m of 200 m of queueing lane taken; room for 10 lorries"));
+        }
+
+        [Test]
+        public void TheRealLorriesAreSaidOnlyWhereOneIsDrawnForSeveral()
+        {
+            Assert.That(RollingRoadFacts.DrawnFor(3, 3, 60_000), Is.Null);
+            Assert.That(RollingRoadFacts.DrawnFor(0, 0, 0), Is.Null);
+            Assert.That(RollingRoadFacts.DrawnFor(3, 42, 840_000), Is.EqualTo("Drawn for 42 lorries with 840 t of goods"));
+        }
+
         [Test]
         public void TheCardSaysHowFullEachTrainIs()
         {

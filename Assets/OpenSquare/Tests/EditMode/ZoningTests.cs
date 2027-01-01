@@ -8,6 +8,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Setup;
@@ -923,6 +924,84 @@ namespace OpenSquare.Tests
             Assert.That(other.Id, Is.Not.EqualTo(site.Id), "an occupied site is not offered again");
             Assert.That(sites.TryGetSite(site.Id, out FirmSite again) && again.Position.Equals(site.Position), Is.True);
             sites.Vacate(site.Id);
+        }
+
+        /// <summary>
+        /// Every way a building goes takes the firm's premises with it (issue #1784): the next morning the firm
+        /// has moved to the other building, and one brought back has room for another firm, not two in one.
+        /// </summary>
+        [TestCase("bulldozer")]
+        [TestCase("redevelopment")]
+        [TestCase("ageing")]
+        [TestCase("fire")]
+        [TestCase("disaster")]
+        public void AFirmLeavesABuildingThatGoes(string how)
+        {
+            using var world = new World("Zoning test");
+            EntityManager em = world.EntityManager;
+            ZoneCatalog.Set(new[] { Blocks(0) }, new ConstructionRules());
+            world.CreateSystem<SimClockSystem>();
+            using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+
+            Entity Premises(float x, int siteId)
+            {
+                Entity e = em.CreateEntity(typeof(Building));
+                PersistentIds.Assign(em, e);
+                var rect = new Rect2(new float2(x, 0f), new float2(0f, -1f), new float2(10f, 10f));
+                em.SetComponentData(e, new Building
+                {
+                    Plot = rect, Footprint = rect, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f, ShopsArea = 300f, BuiltYear = 2000, Zone = 1,
+                });
+                em.AddComponentData(e, new FirmSiteSlot { Id = siteId, FirmId = -1 });
+                return e;
+            }
+
+            Entity going = Premises(0f, 1001);
+            Entity other = Premises(200f, 1002);
+            var catalog = new GoodsCatalog();
+            catalog.Add(new GoodDef { Id = "advice", Sector = GoodSector.Service, Cargo = CargoClass.None, Unit = "h", WorldPriceCents = 60_00 });
+            var office = new IndustryDef { Id = "office", Kind = IndustryKind.Office, LandUse = "commercial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, MinWorkers = 1, StartWorkers = 2, MaxWorkers = 4, FloorAreaPerWorkerM2 = 20 };
+            office.Outputs.Add(new GoodRate(0, 3500));
+            catalog.Add(office);
+            var sites = new FirmSites(em);
+            long start = GameCalendar.ToMilliseconds(2026, 1, 1);
+            var economy = new EconomyWorld(catalog, new FixedFiscalRules(), new EconomyServices { Households = new NoHouseholds(), Sites = sites }, 7, start);
+            Assert.That(sites.TryGetSite(1001, out FirmSite first), Is.True);
+            Firm firm = economy.Found(office, first);
+            void ADay()
+            {
+                for (int h = 0; h < 24; h++) economy.Step(economy.NowMs + EconomyMath.MsPerHour);
+            }
+
+            ADay();
+            Assert.That(firm.SiteId, Is.EqualTo(1001), "nothing has happened yet");
+
+            switch (how)
+            {
+                case "bulldozer": Assert.That(BuildingPlacement.Demolish(em, going), Is.True); break;
+                case "redevelopment": RedevelopmentSystem.Start(em, going, 0, 0f, clock); break;
+                case "ageing": BuildingAgeingSystem.Abandon(em, going); break;
+                case "fire": Assert.That(OpenSquare.Simulation.Services.FireSystem.Damage(em, going, 1000, 2026), Is.True); break;
+                case "disaster":
+                    OpenSquare.Simulation.Disasters.DisasterDamage.Effects(em, going, new OpenSquare.Core.Disasters.DamageRecord
+                    {
+                        Target = OpenSquare.Core.Disasters.DamageTarget.Building, Id = PersistentIds.Of(em, going), SeverityPermille = 1000,
+                    }, 1);
+                    break;
+            }
+
+            ADay();
+            Assert.That(firm.SiteId, Is.EqualTo(1002), "it moved to the other building");
+            Assert.That(em.GetComponentData<FirmSiteSlot>(other).FirmId, Is.EqualTo(firm.Id));
+
+            if (how != "ageing") return;
+            BuildingAgeingSystem.BringBack(em, going, em.GetComponentData<Building>(going));
+            FirmSiteSlot back = em.GetComponentData<FirmSiteSlot>(going);
+            Assert.That(back.FirmId, Is.EqualTo(-1), "brought back empty");
+            Assert.That(back.Id, Is.Not.EqualTo(1001), "under a new number");
+            ADay();
+            Assert.That(firm.SiteId, Is.EqualTo(1002), "the old firm does not claim it");
         }
 
         [Test]

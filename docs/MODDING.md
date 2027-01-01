@@ -1654,6 +1654,13 @@ only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
+The `ruleset` of a kit is what a new game on a map of its countries plays by when neither a scenario
+nor the player chose one (#1795). In order: the scenario's ruleset; the player's; the one the map's
+country's kit names; a loaded ruleset whose own `country` is the map's (the first by id); the default
+one. The new-game page picks it in the list beforehand and says why. When the package of a kit's
+ruleset is missing or switched off, the game says so and goes on to the next in order. A saved game
+keeps the ruleset it was made with.
+
 ```toml
 id = "us"                        # lower case letters, digits and '-'
 name = "United States"
@@ -2232,7 +2239,7 @@ error, so a typo is caught. The events, and their fields:
 | `proposal_enacted`, `proposal_settled` | `id`, `kind`, `cost` (cents), `stage` (`rejected`, `withdrawn`...), `sponsor_party`; `x`, `z` when it has a place |
 | `news` | `id`, `kind` (`election`, `scandal`, `protest`...), `headline` (the English template, `{0}` unfilled), `args` and `arg1`, `arg2`... (its values: strings, numbers, booleans), `party`, `sentiment` (-10 000 to 10 000), `importance` (0 to 3); `x`, `z`, `radius` when local |
 | `notification` | `area`, `importance` (`info`, `notable`, `warning`, `critical`), `source`, `message` (the title's English template, `{0}` unfilled; empty when it was posted as plain text), `args` and `arg1`, `arg2`... (its values); `x`, `z` when it has a place. No title or body: they are in the player's language (#513) |
-| `economy_month` | `year`, `month` (the month just closed), `firms`, `employed`, `in_commuters`, `vacancies`, `seekers`, `imports` and `balance` (cents) |
+| `economy_month` | `year`, `month` (the month just closed), `firms`, `employed`, `in_commuters`, `vacancies`, `seekers`, `imports`, `exports` and `balance` (cents) |
 
 - **When.** Systems publish to the bus (`PluginEvents`, in
   `Core/Modding/PluginEvents.cs`) while a simulation tick runs; at the end

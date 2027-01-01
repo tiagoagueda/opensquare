@@ -119,6 +119,11 @@ The building's card shows its extensions, warns when it is full and has the
 **Extend** button with the price on mouse-over; where it cannot, the button
 is off and says why. Saved in `services.buildings` version 2.
 
+**Approval (#1786).** An extension is public works, judged by the city's
+share of what the whole building will have cost with it
+(`ServiceGrowth.TotalCents`): above the mayor's tier it is proposed and built
+once approved. One can wait for a vote at a time.
+
 **Looks and taking one away (#740).** Each extension is drawn as a smaller
 copy (0.6 of the width, depth and height) of the building's own model beside
 it, alternating right, left, right (`ServiceGrowth.WingOffsetX`,
@@ -1210,7 +1215,7 @@ evacuation and response. God mode: `disaster wildfire [severity] [x z]`.
 or (picked in the legend) the `wildfire` layer: burning cells, burnt
 ground fading as it grows back; the legend says today's danger.
 
-**Saved** in `services.wildfires` (docs/SAVES.md, version 1). The layers
+**Saved** in `services.wildfires` (docs/SAVES.md, version 2). The layers
 are derived. The disaster keeps its fire's id in its data block.
 
 **Not yet:** no flames or smoke drawn on the ground (the map mode shows

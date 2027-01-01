@@ -43,10 +43,25 @@ namespace OpenSquare.Presentation.Transport
 
         /// <summary>Why it is refused, or warned about; English, translated when shown; empty when nothing is said.</summary>
         public string Reason = string.Empty;
+
+        /// <summary>All it is warned about, where that may be more than <see cref="Reason"/>; null otherwise.</summary>
+        public IReadOnlyList<string> Warnings;
         public long CostCents, UpkeepCentsPerYear;
 
         /// <summary>What it is, translated.</summary>
         public string Note = string.Empty;
+
+        /// <summary>What the cursor says against it, translated: why it is refused, else each warning on a line of its own; empty when nothing is said.</summary>
+        public string Said()
+        {
+            if (!Allowed || Warnings == null || Warnings.Count == 0) return string.IsNullOrEmpty(Reason) ? string.Empty : Translations.T(Reason);
+            var lines = new List<string>();
+            foreach (string warning in Warnings) lines.Add(Translations.T(warning));
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The stands the state has to permit to be felled first (#1823), when that is what refuses it; else null.</summary>
+        public float2[] NeedPermit;
     }
 
     /// <summary>A strip of the preview: two lines of points, and a colour (<see cref="FreightToolDraft"/>'s buckets) for each piece between them.</summary>
@@ -453,10 +468,12 @@ namespace OpenSquare.Presentation.Transport
             YardOffer yard = FreightQueries.CheckYard(em, lay.Request, Context);
             Command = lay;
             // TRANSLATORS: What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
-            string note = Translations.N(Tracks, "{0} track, {1} long", "{0} tracks, {1} long", DisplayUnits.Count(Tracks), DisplayUnits.Length(lay.Request.First.Length()));
+            string note = Translations.N(Tracks, "{0} track, {1} long", "{0} tracks, {1} long", DisplayUnits.Length(lay.Request.First.Length()));
             Offer = new FreightToolOffer { Allowed = yard.Allowed, Reason = yard.Reason, CostCents = yard.CostCents, UpkeepCentsPerYear = Editor ? 0 : yard.Plan.UpkeepCentsPerYear, Note = note };
+            AddWood(yard.Wood, permit: true);
             if (yard.Plan.Tracks.Count == 0) Line(lay.Request.First, 1.3f, 0.2f, Refused);
             else Lines(yard);
+            ShowPermit();
         }
 
         // Of the two ways a track beside the pointer runs, the one meant; a free end has one.
@@ -484,6 +501,22 @@ namespace OpenSquare.Presentation.Transport
 
         readonly List<Entity> m_Painted = new List<Entity>();
 
+        // On which of them no train would wait, and what that was asked for: finding it is work for the pathfinder.
+        Dictionary<Entity, WaitBar> m_Barred = new Dictionary<Entity, WaitBar>();
+        (int tracks, Entity last, FreightTrackRole role, int version, object railway) m_BarredFor;
+
+        WaitBar BarOn(EntityManager em, Entity track)
+        {
+            var now = (m_Painted.Count, m_Painted[m_Painted.Count - 1], Role, FreightQueries.Version, (object)Simulation.Traffic.TrafficSystem.Of(em.World)?.Network);
+            if (!m_BarredFor.Equals(now))
+            {
+                m_BarredFor = now;
+                m_Barred = Simulation.Transport.TransportSystem.BarsWith(em, m_Painted, Role);
+            }
+
+            return m_Barred.TryGetValue(track, out WaitBar bar) ? bar : WaitBar.Unknown;
+        }
+
         void Paint(EntityManager em, float3 hit)
         {
             if (m_Phase == Phase.Idle) m_Painted.Clear();
@@ -507,6 +540,13 @@ namespace OpenSquare.Presentation.Transport
                     if (judged.IsRefused) refusal ??= judged.Reason;
                     else if (judged.IsWarning) warning ??= judged.Reason;
                     colour = judged.IsRefused ? Refused : judged.IsWarning ? Warned : Ok;
+                }
+
+                // Also of a track that is one already: pointing at it says why it stands empty.
+                if (colour != Refused && TerminalStands.Reason(BarOn(em, m_Painted[i])) is string empty)
+                {
+                    warning ??= empty;
+                    colour = Warned;
                 }
 
                 Track(curve, 1.3f, 0.3f, colour);
@@ -607,6 +647,7 @@ namespace OpenSquare.Presentation.Transport
             LoadingPlacePlan plan = draw.Host == LoadingHost.Platform ? FreightQueries.CheckPlatform(em, m_Segment, draw.Request) : FreightQueries.Check(em, m_Segment, draw.Request);
             Command = draw;
             Offer = OfferOf(plan);
+            AddWood(FreightQueries.WoodOf(em, m_Segment, plan));
             if (plan.Allowed && draw.Host == LoadingHost.Track && FreightQueries.BringsConnection(em, m_Segment, draw.Request) is var connection && connection != YardConnection.None)
             {
                 Offer.Note += "\n+ " + Translations.T(FreightToolText.Name(connection));   // Its price is in this place's.
@@ -654,6 +695,7 @@ namespace OpenSquare.Presentation.Transport
             LoadingPlacePlan plan = FreightQueries.CheckGround(em, draw.Request);
             Command = draw;
             Offer = OfferOf(plan);
+            AddWood(FreightQueries.WoodOf(em, Entity.Null, plan));
             Square(ground, ColourOf(plan));
             Zone(plan);
         }
@@ -684,7 +726,7 @@ namespace OpenSquare.Presentation.Transport
                 note += "\n" + Translations.N(plan.Positions, "{0} at a time", "{0} at a time", DisplayUnits.Count(plan.Positions));
             }
 
-            return new FreightToolOffer { Allowed = plan.Allowed, Reason = plan.Reason, CostCents = Editor ? 0 : plan.CostCents, UpkeepCentsPerYear = Editor ? 0 : plan.UpkeepCentsPerYear, Note = note };
+            return new FreightToolOffer { Allowed = plan.Allowed, Reason = plan.Reason, Warnings = plan.Warnings, CostCents = Editor ? 0 : plan.CostCents, UpkeepCentsPerYear = Editor ? 0 : plan.UpkeepCentsPerYear, Note = note };
         }
 
         static int ColourOf(LoadingPlacePlan plan) => !plan.Allowed ? Refused : plan.Warns ? Warned : Ok;
@@ -744,6 +786,7 @@ namespace OpenSquare.Presentation.Transport
             LoadingPlacePlan plan = FreightQueries.CheckResize(em, m_Place, from, to, width);
             bool changed = math.abs(from - wasFrom) > 0.05f || math.abs(to - wasTo) > 0.05f || math.abs(width - was) > 0.05f;
             Offer = OfferOf(plan);
+            AddWood(FreightQueries.WoodOf(em, em.GetComponentData<LoadingPlace>(m_Place).Segment, plan));
             Offer.UpkeepCentsPerYear = 0;
             if (changed) Command = new ResizeLoadingPlaceCommand(FreightQueries.Middle(em, m_Place), from, to, width);
             else Offer.Allowed = true;   // Nothing to build, and nothing to refuse.
@@ -789,6 +832,7 @@ namespace OpenSquare.Presentation.Transport
             Zones.Add(FreightQueries.SiteOf(em, request));
             Command = place;
             Offer = OfferOf(plan, Translations.T(FreightStorageKinds.Name(m_Store)) + "\n" + FreightToolText.Size(plan.Ground.HalfSize.x * 2f, plan.Ground.HalfSize.y * 2f));
+            AddWood(FreightQueries.WoodOf(plan));
             long holds = FreightQueries.HoldsKg(em, m_Store, plan.Ground, place.Step, place.Product);
             // TRANSLATORS: By the cursor, how much a store at a railway goods terminal holds (#1363). {0} is a weight, such as "1,200 t"
             if (holds > 0) Offer.Note += "\n" + Translations.T("Holds {0}", DisplayUnits.Mass(holds / 1000.0, "#,0"));
@@ -802,6 +846,31 @@ namespace OpenSquare.Presentation.Transport
         {
             Allowed = plan.Allowed, Reason = plan.Reason, CostCents = Editor ? 0 : plan.CostCents, UpkeepCentsPerYear = Editor ? 0 : plan.UpkeepCentsPerYear, Note = note,
         };
+
+        /// <summary>Adds the wood it stands on to the offer (#1823): its fee to the price, a line that says so, and with <paramref name="permit"/> the state's permit it needs.</summary>
+        void AddWood(Core.Forestry.ForestStands.Felling wood, bool permit = false)
+        {
+            if (Editor || wood == null || !wood.Any) return;
+            Offer.CostCents += Simulation.Zoning.WoodlandWorks.FeeCents(wood);
+            Offer.Note += "\n" + Simulation.Zoning.WoodlandWorks.Note(wood);
+            if (!permit || !Offer.Allowed || !(FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood) is string why)) return;
+            Offer.Allowed = false;
+            Offer.Reason = why;
+            Offer.NeedPermit = FellingPermit.Stands(wood); // the click offers to ask for it
+        }
+
+        /// <summary>What the state has to permit first is drawn as refused, whole; a track keeps its role's colour along the middle.</summary>
+        void ShowPermit()
+        {
+            if (Offer.NeedPermit == null) return;
+            foreach (FreightToolShape shape in Shapes)
+            {
+                for (int i = 0; i < shape.Colours.Count; i++)
+                {
+                    if (shape.Colours[i] == Ok || shape.Colours[i] == Warned) shape.Colours[i] = Refused;
+                }
+            }
+        }
 
         static int ColourOf(LimitVerdict verdict) => verdict == LimitVerdict.Refuse ? Refused : verdict == LimitVerdict.Warn ? Warned : Ok;
 
@@ -825,6 +894,7 @@ namespace OpenSquare.Presentation.Transport
             Command = place;
             // TRANSLATORS: What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
             Offer = OfferOf(plan, Translations.N(m_Lanes, "Lorry gate, {0} lane", "Lorry gate, {0} lanes", DisplayUnits.Count(m_Lanes)));
+            AddWood(FreightQueries.WoodOf(plan));
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
@@ -837,9 +907,11 @@ namespace OpenSquare.Presentation.Transport
             PresetOffer preset = FreightQueries.CheckPreset(em, m_Preset, at, yaw, Context);
             Command = place;
             Offer = new FreightToolOffer { Allowed = preset.Allowed, Reason = preset.Reason, CostCents = preset.CostCents, Note = Translations.T(type.Name) };
+            AddWood(preset.Wood, permit: true);
             if (preset.Tracks != null) Lines(preset.Tracks);
             foreach (PresetOffer.Part part in preset.Parts) Square(part.Ground, ColourOf(part.Verdict));
             Zone(preset);
+            ShowPermit();
         }
 
         void Removing(EntityManager em, float3 hit)

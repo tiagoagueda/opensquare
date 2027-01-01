@@ -51,6 +51,20 @@ namespace OpenSquare.UI
             return ((int)(v >> RunBits), (int)(v & RunMask));
         }
 
+        /// <summary>
+        /// How many real vehicles a delivery vehicle is drawn for (#1694): what it stands for on the road, or the full loads it has
+        /// aboard where a game saved before did not say.
+        /// </summary>
+        public static long Real(int standsFor, in DeliveryLoad load) => System.Math.Max(standsFor, load.StandsFor);
+
+        /// <summary>The kilograms on one of the real vehicles a delivery vehicle is drawn for: no more than one takes.</summary>
+        public static long OnOneKg(in DeliveryLoad load) => System.Math.Min(load.MassKg, Deliveries.PayloadKg(load.Vehicle));
+
+        /// <summary>On mouse-over of a vehicle's load: how many real ones it is drawn for; null when it is for itself only.</summary>
+        public static string DrawnFor(long real) => real <= 1 ? null
+            // TRANSLATORS: On mouse-over of a lorry's or a van's load: at a fast game pace one is drawn for many. {0} is how many real ones it is drawn for.
+            : Translations.N(real, "Drawn for {0} vehicle", "Drawn for {0} vehicles");
+
         public static string Name(VehicleKind kind) => kind switch
         {
             // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too

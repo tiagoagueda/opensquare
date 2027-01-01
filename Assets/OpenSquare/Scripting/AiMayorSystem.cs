@@ -91,15 +91,24 @@ namespace OpenSquare.Scripting
                 }
             }
 
-            if (clock.Date.Day != BuildDayOfMonth || (politics.PlayerIsMayor && !covering))
+            if (clock.Date.Day != BuildDayOfMonth)
             {
+                return;
+            }
+
+            if (politics.PlayerIsMayor && !covering)
+            {
+                // A coalition partner runs the services by its own line (issue #1790): it builds once a quarter.
+                CoalitionPartner partner = clock.Date.Month % 3 == 1 ? politics.RunnerOf(PartnerDepartment.Services) : null;
+                if (partner != null) Act(EntityManager, politics, (int)clock.DayNumber, politics.AgendaOf(politics.Parties[partner.PartyId]), politics.Parties[partner.PartyId]);
                 return;
             }
 
             Act(EntityManager, politics, (int)clock.DayNumber, covering ? AiCover.Agenda(politics) : politics.MayorAgenda);
         }
 
-        void Act(EntityManager em, PoliticsWorld politics, int today, IReadOnlyList<string> agenda)
+        /// <summary>The month's one act by an agenda. <paramref name="partner"/>: the coalition partner who runs the services, and builds nothing else; null for the mayor.</summary>
+        void Act(EntityManager em, PoliticsWorld politics, int today, IReadOnlyList<string> agenda, Party partner = null)
         {
             Ideology stance = MayorPlanner.StanceOf(agenda);
             MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -108,13 +117,13 @@ namespace OpenSquare.Scripting
             List<ServiceSite> sites = ServiceMonthSystem.Sites(em);
 
             List<string> promised = MayorPlanner.PromisedBuilds(agenda);
-            if (promised.Contains(MayorPlanner.SocialHousing) && TrySocialHousing(em, sites, stance, money, unlimited))
+            if (partner == null && promised.Contains(MayorPlanner.SocialHousing) && TrySocialHousing(em, sites, stance, money, unlimited))
             {
                 return;
             }
 
             // Promised roads and lines (issue #579): one thing a month, as for the rest.
-            if ((promised.Contains(PromiseTags.Road) && TryRoad(em)) || (promised.Contains(PromiseTags.Transit) && TryTransit(em, politics)))
+            if (partner == null && ((promised.Contains(PromiseTags.Road) && TryRoad(em)) || (promised.Contains(PromiseTags.Transit) && TryTransit(em, politics))))
             {
                 return;
             }
@@ -141,18 +150,18 @@ namespace OpenSquare.Scripting
                 t => !recent.Contains(t.CategoryId) && Buildable(em, t));
             for (int n = 0; n < needs.Count && n < NeedsTried; n++)
             {
-                if (TryBuild(em, politics, registry, coverage, buildings, sites, needs[n], stance, money, unlimited))
+                if (TryBuild(em, politics, registry, coverage, buildings, sites, needs[n], stance, money, unlimited, partner))
                 {
                     return;
                 }
             }
 
             // Nothing of its own to build: it asks the state for what the state runs and homes lack (issue #579).
-            TryLobbyForStateService(politics, registry, coverage, sites);
+            if (partner == null) TryLobbyForStateService(politics, registry, coverage, sites);
         }
 
         bool TryBuild(EntityManager em, PoliticsWorld politics, ServiceRegistry registry, ServiceCoverageMap coverage, List<ServiceBuilding> buildings, List<ServiceSite> sites,
-            MayorNeed need, Ideology stance, long money, bool unlimited)
+            MayorNeed need, Ideology stance, long money, bool unlimited, Party partner)
         {
             var types = new List<ServiceType>();
             foreach (ServiceType t in registry.TypesOf(need.CategoryId))
@@ -193,11 +202,16 @@ namespace OpenSquare.Scripting
                 // The mayor's office asks consent itself (the command would ask it for the player's party):
                 // within its own tier it builds at once, above it the works go to politics as the mayor's.
                 var approved = new PlaceServiceBuildingCommand(service, position, yaw, false, approved: true);
-                if (PublicWorks.MayorsOwn(politics, -1, cost)
-                    || PoliticsSession.Gate(PublicWorks.Request(politics.MayorPartyId, type.Name, cost, x, z, 300, approved), out _))
+                bool own = PublicWorks.MayorsOwn(politics, -1, cost);
+                ProposalRequest works = PublicWorks.Request(politics.MayorPartyId, type.Name, cost, x, z, 300, approved);
+                if (!own && politics.RetryDay(works) > 0) continue; // turned down here not long ago (issue #1789): elsewhere, or something else
+                if (own || PoliticsSession.Gate(works, out _))
                 {
-                    // TRANSLATORS: A text in the ai mayor system. {0} is a name (of the type)
-                    Send(approved, Translations.T("The mayor builds: {0}", type.Name));
+                    Send(approved, partner == null
+                        // TRANSLATORS: A text in the ai mayor system. {0} is a name (of the type)
+                        ? Translations.T("The mayor builds: {0}", type.Name)
+                        // TRANSLATORS: A notification: the coalition partner who runs the town's services builds something. {0} is the party's name; {1} is what it builds, such as a school
+                        : Translations.T("{0}, in charge of services, builds: {1}", partner.Name, type.Name));
                 }
 
                 return true;

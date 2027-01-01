@@ -186,41 +186,12 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
-        /// <summary>A zone along a path of circles as an outline on the ground: its two edges and its ends.</summary>
+        /// <summary>A zone along a path of circles as an outline on the ground (<see cref="ZoneOutline"/>).</summary>
         static void AddBand(UtilityMeshBuilder b, int bucket, List<(float x, float z, float r)> circles)
         {
-            int n = circles.Count;
-            if (n == 0) return;
-            if (n == 1)
+            foreach ((float ax, float az, float bx, float bz) in ZoneOutline.Of(circles))
             {
-                (float x, float z, float r) c = circles[0];
-                for (int k = 0; k < 24; k++)
-                {
-                    math.sincos(2f * math.PI * k / 24, out float s0, out float c0);
-                    math.sincos(2f * math.PI * (k + 1) / 24, out float s1, out float c1);
-                    b.AddRibbon(bucket, new float3(c.x + c0 * c.r, 0f, c.z + s0 * c.r), new float3(c.x + c1 * c.r, 0f, c.z + s1 * c.r), 3f, 1.5f);
-                }
-
-                return;
-            }
-
-            float3 prevL = default, prevR = default;
-            for (int k = 0; k < n; k++)
-            {
-                (float x, float z, float r) a = circles[math.max(0, k - 1)], c = circles[k], d = circles[math.min(n - 1, k + 1)];
-                float2 dir = math.normalizesafe(new float2(d.x - a.x, d.z - a.z), new float2(0f, 1f));
-                float2 side = new float2(-dir.y, dir.x) * c.r;
-                var left = new float3(c.x + side.x, 0f, c.z + side.y);
-                var right = new float3(c.x - side.x, 0f, c.z - side.y);
-                if (k == 0 || k == n - 1) b.AddRibbon(bucket, left, right, 3f, 1.5f);   // the ends
-                if (k > 0)
-                {
-                    b.AddRibbon(bucket, prevL, left, 3f, 1.5f);
-                    b.AddRibbon(bucket, prevR, right, 3f, 1.5f);
-                }
-
-                prevL = left;
-                prevR = right;
+                b.AddRibbon(bucket, new float3(ax, 0f, az), new float3(bx, 0f, bz), 3f, 1.5f);
             }
         }
 

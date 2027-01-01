@@ -515,9 +515,12 @@ namespace OpenSquare.UI
             {
                 string reason = MonorailDepotEditor.Check(em, null, points[0], points[1], Editor, out MonorailDepotLayout layout, out int line);
                 if (reason != null) return (reason, null);
+                // The wood on its yard (#1823): a click on what is refused offers to ask the state for the permit.
+                WoodOnClick wood = Editor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfYard(layout));
+                if (wood.Locked != null) return (wood.Locked, null);
                 MonorailType type = MonorailCatalog.Type(em.GetComponentData<MonorailLine>(MonorailEditor.FindLine(em, line)).TypeId);
                 // TRANSLATORS: the monorail depot tool's preview; {0} the line's number, {1} a count of trains, {2} a length such as "150 m", {3} a price.
-                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type))));
+                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type) + wood.FeeCents)) + (string.IsNullOrEmpty(wood.Note) ? string.Empty : " " + wood.Note));
             },
             Overlay = (em, _) => MonorailSwitchMarks(em),
             Make = (points, _) => new AddMonorailDepotCommand(null, points[0], points[1]),
@@ -691,12 +694,15 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the wall's line, point by point; Enter builds it. Right click takes a point back."),
             Check = (em, points, _) =>
             {
+                InTheWay(em, null);
                 WallPlan plan = WallOf(kind, Line(points), true).plan;
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                if (InTheWay(em, StandingOnGround.Wall(em, MapSession.Current, plan), WaterworksSession.StateOwned(kind)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is an amount of money
-                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents)));
+                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents + s_RelayCents)) + RelayNote());
             },
+            Overlay = (em, points) => InTheWayOutlines(),
             Make = (points, _) => WallOf(kind, Line(points), false).command,
             Result = c => c is BuildWallCommand build && (build.Built != 0 || build.Reason != null)
                 // TRANSLATORS: A text in the path tools hud. {0} is the built
@@ -714,15 +720,17 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the canal's course from the water it fills from; Enter digs it. Locks or weirs go where the ground needs them."),
             Check = (em, points, _) =>
             {
+                InTheWay(em, null);
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);
                 CanalPlan plan = WaterworksSession.PlanCanal(Line(points), widths, depths, bank, use, Editor);
                 ShowCanalLocks(plan);   // each lock and its lift (#842)
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                if (InTheWay(em, StandingOnGround.Canal(em, MapSession.Current, plan), WaterworksSession.StateOwned(null)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the count; {2} is an amount of money
-                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)) + CanalLifts(plan));
+                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents + s_RelayCents)) + RelayNote() + CanalLifts(plan));
             },
-            Overlay = (em, points) => CanalLockOutlines(),
+            Overlay = (em, points) => s_InTheWay.Count > 0 ? InTheWayOutlines() : CanalLockOutlines(),
             Make = (points, _) =>
             {
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);

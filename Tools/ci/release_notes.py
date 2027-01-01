@@ -8,9 +8,9 @@
     python3 Tools/ci/release_notes.py check --commit <sha> --version 0.1.0-alpha --publish true|false
 
 "version" prints key=value lines for $GITHUB_OUTPUT: the version (the tag
-without its "v"), the tag, whether it is a pre-release (never, unless a manual
-run asks for it: a suffix such as -alpha is still a normal release, so
-GitHub's releases/latest finds it), whether this run publishes, and the zip's name. A run publishes
+without its "v"), the tag, whether it is a pre-release (a release candidate,
+-rc.1, always; anything else only when a manual run asks for it: a suffix such
+as -alpha is still a normal release, so GitHub's releases/latest finds it), whether this run publishes, and the zip's name. A run publishes
 only when started by a tag push, or by hand on a tag with dry run off.
 
 "notes" lists the issues closed since the previous v* tag (for the first
@@ -98,6 +98,11 @@ def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     asked_dry = (dry_run or "").strip().lower() not in ("false", "0", "no")
     # Opt-in only (a manual run's input): GitHub's releases/latest skips pre-releases.
     asked_pre = event == "workflow_dispatch" and (prerelease or "").strip().lower() in ("true", "1", "yes")
+
+    def pre(version):
+        """A release candidate (0.1.0-rc.1) is always a pre-release, also when its tag is pushed."""
+        return asked_pre or re.match(r"rc(\.|[0-9]|$)", parse_version(version)[3] or "") is not None
+
     if ref.startswith("refs/tags/"):
         tag = ref[len("refs/tags/"):]
         if not tag.startswith("v") or parse_version(tag[1:]) is None:
@@ -117,7 +122,7 @@ def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     return {
         "version": version,
         "tag": tag,
-        "prerelease": "true" if asked_pre else "false",
+        "prerelease": "true" if pre(version) else "false",
         "publish": "true" if publish else "false",
         "zip": zip_name(version),
     }
@@ -317,7 +322,7 @@ def count_issues(n):
 
 def format_notes(version, tag, groups, previous=None, previous_date=None, support=(),
                  server=FORGEJO_SERVER, repo=FORGEJO_REPO, github_repo=GITHUB_REPO,
-                 max_per_group=MAX_PER_GROUP):
+                 max_per_group=MAX_PER_GROUP, known_problems=""):
     """The release notes, in Markdown, the same on GitHub and Forgejo."""
     parsed = parse_version(version)
     repo_url = "%s/%s" % (server.rstrip("/"), repo)
@@ -340,6 +345,10 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
         % (linux_name(version), linux_download_url(tag, version, github_repo)),
         "",
     ]
+
+    if known_problems.strip():
+        lines += ["## Known problems", "", known_problems.strip(), "",
+                  "More of them: [open issues on Forgejo](%s/issues)." % repo_url, ""]
 
     total = sum(len(items) for _, items in groups)
     if previous:
@@ -399,6 +408,16 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
 
 
 # ---- git and network (not unit-tested) ----
+
+def known_problems(version, folder=None):
+    """What docs/releases/<version>.md says players will run into, in Markdown; "" without such a file."""
+    folder = folder or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "releases")
+    path = os.path.join(folder, version + ".md")
+    if parse_version(version) is None or not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
 
 def git(*args):
     return subprocess.run(["git"] + list(args), cwd=REPO_ROOT, check=True,
@@ -532,7 +551,7 @@ def main(argv=None):
     issues = closed_since(fetch_closed_issues(args.server, args.repo, token, since), since)
     support = read_funding(os.path.join(REPO_ROOT, ".forgejo", "FUNDING.yml"))
     notes = format_notes(args.version, args.tag, group_issues(issues), previous, since, support,
-                         args.server, args.repo, args.github_repo)
+                         args.server, args.repo, args.github_repo, known_problems=known_problems(args.version))
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(notes)
     print("Notes for %s: %d issues closed since %s, written to %s"

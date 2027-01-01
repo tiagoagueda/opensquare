@@ -95,7 +95,9 @@ namespace OpenSquare.UI
                 ? now.Where(m => m != id).ToArray()
                 : now.Length >= GoalModifiers.MaxModifiers ? now : now.Append(id).ToArray();
             m_ShowModifiers?.Invoke();
-            if (id == GoalModifiers.Island) m_GroundChanged?.Invoke(); // the preview shows the sea
+            if (id != GoalModifiers.Island) return;
+            m_Error.text = string.Empty; // a pasted map may have switched it off and said so
+            m_GroundChanged?.Invoke(); // the preview shows the sea
         }
 
         // ---------- A challenge code (issue #658) ----------
@@ -241,7 +243,7 @@ namespace OpenSquare.UI
                     ProceduralSettings ground = code.Ground;
                     ground.Seed = setup.Seed;
                     if (GoalModifiers.Has(setup.Modifiers, GoalModifiers.Island)) GoalModifiers.ApplyIsland(ref ground);
-                    map = MapCreation.Generate(code.Width, code.Length, code.CellSize, ground, code.Climate);
+                    map = MapCreation.Generate(code.Width, code.Length, code.CellSize, ground, code.Climate, MenuLandforms(setup.EnabledMods), code.Hazards);
                     // TRANSLATORS: A text in the new game page. {0} is the seed
                     name = Translations.T("Generated map {0}", setup.Seed);
                 }

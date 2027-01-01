@@ -24,8 +24,15 @@ namespace OpenSquare.Core.Goals
         /// <summary>What every code starts with, so a pasted text is known for one.</summary>
         public const string Prefix = "OSQ-";
 
-        /// <summary>The layout this build writes. A build reads every earlier one.</summary>
-        public const byte Format = 1;
+        /// <summary>The newest layout this build reads and writes. A build reads every earlier one.</summary>
+        public const byte Format = 2;
+
+        // What a code is written as: 1, which every game reads, or 2 for a map from generator 4 on (issue #1822) or with hazards
+        // other than the usual (issue #1819). A game that knows only 1 does not look at the generator and would make other
+        // ground, and would call a code with hazards damaged; of a 2 it says that a newer version made it.
+        byte Written => HasMap && (Ground.Shape >= 4 || HasHazards) ? Format : (byte)1;
+
+        bool HasHazards => !Disasters.PlaceHazards.IsUsual(Hazards);
 
         /// <summary>The longest text read, characters.</summary>
         public const int MaxLength = GoalRun.MaxCodeLength;
@@ -56,6 +63,9 @@ namespace OpenSquare.Core.Goals
         public float Width, Length, CellSize = 8f;
         public ProceduralSettings Ground;
         public string Climate = string.Empty;
+
+        /// <summary>The map's natural hazards (<see cref="Disasters.PlaceHazards.Types"/>); empty for the usual ones (issue #1819).</summary>
+        public string Hazards = string.Empty;
 
         /// <summary>Puts the shared choices into a new game's setup. The player's own cheats go: a shared challenge has none.</summary>
         public void CopyTo(GameSetup setup)
@@ -118,6 +128,12 @@ namespace OpenSquare.Core.Goals
             {
                 using var i = new BinaryReader(new MemoryStream(all, 1, n - 1, false), Encoding.UTF8);
                 ChallengeCode code = ReadBody(i);
+                if (code == null)
+                {
+                    error = Translations.Mark("This challenge code was made by a newer version of the game.");
+                    return null;
+                }
+
                 if (i.BaseStream.Position != i.BaseStream.Length) return null;
                 error = null;
                 return code;
@@ -133,7 +149,7 @@ namespace OpenSquare.Core.Goals
             using var stream = new MemoryStream();
             using (var o = new BinaryWriter(stream, new UTF8Encoding(false), true))
             {
-                o.Write(Format);
+                o.Write(Written);
                 WriteBody(o);
             }
 
@@ -159,6 +175,7 @@ namespace OpenSquare.Core.Goals
             Kinds = 1 << 7,
             Regions = 1 << 8,
             Starter = 1 << 9,
+            Hazards = 1 << 10,
         }
 
         void WriteBody(BinaryWriter o)
@@ -167,7 +184,8 @@ namespace OpenSquare.Core.Goals
             Has has = (s.Mode == GameMode.Scenario ? Has.Scenario : 0) | (HasMap ? Has.Map : 0) | (s.ClimateChange ? Has.Climate : 0)
                 | (s.Challenges ? Has.Challenges : 0) | (s.Career ? Has.Career : 0) | (s.AllRegions ? Has.AllRegions : 0)
                 | (s.Disasters == DisasterSetting.On ? Has.Disasters : 0) | (Any(s.DisasterKinds) ? Has.Kinds : 0)
-                | (Any(s.ChosenRegions) ? Has.Regions : 0) | (s.StarterArea ? Has.Starter : 0);
+                | (Any(s.ChosenRegions) ? Has.Regions : 0) | (s.StarterArea ? Has.Starter : 0)
+                | (HasMap && HasHazards ? Has.Hazards : 0);
             o.Write((ushort)has);
             Text(o, GameVersion);
             o.Write(Packages);
@@ -193,6 +211,7 @@ namespace OpenSquare.Core.Goals
             o.Write((byte)Ground.Shape);
             Text(o, MapLayoutSpec.Format(Ground));
             Text(o, Climate);
+            if (HasHazards) Text(o, Hazards);
         }
 
         static ChallengeCode ReadBody(BinaryReader i)
@@ -237,9 +256,15 @@ namespace OpenSquare.Core.Goals
             code.CellSize = InRange(i.ReadSingle(), 1f, 64f);
             ProceduralSettings ground = ProceduralSettings.Default(s.Seed);
             ground.Shape = i.ReadByte();
+            if (ground.Shape > ProceduralSettings.CurrentShape) return null; // before TryParse, which would make it the current one
             if (!MapLayoutSpec.TryParse(Text(i).Split(','), 0, ref ground, out string bad)) throw new InvalidDataException(bad);
             code.Ground = ground;
             code.Climate = Text(i);
+            if ((has & Has.Hazards) == 0) return code;
+            string hazards = Text(i);
+            Disasters.PlaceHazards.HazardType kind = Disasters.PlaceHazards.Type(hazards);
+            if (kind == null) return null; // a kind this game does not have: it would play the usual ones
+            code.Hazards = Disasters.PlaceHazards.IsUsual(kind.Id) ? string.Empty : kind.Id;
             return code;
         }
 

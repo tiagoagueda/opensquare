@@ -12,7 +12,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The dangerous goods aboard a train or a lorry (#1363) on its card: the placards it carries, with the goods, their weight
-    /// and what their class is on mouse-over. Nothing for other loads.
+    /// and what their class is on mouse-over. Nothing for other loads. A lorry has its own load only, also where it is drawn for
+    /// several (#1694): the placards say what one lorry carries.
     /// </summary>
     static class DangerousLoadCard
     {
@@ -42,23 +43,6 @@ namespace OpenSquare.UI
             Show(view);
         }
 
-        /// <summary>A lorry on its way to or from a train that carries lorries: no delivery of its own meanwhile. False when it is none.</summary>
-        public static bool Riding(World world, int agent, InspectView view)
-        {
-            CarShuttleJourneys journeys = CarShuttleSystem.Of(world)?.Journeys;
-            if (journeys == null) return false;
-            foreach (ShuttleJourney j in journeys.Journeys.Values)
-            {
-                if (j.Agent != agent || j.Rider != ShuttleRider.Lorry) continue;
-                s_Load.Clear();
-                Add(j);
-                Show(view);
-                return true;
-            }
-
-            return false;
-        }
-
         /// <summary>One delivery's goods.</summary>
         public static void Delivery(GoodDef good, long kg, InspectView view)
         {
@@ -68,10 +52,10 @@ namespace OpenSquare.UI
             Show(view);
         }
 
-        // What the lorry has aboard, as it was loaded and is saved (#1695).
+        // What the one lorry drawn has aboard, as it was loaded and is saved (#1695), not what those that share its place have.
         static void Add(ShuttleJourney j)
         {
-            if (j.Rider == ShuttleRider.Lorry && j.Good != null && j.LoadKg > 0) s_Load.Add((j.Good.Id, j.LoadKg));
+            if (j.Rider == ShuttleRider.Lorry && j.Good != null && j.OwnKg > 0) s_Load.Add((j.Good.Id, j.OwnKg));
         }
 
         static void Show(InspectView view)

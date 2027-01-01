@@ -504,6 +504,16 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or be a motorway (#654), or null.</summary>
         string m_BridgeLocked;
+
+        /// <summary>Why the wood the planned line takes may not be felled without a permit (issue #1823), or null; and the woods it was planned with.</summary>
+        string m_WoodLocked;
+
+        /// <summary>Whether the line drawn is shown as one that cannot be built: a wood the state has to permit first counts too (#1823).</summary>
+        bool ShowsRefused => !m_PreviewValid || m_WoodLocked != null;
+        ulong m_PlannedWoods;
+
+        internal static ulong WoodsVersion() =>
+            Simulation.Zoning.ForestrySession.Current is { } stands ? unchecked((ulong)stands.Revision * 100_003UL + (ulong)stands.PermitCount) : 0UL;
         Entity m_HoverSegment;
         Entity m_HoverNode;
         Entity m_LastBulldozed;
@@ -1023,7 +1033,8 @@ namespace OpenSquare.Presentation.Tools
             // Planning grades a corridor, so only plan again when something changed.
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = Shape;
-            bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
+            ulong woods = WoodsVersion();
+            bool same = m_Plan != null && m_PlannedWoods == woods && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
                         m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
@@ -1032,6 +1043,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Plan = RoadNetworkEditor.Plan(em, m_PreviewCurve, BuildSection, Vertical, GameSession.TerraformContext, Dig, Layout, shape);
                 m_PlannedShape = shape;
+                m_PlannedWoods = woods;
                 m_PlannedDig = Dig;
                 m_PlannedLayout = Layout;
                 m_PlannedLines = Lines;
@@ -1043,6 +1055,8 @@ namespace OpenSquare.Presentation.Tools
                 // A scenario's locked bridges (#652): said before the click, as the command refuses it.
                 bool author = GameSession.TerraformContext == TerraformContext.ScenarioEditor;
                 m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, author) ?? BuildRoadCommand.MotorwayRefusal(em, BuildSection, author); // and a challenge's motorways (#654)
+                m_WoodLocked = author || !m_Plan.Valid || RoadCosts.OwnerOf(BuildSection) != Core.Transport.TransportOwner.Municipal ? null
+                    : FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, m_Plan.Wood);
             }
 
             m_PreviewValid = m_Plan.Valid && m_BridgeLocked == null;
@@ -1073,6 +1087,13 @@ namespace OpenSquare.Presentation.Tools
                 default:
                     if (!m_PreviewValid)
                     {
+                        return;
+                    }
+
+                    if (m_WoodLocked != null)
+                    {
+                        // Nothing is built: the button by the hint asks the state for the permit (issue #1823).
+                        StateAsks.OfferFelling(this, FellingPermit.Stands(m_Plan.Wood));
                         return;
                     }
 
@@ -1177,7 +1198,7 @@ namespace OpenSquare.Presentation.Tools
                 RoadSegment s = world.EntityManager.GetComponentData<RoadSegment>(m_HoverSegment);
                 float half = m_Mode == Mode.Upgrade ? Section.HalfWidth : SegmentCrossSection.HalfWidth(world.EntityManager, m_HoverSegment);
                 m_Builder.AddFlatStrip(s.Curve, s.Length, PreviewY, half);
-                material = m_Mode == Mode.Upgrade ? m_ValidMaterial
+                material = m_Mode == Mode.Upgrade ? RebuildShowsRefused ? m_InvalidMaterial : m_ValidMaterial
                     : BulldozeRefusal(world.EntityManager) != null ? m_InvalidMaterial : m_BulldozeMaterial;
             }
             else if (m_Mode == Mode.Junction)
@@ -1211,13 +1232,13 @@ namespace OpenSquare.Presentation.Tools
                     m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
                 }
 
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
                 structures = true;
             }
             else if (m_HasPreviewCurve)
             {
                 m_Builder.AddFlatStrip(m_PreviewCurve, m_PreviewCurve.Length(), PreviewY, Section.HalfWidth);
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
             }
             else
             {
@@ -1239,7 +1260,7 @@ namespace OpenSquare.Presentation.Tools
             Graphics.RenderMesh(renderParams, m_PreviewMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
             if (structures)
             {
-                var deckParams = new RenderParams(m_PreviewValid ? m_StructureMaterial : m_InvalidMaterial)
+                var deckParams = new RenderParams(ShowsRefused ? m_InvalidMaterial : m_StructureMaterial)
                 {
                     shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
                 };
@@ -1639,6 +1660,13 @@ namespace OpenSquare.Presentation.Tools
             {
                 // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(plan.TotalCost));
+                string wood = Simulation.Zoning.WoodlandWorks.Note(plan.Wood); // #1823
+                if (wood.Length > 0) line += " " + wood;
+                if (m_WoodLocked != null)
+                {
+                    line += " " + Translations.T(m_WoodLocked);
+                    if (StateAsks.MayAsk && StateAsks.HintLine(this) == null) line += " " + Translations.T("Click to draw it, then ask the state for the permit.");
+                }
             }
 
             if (plan.UpkeepPerYearCents > 0)

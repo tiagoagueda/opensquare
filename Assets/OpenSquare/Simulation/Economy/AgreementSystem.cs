@@ -60,14 +60,17 @@ namespace OpenSquare.Simulation.Economy
             }
 
             MunicipalBudget regionBudget = GovernanceSession.Region?.Budget;
-            foreach (AgreementPayment p in book.Settle(month, closed.Expenses, partner => ServedPermille(map, partner)))
+            var works = new FundedWorks { NotTheCitys = tag => NotTheCitys(budget, closed, tag), Serving = (partner, tag) => ServingCents(map, budget, closed, partner, tag) };
+            foreach (AgreementPayment p in book.Settle(month, closed.Expenses, partner => ServedPermille(map, partner), works))
             {
                 if (p.Cents > 0) budget.Receive(p.Line, p.Cents);
                 else budget.Pay(p.Line, -p.Cents);
                 // The region's co-funding comes out of its own budget (issue #1409): no money is made.
-                if (regionBudget != null && p.Line == Agreements.Line(AgreementKind.RegionalFunding) && p.Cents > 0)
+                if (regionBudget != null && p.Line == Agreements.Line(AgreementKind.RegionalFunding))
                 {
-                    regionBudget.Pay("cofunding:town_" + GovernanceSession.HomeMunicipality, p.Cents);
+                    string line = "cofunding:town_" + GovernanceSession.HomeMunicipality;
+                    if (p.Cents > 0) regionBudget.Pay(line, p.Cents);
+                    else regionBudget.Receive(line, -p.Cents); // its share of what was undone (#1786)
                 }
             }
 
@@ -180,6 +183,33 @@ namespace OpenSquare.Simulation.Economy
             }
 
             return lines == 0 ? 1000 : serving * 1000 / lines;
+        }
+
+        /// <summary>Works serve a neighbour when they are on its land or within this of it, metres.</summary>
+        public const float WorksServeWithinMetres = 2_000f;
+
+        /// <summary>What of the closed month's <paramref name="tag"/> construction came back for what was undone or is covered by grants (#1786), cents.</summary>
+        static long NotTheCitys(MunicipalBudget budget, BudgetMonth closed, string tag)
+        {
+            closed.Income.TryGetValue("refund:" + tag, out long cents);
+            foreach (MonthWork w in budget.ClosedWorks)
+            {
+                if (w.Tag == tag) cents += w.GrantedCents;
+            }
+
+            return cents;
+        }
+
+        /// <summary>
+        /// What the closed month's works of <paramref name="tag"/> that serve <paramref name="partner"/> cost beyond
+        /// their grants (#1786), as <see cref="ServedPermille"/> for transit: all of them for a partner the territory draws no shape for. Works of unknown place count
+        /// for every neighbour (<see cref="FundedWorks.ServingCents"/>).
+        /// </summary>
+        static long ServingCents(TerrainMap map, MunicipalBudget budget, BudgetMonth closed, byte partner, string tag)
+        {
+            Municipality land = map?.Territory?.Find(partner);
+            if (land == null || !land.HasShape) return long.MaxValue;
+            return FundedWorks.ServingCents(closed, budget.ClosedWorks, tag, (x, z) => land.Contains(x, z) || land.DistanceTo(x, z) <= WorksServeWithinMetres);
         }
 
         static string PartnerName(NeighbourSet neighbours, byte number)

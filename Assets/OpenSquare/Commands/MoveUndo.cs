@@ -48,6 +48,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         /// <summary>1 when it went back.</summary>
         public int Undone { get; private set; }
 
@@ -111,7 +114,7 @@ namespace OpenSquare.Commands
             }
 
             MovePlacedAssetCommand back = Back();
-            back.Apply(entityManager, tick);
+            RefundCents = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => back.Apply(entityManager, tick), () => back.Moved); // the wood it moved into (#1823)
             if (!back.Moved)
             {
                 Reason = back.Reason;
@@ -126,7 +129,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget == null || refund <= 0) return;
             budget.Receive("refund:landmarks", refund);
-            RefundCents = refund;
+            RefundCents += refund;
         }
     }
 }

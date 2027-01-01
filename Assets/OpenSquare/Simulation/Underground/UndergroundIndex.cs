@@ -114,13 +114,16 @@ namespace OpenSquare.Simulation.Underground
         /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) those sources look only at the segments near
         /// the window instead of at every road; without it this is <see cref="Collect(EntityManager, List{UndergroundVolume})"/>.
         /// </summary>
-        public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach)
+        public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach) => CollectNear(em, bounds, reach, ClashCheck.AllKinds);
+
+        /// <summary>The same for the kinds in <paramref name="kinds"/> (a <see cref="ClashCheck.Mask"/> mask) only.</summary>
+        public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach, uint kinds)
         {
             s_Window = new float4(bounds.x - reach, bounds.y - reach, bounds.z + reach, bounds.w + reach);
             s_Windowed = true;
             try
             {
-                return Collect(em, null, ClashCheck.AllKinds);
+                return Collect(em, null, kinds);
             }
             finally
             {

@@ -453,7 +453,12 @@ with `OSQ-`: the scenario, or the generated map's size, grid, seed, ground and
 climate; the ruleset, difficulty, pace, sides, disasters, regions and
 modifiers; the years; and the game version and a fingerprint of the packages.
 Base 32 without look-alike letters, with a checksum, so a mistyped code is
-refused rather than played wrong. No server takes part. A map made from a real
+refused rather than played wrong. Its first byte is its format: 2 for a
+generated map of generator 4 or newer (#1822) or with natural hazards other
+than the usual (#1819), so that 0.1.0-rc.1, which looks at neither, says a newer
+version made the code instead of making other ground or playing other rules; 1
+for every other code. A generator or a kind of hazards this game does not have
+is refused with the same reason. No server takes part. A map made from a real
 place, drawn by hand or saved has no code, as a text cannot carry it.
 
 Pasting it on the new-game page (or `-oschallenge`,
@@ -464,7 +469,9 @@ warned about, not refused.
 Scores are compared by the players themselves. **A score proves nothing**: the
 game is offline and open, and anyone can change it. A game with any cheat or
 any console tool used has its score marked, on the page and in the final
-notice; that is a courtesy, not a guard. Two players' cities on the same code
+notice; that is a courtesy, not a guard. A city partly built in the scenario
+editor (`GameSetup.UsedScenarioEditor`, #1809) shows a small icon beside its
+score, and the score counts as any other. Two players' cities on the same code
 differ as soon as they play differently.
 
 ## Playing styles (#659)

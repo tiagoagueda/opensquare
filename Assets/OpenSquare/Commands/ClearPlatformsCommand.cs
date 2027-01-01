@@ -264,7 +264,8 @@ namespace OpenSquare.Commands
             for (int i = 0; i < track.Count && i < TrackRefundCents.Length; i++)
             {
                 if (track[i] == Entity.Null || TrackRefundCents[i] == 0) continue;
-                RoadCharges.Pay(RoadCosts.OwnerOf(SegmentCrossSection.Read(entityManager, track[i])), TrackRefundCents[i]);
+                CrossSection section = SegmentCrossSection.Read(entityManager, track[i]);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), TrackRefundCents[i], section);
                 ChargedCents += TrackRefundCents[i];
             }
 

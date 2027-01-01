@@ -43,8 +43,10 @@ namespace OpenSquare.Core.Freight
         NoPlace = 1,
         /// <summary>A place there takes it, but no wagon carries it on this gauge.</summary>
         NoWagon = 2,
+        /// <summary>A place takes it and a wagon carries it, but the track is too short for a train with that wagon (<see cref="TerminalModel.IsTooLong"/>).</summary>
+        TooLong = 3,
         /// <summary>A place takes it and a wagon carries it, but its stores lack the flags it needs, or it has no pens for animals.</summary>
-        NoStore = 3,
+        NoStore = 4,
     }
 
     public sealed partial class TerminalModel
@@ -97,7 +99,7 @@ namespace OpenSquare.Core.Freight
             foreach (StockClass s in new[] { StockClass.Box, StockClass.Trailer, StockClasses.Of(good, false) })
             {
                 if (s == StockClass.None || !AnyPlace(good, s, direction)) continue;
-                GoodRefusal here = HasWagon(s) ? GoodRefusal.NoStore : GoodRefusal.NoWagon;
+                GoodRefusal here = HasWagon(s) ? GoodRefusal.NoStore : IsTooLong(s) ? GoodRefusal.TooLong : GoodRefusal.NoWagon;
                 if (here > why) why = here;
             }
 

@@ -75,6 +75,64 @@ namespace OpenSquare.Tests
         }
 
         // Big enough for reserves well away from the middle, where the town grows.
+        // The shores of a new map read its cover before the climate was set, so its woods were the default climate's until it was saved and opened (#1822).
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ANewMapHasTheWoodsOfItsClimateAtOnceAndWhenOpened()
+        {
+            ProceduralSettings s = ProceduralSettings.Fresh(2026);
+            using TerrainMap made = OpenSquare.UI.MapCreation.Generate(4000f, 4000f, 8f, s, "desert"), mild = OpenSquare.UI.MapCreation.Generate(4000f, 4000f, 8f, s, "temperate");
+            using TerrainMap opened = MapStorage.FromDescription(MapStorage.Describe(made, "Desert"), null, out _);
+            int[] a = Count(made, out _), b = Count(opened, out _), c = Count(mild, out _);
+            Assert.That(b, Is.EqualTo(a), "as it was made");
+            Assert.That(c, Is.Not.EqualTo(a), "another climate, other woods");
+        }
+
+        // Terraformed ground is written out without its generator, and the woods, reserves and cover with it (#1821).
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void AnExportedMapKeepsItsWoodsReservesAndCover()
+        {
+            ProceduralSettings s = ProceduralSettings.Fresh(11);
+            s.Reserves = ReserveAmount.Many;
+            using TerrainMap map = ProceduralHeightSource.NewMap(MapDefinition.Create(6000f, 6000f, 16f), s);
+            map.SetDelta(100, 100, 3f);
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "os_invented_" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                MapStorage.WriteEdited(folder, map, "Exported", null);
+                using TerrainMap opened = MapStorage.Load(folder, out _);
+                Assert.That(opened.GeneratedCover, Is.Null, "tiles, no generator");
+                Assert.That(opened.ImportedCover, Is.Not.Null);
+                MapDefinition d = map.Definition;
+                int natural = 0, reserve = 0;
+                var kinds = new System.Collections.Generic.HashSet<LandCoverKind>();
+                CategoryLayer plan = map.LandUsePlan;
+                for (int j = 3; j < plan.CellsZ(0); j += 11)
+                for (int i = 3; i < plan.CellsX(0); i += 11)
+                {
+                    float2 p = plan.CellPosition(0, i, j);
+                    byte use = plan.At(p);
+                    Assert.That(opened.LandUsePlan.At(p), Is.EqualTo(use), "plan at " + p);
+                    Assert.That(ProtectedAreas.At(opened, p), Is.EqualTo(ProtectedAreas.At(map, p)), "reserves at " + p);
+                    LandCoverKind kind = map.GeneratedCover.CoverAt(p.x, p.y);
+                    Assert.That(LandCover.KindOf(opened.ImportedCover.At(p)), Is.EqualTo(kind), "cover at " + p);
+                    Assert.That(TerrainMap.TreePlanAt(opened.LandUsePlan, opened.CoverForTrees, p), Is.EqualTo(TerrainMap.TreePlanAt(plan, map.CoverForTrees, p)), "trees at " + p);
+                    kinds.Add(kind);
+                    if (use == (byte)LandUse.Natural) natural++;
+                    if (use == (byte)LandUse.Protected) reserve++;
+                }
+
+                Assert.That(natural, Is.GreaterThan(0));
+                Assert.That(reserve, Is.GreaterThan(0));
+                Assert.That(kinds.Count, Is.GreaterThan(2));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
+        }
+
         static TerrainMap NewBigMap(ProceduralSettings s) => ProceduralHeightSource.NewMap(MapDefinition.Create(12000f, 12000f, 16f), s);
 
         [Test]

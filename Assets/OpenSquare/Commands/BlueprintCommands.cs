@@ -155,15 +155,60 @@ namespace OpenSquare.Commands
             ShortOfMoney = false;
             Reason = null;
             Done = m_Done;
+            NeedsPermit = FellingRefusal(entityManager);
+            if (NeedsPermit != null)
+            {
+                foreach (ISimCommand part in Parts()) Skipped += Pieces(part);
+                m_First = Reason = NeedsPermit;
+                return;
+            }
+
             foreach (ISimCommand part in Parts())
             {
                 if (part is BuildRoadCommand) ApplyPart(entityManager, tick, part);
             }
         }
 
+        /// <summary>
+        /// Why none of it may be built: the roads, tracks and utility facilities of a paste are one work, so the wood they fell
+        /// counts together against the hectare that needs the state's permit (issue #1823). Marked for translation; null when it may (never sent).
+        /// </summary>
+        [Net.NotSent] public string NeedsPermit { get; private set; }
+
+        /// <summary>What a preset fells besides its pieces, counted with them: it is one work too. Set before it applies (never sent).</summary>
+        [Net.NotSent] internal IReadOnlyList<Core.Forestry.ForestStands.Felling> WoodBesides { get; set; }
+
+        /// <summary>The same before it is sent, for the tool: marked for translation, null when <paramref name="issuer"/> may build it.</summary>
+        public string PermitRefusal(EntityManager em, int issuer) => FellingPermit.Refusal(issuer, WoodOf(em));
+
+        string FellingRefusal(EntityManager em) => FellingPermit.Refuse(Issuer, WoodOf(em));
+
+        Core.Forestry.ForestStands.Felling[] WoodOf(EntityManager em)
+        {
+            var wood = new List<Core.Forestry.ForestStands.Felling>(WoodBesides ?? System.Array.Empty<Core.Forestry.ForestStands.Felling>());
+            foreach (BuildRoadCommand r in Roads)
+            {
+                if (r == null || CommandLimits.Problem(r) != null || r.Context == Core.Terrain.TerraformContext.ScenarioEditor) continue;
+                Core.Roads.Lanes.CrossSection section = r.Section ?? Simulation.Roads.RoadNetworkEditor.DefaultCrossSection();
+                if (Core.Roads.RoadCosts.OwnerOf(section) != Core.Transport.TransportOwner.Municipal) continue; // the state's need none, as one by one
+                wood.Add(Simulation.Roads.RoadNetworkEditor.Plan(em, r.Curve, section, r.Vertical, r.Context, r.Dig, r.Layout, r.Shape).Wood);
+            }
+
+            foreach (PlaceUtilityFacilityCommand f in Facilities)
+            {
+                Core.Utilities.FacilityType type = f == null ? null : Core.Utilities.UtilityCatalog.Facility(f.Type);
+                if (type == null || f.Editor || PlaceUtilityFacilityCommand.StateWork(f.AsState, f.Editor, type)) continue;
+                Core.Forestry.ForestStands.Felling on = Simulation.Zoning.WoodlandWorks.OfUtility(type, f.Position.xz, f.Yaw);
+                if (PlaceUtilityFacilityCommand.WoodCost(em, type, on) > 0) wood.Add(on); // a concessionaire fells its own
+            }
+
+            return wood.ToArray();
+        }
+
         /// <summary>The second half of <see cref="Apply"/>: lines, buildings and props, and what the paste says.</summary>
         internal void ApplyRest(EntityManager entityManager, ulong tick)
         {
+            if (NeedsPermit != null) return;
             foreach (ISimCommand part in Parts())
             {
                 if (part != null && !(part is BuildRoadCommand)) ApplyPart(entityManager, tick, part);
@@ -303,17 +348,32 @@ namespace OpenSquare.Commands
             int undone = 0;
             long refund = 0;
             string first = null, refused = null;
-            for (int i = Parts.Length - 1; i >= 0; i--)
+            UndoBuildCommand named = System.Array.Find(Parts, p => p != null);
+            if (named == null)
             {
-                UndoBuildCommand part = Parts[i];
-                if (part == null) continue;
-                part.Issuer = Issuer;
-                part.Apply(entityManager, tick);
-                undone += part.Undone;
-                refund += part.RefundCents;
-                first ??= part.Reason;
-                if (part.Answer == UndoAnswer.Refused) refused ??= part.Reason;
+                Undone = 0;
+                RefundCents = 0;
+                Answer = UndoAnswer.Gone;
+                Reason = Translations.Mark("Nothing of the blueprint is left to undo.");
+                return;
             }
+
+            // One command built it all, so its wood comes back at once (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, named.Felling, () =>
+            {
+                for (int i = Parts.Length - 1; i >= 0; i--)
+                {
+                    UndoBuildCommand part = Parts[i];
+                    if (part == null) continue;
+                    part.Issuer = Issuer;
+                    part.Apply(entityManager, tick);
+                    undone += part.Undone;
+                    refund += part.RefundCents;
+                    first ??= part.Reason;
+                    if (part.Answer == UndoAnswer.Refused) refused ??= part.Reason;
+                }
+            }, () => undone > 0);
+            refund += wood;
 
             Undone = undone;
             RefundCents = refund;
