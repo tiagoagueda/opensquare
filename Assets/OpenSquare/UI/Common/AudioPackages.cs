@@ -102,6 +102,8 @@ namespace OpenSquare.UI
         /// </summary>
         public static void LookAgain()
         {
+            // Asked by hand: tracks that could not be read are tried again (#1935). Before the playlist is read.
+            if (MusicPlayer.HasInstance) MusicPlayer.Instance.ForgetUnreadable();
             if (!Follow(true) && MusicPlayer.HasInstance) MusicPlayer.Instance.Rescan(); // a change has read the playlist already
         }
 

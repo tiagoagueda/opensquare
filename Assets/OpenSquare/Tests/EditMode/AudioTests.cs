@@ -241,6 +241,9 @@ x = 1
                 Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False);
                 player.Rescan();
                 Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False, "not tried again when the list is read again");
+                player.ForgetUnreadable();
+                player.Rescan();
+                Assert.That(player.Tracks.Count(t => t.File?.Package == mod), Is.EqualTo(2), "tried again when the player asks");
             }
             finally
             {
