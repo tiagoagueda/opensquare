@@ -290,6 +290,19 @@ namespace OpenSquare.Core.Economy
         void CollectDelivered(long calendarMs, List<long> deliveredIds);
     }
 
+    /// <summary>
+    /// Optional, beside <see cref="IFreightCarrier"/> (issue #1694): how long goods by road are on their way where the calendar
+    /// runs faster than the traffic, so that firms order that much ahead. Goods by rail say so when they are booked.
+    /// </summary>
+    public interface IDeliveryDays
+    {
+        /// <summary>Whether goods by road are days on the way at all now; not where an hour of play is a day.</summary>
+        bool RoadTakesDays { get; }
+
+        /// <summary>Calendar days until the goods of the shipment dispatched last are at the buyer's, the nearest whole number; 0 for any other, or one not by road.</summary>
+        int DaysOnTheWay(long shipment);
+    }
+
     /// <summary>Travel times over the networks, from traffic and pathfinding.</summary>
     public interface ITravelTimes
     {

@@ -5306,8 +5306,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
   handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
   same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
-  saved in `freight.supply`). Lorries straight by road, to a port or to an airport
-  stand for themselves.
+  saved in `freight.supply`). Lorries to a port or to an airport stand for themselves;
+  straight by road some are drawn for the others (docs/ECONOMY.md, "The days on the way").
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -5600,9 +5600,10 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
-  wait while one is loaded there. The tool warns while such a place is drawn and the
-  terminal's card says so. A train there is worked at any hour and leaves as soon as
-  it is worked.
+  wait while one is loaded there. The tool warns while such a place is drawn, beside
+  any other warning such as wires over a crane (`LoadingPlacePlan.Warnings`), and the
+  terminal's card has an amber mark that says so under the pointer. A train there
+  is worked at any hour and leaves as soon as it is worked.
 - Parcel trains stop at their platform, and a converted yard whose own tracks no
   train reaches (`LegacyAccess`) works as the old yard did.
 
@@ -7850,8 +7851,11 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
   bays as the queue fills it. The ramp lies on the last 30 m of its track, in
   line with it, and the train stands with its last wagon at the ramp's foot
-  (#1695); there is no buffer stop. The strip beside the track is the lorries' way
-  to it; lorries are not drawn driving over it.
+  (#1695); there is no buffer stop. A train comes in locomotive first. Once it
+  stands, its locomotive has run round and is at the end away from the ramp
+  (`BusService.TurnedAtRamp`, #2069), so the lorries drive straight onto the
+  wagons and the train leaves forwards. The strip beside the track is the
+  lorries' way to it; lorries are not drawn driving over it.
 - **Saves**: in the car shuttles' section and the trains' own, both unchanged.
 
 ## Car shuttles

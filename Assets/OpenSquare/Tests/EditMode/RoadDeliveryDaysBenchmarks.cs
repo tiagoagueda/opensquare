@@ -104,7 +104,7 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>The game's own carrier, with a note of when each shipment to a firm left and came.</summary>
-        sealed class TimedCarrier : IFreightCarrier
+        sealed class TimedCarrier : IFreightCarrier, IDeliveryDays
         {
             readonly IFreightCarrier m_Carrier;
             public readonly Dictionary<long, Shipment> OnTheWay = new Dictionary<long, Shipment>();
@@ -117,6 +117,10 @@ namespace OpenSquare.Tests
                 if (shipment.ToFirm >= 0) OnTheWay[shipment.Id] = shipment;
                 m_Carrier.Dispatch(shipment);
             }
+
+            public bool RoadTakesDays => ((IDeliveryDays)m_Carrier).RoadTakesDays;
+
+            public int DaysOnTheWay(long shipment) => ((IDeliveryDays)m_Carrier).DaysOnTheWay(shipment);
 
             public void CollectDelivered(long calendarMs, List<long> deliveredIds)
             {

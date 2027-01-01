@@ -90,16 +90,44 @@ the buyer uses the goods. By rail, the economy reckons with that:
   days on the way: those would be asked for anew every day, and new makers are
   founded by that figure. The days stay as learnt, and the next orders correct them.
 - **With what it can spare.** What is ordered for the way comes after the usual
-  stock and is bought only with cash beyond a month's wages and rent. From a
+  stock and is bought only with cash beyond a month's wages and rent, and beyond what
+  its other goods lack of their usual stock (issue #1783). From a
   seller in town it is at most one usual stock at a time, and a link that does not
-  go by the calendar (road, sea, air, pipelines) brings only the usual.
+  go by the calendar (sea, air, pipelines) brings only the usual.
+- **Paid is not lost.** Firms pay when they order, so the first long orders cost a
+  month's goods or more at once. The monthly review counts the rise in what is on the way
+  for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
+  is counted. When less is on the way than a month ago, that much was used and counts as
+  spent. The accounts shown and the taxes stay as paid.
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by road, sea and pipeline are as they were.
+whenever a terminal has room for it. Goods by sea and pipeline are as they were.
+
+By road the lorry itself really drives, but the hour it would spend at bays is not
+to become a month:
+
+- **Bays work by the calendar** (`TrafficFreightCarrier.RoadPace`: the calendar days in
+  an hour of play, 1, 7, 30 or 90). Loading and unloading take that many times less, so
+  a bay handles as many tonnes in a calendar day at every pace. At a day an hour nothing
+  changes.
+- **Some loads are drawn, the others reckoned.** An hour of play at a month an hour has 30
+  days' loads, which no street carries in an hour. So one van or lorry in 30 is drawn and
+  stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
+  not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
+  is on the way as long as its own route takes at the speeds of today
+  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
+- **Firms order the days on the way ahead**, as by rail. The carrier tells them as the
+  goods leave (`IDeliveryDays`): loading, the wait for a delivery window, the drive, the queue
+  at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
+  days. Goods that wait for a haulier's lorry say so when it sets off. At a day an hour it is
+  0 and firms order as ever.
+
+`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 

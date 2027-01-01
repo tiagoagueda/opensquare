@@ -65,7 +65,8 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// Adds the shipments being unloaded where they were going, at a bay or in the lane, which need no route any more.
-        /// Not those an estimate brings: they are still on a way nobody knows.
+        /// Not those an estimate brings: they are still on a way nobody knows. Nor those of loads that are not drawn (#1694) while
+        /// they drive: no lorry shows their way either.
         /// </summary>
         public void AddArriving(HashSet<long> into)
         {
