@@ -159,17 +159,10 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             bool wet = m_Network.IsWet;
-            float v = LaneSpeed(lane, speed, mode, heavy); // the overlay's own, never the search's (#563)
-            if (Congestion != null && FeelsCongestion(mode))
-            {
-                float share = Congestion.CostShareOf(laneId);
-                float stepped = SteppedShare(share);
-                if (stepped != share)
-                {
-                    v = math.max(0.1f, v * stepped / share);
-                }
-            }
-
+            // The overlay's own speed, never the search's (#563). From the step alone, without the share itself: a cell filled at
+            // another moment of the same step must cost the same to the last bit, or runs that filled it then differ (#2131).
+            float stepped = Congestion != null && FeelsCongestion(mode) ? SteppedShare(Congestion.CostShareOf(laneId)) : 1f;
+            float v = LaneSpeed(lane, speed, mode, heavy, stepped);
             float exitCost = LaneSeconds(lane, 0f, lane.Length, v, mode);
             IReadOnlyList<int> turns = lane.TurnsAtEnd;
             for (int i = 0; i < turns.Count; i++)

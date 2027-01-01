@@ -99,8 +99,8 @@ namespace OpenSquare.Presentation.Utilities
                 CityMaterials.Lit(new Color(0.36f, 0.34f, 0.3f), 0.4f),    // pipe, painted steel
                 CityMaterials.Lit(new Color(0.68f, 0.67f, 0.64f)),         // concrete walls
                 CityMaterials.Lit(new Color(0.42f, 0.53f, 0.3f)),          // grassed levees
-                CityMaterials.Unlit(new Color(0.2f, 0.45f, 0.75f)),
-                CityMaterials.Unlit(new Color(0.4f, 0.7f, 0.9f)),
+                CityMaterials.Lit(new Color(0.2f, 0.45f, 0.75f), 0.6f),       // canal water
+                CityMaterials.Lit(new Color(0.4f, 0.7f, 0.9f), 0.6f),         // irrigation water
                 CityMaterials.Lit(new Color(0.55f, 0.52f, 0.47f)),         // quay stone
                 CityMaterials.Lit(new Color(0.6f, 0.6f, 0.58f)),           // saddles
             };

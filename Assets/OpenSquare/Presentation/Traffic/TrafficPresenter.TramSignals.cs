@@ -264,10 +264,10 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));
-            Material lit = CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));
+            Material lit = CityMaterials.UnlitInFog(new Color(0.95f, 0.95f, 0.88f));
             Draw(m_TramLit, lit);
-            if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)));
-            if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));
+            if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.UnlitInFog(new Color(1f, 0.78f, 0.15f)));
+            if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.UnlitInFog(new Color(0.95f, 0.1f, 0.1f)));
             DrawTramDiscs(lit);
         }
 

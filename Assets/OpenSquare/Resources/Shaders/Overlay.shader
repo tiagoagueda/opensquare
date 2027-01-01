@@ -1,5 +1,6 @@
-// Flat colour at full strength: tool previews, highlights, map modes, lamps and signals. No light, no shadow
-// and no fog, so it reads the same by night and from far away. Opaque, with depth, and instanced.
+// Flat colour at full strength: tool previews, highlights and map modes. No light, no shadow and no fog, so it
+// reads the same by night and from far away. Lamps and other things in the world have fog: UnlitInFog.shader.
+// Opaque, with depth, and instanced.
 // Lives under Resources so player builds always include it: URP/Unlit is in no scene and no material asset,
 // so a player has no such shader (#2129).
 Shader "OpenSquare/Overlay"

@@ -56,9 +56,9 @@ namespace OpenSquare.Presentation.Roads
 
             Render(m_Blocks, ViewColours.Lit(ViewTone.Neutral), true);
             Render(m_Frames, ViewColours.Lit(ViewTone.Guide), true);
-            Render(m_Go, ViewColours.Unlit(ViewTone.Good), false);
-            Render(m_Stop, ViewColours.Unlit(ViewTone.Bad), false);
-            Render(m_Clearing, ViewColours.Unlit(ViewTone.Warn), false);
+            Render(m_Go, ViewColours.UnlitInFog(ViewTone.Good), false);
+            Render(m_Stop, ViewColours.UnlitInFog(ViewTone.Bad), false);
+            Render(m_Clearing, ViewColours.UnlitInFog(ViewTone.Warn), false);
         }
 
         /// <summary>Low concrete blocks end to end along each barrier line.</summary>

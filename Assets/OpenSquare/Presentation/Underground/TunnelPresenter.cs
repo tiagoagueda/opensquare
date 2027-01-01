@@ -96,10 +96,10 @@ namespace OpenSquare.Presentation.Underground
             m_Materials = new[]
             {
                 CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),
-                CityMaterials.Unlit(new Color(0.04f, 0.04f, 0.05f)),
+                CityMaterials.UnlitInFog(new Color(0.04f, 0.04f, 0.05f)),
                 CityMaterials.Lit(new Color(0.36f, 0.38f, 0.40f), 0.4f),
                 CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),
-                CityMaterials.Unlit(new Color(1.0f, 0.86f, 0.55f)),
+                CityMaterials.UnlitInFog(new Color(1.0f, 0.86f, 0.55f)),
             };
             m_Mesh = new Mesh { name = "Road tunnels", indexFormat = IndexFormat.UInt32 };
             var parts = new Material[TunnelMesh.Parts];

@@ -117,9 +117,9 @@ namespace OpenSquare.Presentation.Traffic
                 for (int k = chunk.Start; k < chunk.Start + chunk.Count; k++) DrawApproach(sim, network, m_SignalApproaches[order[k]]);
             }
 
-            Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));
-            Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));
-            Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));
+            Draw(m_Green, CityMaterials.UnlitInFog(new Color(0.1f, 0.9f, 0.2f)));
+            Draw(m_Amber, CityMaterials.UnlitInFog(new Color(1f, 0.7f, 0.1f)));
+            Draw(m_Red, CityMaterials.UnlitInFog(new Color(0.95f, 0.1f, 0.1f)));
             DrawTramSignals(sim, network); // #1259: TrafficPresenter.TramSignals.cs
         }
 

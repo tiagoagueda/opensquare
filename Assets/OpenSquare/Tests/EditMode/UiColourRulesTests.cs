@@ -257,9 +257,9 @@ namespace OpenSquare.Tests
             }),
             ["Traffic/TrafficPresenter.Signals.cs"] = ("traffic signal lamps: green, amber and red as in the street; the steel of mast arms", new[]
             {
-                @"Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));",
-                @"Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));",
-                @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
+                @"Draw(m_Green, CityMaterials.UnlitInFog(new Color(0.1f, 0.9f, 0.2f)));",
+                @"Draw(m_Amber, CityMaterials.UnlitInFog(new Color(1f, 0.7f, 0.1f)));",
+                @"Draw(m_Red, CityMaterials.UnlitInFog(new Color(0.95f, 0.1f, 0.1f)));",
                 @"Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));",
             }),
             ["Traffic/TrafficPresenter.StopSignals.cs"] = ("the steel of a tram stop signal's mast (#1561)", new[]
@@ -269,9 +269,9 @@ namespace OpenSquare.Tests
             ["Traffic/TrafficPresenter.TramSignals.cs"] = ("tram signal heads (#1259, #1297): a black plate, white, yellow or red lamps as in the street", new[]
             {
                 @"Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));",
-                @"Material lit = CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));",
-                @"if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)));",
-                @"if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
+                @"Material lit = CityMaterials.UnlitInFog(new Color(0.95f, 0.95f, 0.88f));",
+                @"if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.UnlitInFog(new Color(1f, 0.78f, 0.15f)));",
+                @"if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.UnlitInFog(new Color(0.95f, 0.1f, 0.1f)));",
             }),
             ["Transport/AirTourView.cs"] = ("balloons, airships and their landing sites", new[]
             {
@@ -294,7 +294,7 @@ namespace OpenSquare.Tests
             ["Transport/FerryView.cs"] = ("piers, and the ferry route on the water", new[]
             {
                 @"m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));",
-                @"m_Route = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));",
+                @"m_Route = CityMaterials.UnlitInFog(new Color(0.25f, 0.55f, 0.95f));",
             }),
             ["Transport/GroundVehicleView.cs"] = ("each ground handler's own colour (data)", new[]
             {
@@ -328,7 +328,7 @@ namespace OpenSquare.Tests
             ["Transport/SeaplaneView.cs"] = ("a seaplane base's orange and yellow buoys, timber docks and concrete ramps", new[]
             {
                 @"CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),",
-                @"CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),",
+                @"CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Lit(ViewTone.Mark),",
             }),
             ["Transport/SkiRunTool.cs"] = ("pistes in the usual difficulty colours, lifts and huts", new[]
             {
@@ -351,9 +351,9 @@ namespace OpenSquare.Tests
             ["Underground/TunnelPresenter.cs"] = ("tunnel walls, dark mouths and lights", new[]
             {
                 @"CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),",
-                @"CityMaterials.Unlit(new Color(0.04f, 0.04f, 0.05f)),",
+                @"CityMaterials.UnlitInFog(new Color(0.04f, 0.04f, 0.05f)),",
                 @"CityMaterials.Lit(new Color(0.36f, 0.38f, 0.40f), 0.4f),",
-                @"CityMaterials.Unlit(new Color(1.0f, 0.86f, 0.55f)),",
+                @"CityMaterials.UnlitInFog(new Color(1.0f, 0.86f, 0.55f)),",
                 @"parts[(int)TunnelPart.Stone] = CityMaterials.Lit(new Color(0.52f, 0.48f, 0.42f));",
             }),
             ["Underground/UndergroundView.cs"] = ("each kind of works' own colour, as utility maps mark them (water blue, power yellow), and the cut's soil and rock", new[]
@@ -399,8 +399,8 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.36f, 0.34f, 0.3f), 0.4f),",
                 @"CityMaterials.Lit(new Color(0.68f, 0.67f, 0.64f)),",
                 @"CityMaterials.Lit(new Color(0.42f, 0.53f, 0.3f)),",
-                @"CityMaterials.Unlit(new Color(0.2f, 0.45f, 0.75f)),",
-                @"CityMaterials.Unlit(new Color(0.4f, 0.7f, 0.9f)),",
+                @"CityMaterials.Lit(new Color(0.2f, 0.45f, 0.75f), 0.6f),",
+                @"CityMaterials.Lit(new Color(0.4f, 0.7f, 0.9f), 0.6f),",
                 @"CityMaterials.Lit(new Color(0.55f, 0.52f, 0.47f)),",
                 @"CityMaterials.Lit(new Color(0.6f, 0.6f, 0.58f)),",
             }),
@@ -498,17 +498,54 @@ namespace OpenSquare.Tests
         {
             // #2129: a player has only the shaders a scene, a material asset or Resources bring. URP/Unlit is in none of
             // them, so every overlay was drawn lit; only the editor showed them as meant.
+            Assert.That(FlatShader("OverlayPath"), Does.Not.Contain("MixFog").And.Not.Contain("multi_compile_fog"), "overlays: no fog");
+        }
+
+        /// <summary>The source of a flat shader <c>CityMaterials</c> names, without comments: in Resources, recoloured and instanced as both are used, without light.</summary>
+        static string FlatShader(string constant)
+        {
             string code = File.ReadAllText(Path.Combine(Folder("Presentation"), "Rendering", "CityMaterials.cs"));
-            Match path = Regex.Match(code, "const string OverlayPath = \"([^\"]+)\"");
-            Assert.That(path.Success, Is.True, "CityMaterials names the overlays' shader");
+            Match path = Regex.Match(code, "const string " + constant + " = \"([^\"]+)\"");
+            Assert.That(path.Success, Is.True, "CityMaterials names the shader");
             string file = Path.Combine(Folder("Resources"), path.Groups[1].Value + ".shader");
-            Assert.That(File.Exists(file), Is.True, file + " is missing: a player draws the overlays lit");
+            Assert.That(File.Exists(file), Is.True, file + " is missing: a player draws it lit");
             Assert.That(File.Exists(file + ".meta"), Is.True, file + ".meta");
 
             string shader = WithoutComments(File.ReadAllText(file));
             Assert.That(shader, Does.Contain("_BaseColor (\"").And.Contain("CBUFFER_START(UnityPerMaterial)").And.Contain("\"LightMode\" = \"UniversalForward\""));
-            Assert.That(Regex.Matches(shader, "#pragma multi_compile_instancing").Count, Is.EqualTo(Regex.Matches(shader, "HLSLPROGRAM").Count), "the overlays are drawn instanced");
-            Assert.That(shader, Does.Not.Contain("MixFog").And.Not.Contain("multi_compile_fog").And.Not.Contain("GetMainLight"), "flat colour: no fog, no light");
+            Assert.That(Regex.Matches(shader, "#pragma multi_compile_instancing").Count, Is.EqualTo(Regex.Matches(shader, "HLSLPROGRAM").Count), "drawn instanced");
+            Assert.That(shader, Does.Not.Contain("GetMainLight"), "flat colour: no light");
+            return shader;
+        }
+
+        [Test]
+        public void WhatShinesInTheWorldHasFog()
+        {
+            // The fog keywords come with multi_compile_fog, as in the other shaders of Resources: a keyword of our own, set only by
+            // code, or a shader_feature would be stripped from a player.
+            string shader = FlatShader("InFogPath");
+            Assert.That(shader, Does.Contain("#pragma multi_compile_fog").And.Contain("ComputeFogFactor(").And.Contain("MixFog(_BaseColor.rgb"));
+            Assert.That(shader, Does.Not.Contain("shader_feature"));
+        }
+
+        // Views of things that stand in the world, always there and not only with a tool or a map mode: an overlay's material
+        // would show them through the fog (#2129). Their lamps have CityMaterials.UnlitInFog, the rest is lit.
+        [TestCase("Underground/TunnelPresenter.cs")]
+        [TestCase("Underground/TunnelEntranceDrawer.cs")]
+        [TestCase("Utilities/NetworkLinesView.cs")]
+        [TestCase("Traffic/TrafficPresenter.Signals.cs")]
+        [TestCase("Traffic/TrafficPresenter.TramSignals.cs")]
+        [TestCase("Traffic/TrafficPresenter.Wrecks.cs")]
+        [TestCase("Traffic/RailSignalPresenter.cs")]
+        [TestCase("Roads/LevelCrossingPresenter.cs")]
+        [TestCase("Roads/MovableBridgePresenter.cs")]
+        [TestCase("Roads/LaneControlPresenter.cs")]
+        [TestCase("Transport/FerryView.cs")]
+        [TestCase("Transport/SeaplaneView.cs")]
+        public void ThingsInTheWorldAreNoOverlays(string view)
+        {
+            string code = WithoutComments(File.ReadAllText(Path.Combine(Folder("Presentation"), view)));
+            Assert.That(Regex.IsMatch(code, @"(CityMaterials|ViewColours)\.Unlit\("), Is.False, view);
         }
 
         [Test]

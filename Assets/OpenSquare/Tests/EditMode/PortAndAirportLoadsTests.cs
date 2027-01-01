@@ -273,12 +273,13 @@ namespace OpenSquare.Tests
             var map = new CargoLensMap(sent, default, lorries, _ => -1);
             Assert.That(map.KilosByMode[(int)TransportMode.Road], Is.EqualTo(65 * 600L));
             Assert.That(map.KilosByMode[(int)(air ? TransportMode.Air : TransportMode.Sea)], Is.EqualTo(65 * 600L));
+            Pathfinder finder = null;
             foreach (CargoLorry l in map.Lorries.Where(l => !l.Drawn))
             {
                 Assert.That(l.From.HasValue, Is.True);
                 Assert.That(import ? l.To : l.From.Value, Is.EqualTo(Firm));
                 Assert.That(import ? l.From.Value : l.To, Is.Not.EqualTo(Away), "from the gate, not from beyond the map");
-                Assert.That(CargoWays.Of(m_Sim, carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres), Is.Not.Null);
+                Assert.That(CargoWays.Of(CargoWays.Finder(m_Sim, ref finder), carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres), Is.Not.Null);
             }
         }
 

@@ -1331,22 +1331,25 @@ namespace OpenSquare.Simulation.Transport
             return points;
         }
 
-        Route LegRoute(Line line, Point from, Point to)
+        /// <summary>The way from one call to the next, on the traffic's pathfinder or (a view) on <paramref name="finder"/>.</summary>
+        Route LegRoute(Line line, Point from, Point to, Pathfinder finder = null)
         {
             if (m_Sim == null || from.Candidates == null || to.Candidates == null)
             {
                 return null;
             }
 
+            finder ??= m_Sim.Pathfinder;
+
             // The first pair that routes, on the line's profile or (a trolleybus) on its battery.
             foreach ((int lane, float along) s in from.ToLeaveFrom)
             {
                 foreach ((int lane, float along) q in to.Candidates)
                 {
-                    Route r = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, line.Profile.BannedTurns, line.Profile.LaneFilter, VehicleClasses.None, line.Profile.RoadClassCost);
+                    Route r = finder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, line.Profile.BannedTurns, line.Profile.LaneFilter, VehicleClasses.None, line.Profile.RoadClassCost);
                     if (r == null && line.OffWire != null)
                     {
-                        r = m_Sim.Pathfinder.Find(line.Travel, line.OffWire.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.OffWire.LaneFilter);
+                        r = finder.Find(line.Travel, line.OffWire.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.OffWire.LaneFilter);
                     }
 
                     if (r != null)

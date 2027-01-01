@@ -73,7 +73,7 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Mesh = new Mesh { name = "Ferry lines" };
             m_Pier = CityMaterials.Lit(new Color(0.55f, 0.5f, 0.44f));
-            m_Route = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));
+            m_Route = CityMaterials.UnlitInFog(new Color(0.25f, 0.55f, 0.95f));
         }
 
         void OnDestroy() => Destroy(m_Mesh);

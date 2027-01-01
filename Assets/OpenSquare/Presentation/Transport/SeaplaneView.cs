@@ -56,7 +56,7 @@ namespace OpenSquare.Presentation.Transport
             m_Materials = new[]
             {
                 CityMaterials.Lit(new Color(0.95f, 0.42f, 0.1f)), CityMaterials.Lit(new Color(0.92f, 0.8f, 0.2f)), CityMaterials.Lit(new Color(0.5f, 0.44f, 0.36f)),
-                CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Unlit(ViewTone.Mark),
+                CityMaterials.Lit(new Color(0.62f, 0.62f, 0.6f)), ViewColours.Lit(ViewTone.Mark),
             };
         }
 
