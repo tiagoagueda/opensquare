@@ -858,7 +858,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each
   train with how full it is and which way its lorries go (and, on mouse-over, the real
-  lorries and tonnes where one is drawn for several, #1694), and what was carried; or
+  lorries and tonnes where one is drawn for several, #1694), and what was carried; where nobody
+  queues, a line says that no lorry has come by yet or why the last went by road (#2126); or
   why no train runs, in amber. Where only lorries board, the rows of the goods
   train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is

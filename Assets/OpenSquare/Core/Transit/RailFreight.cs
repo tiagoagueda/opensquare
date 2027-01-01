@@ -543,6 +543,27 @@ namespace OpenSquare.Core.Transit
             Reconcile(before);
         }
 
+        readonly List<MapPoint> m_LorryEnds = new List<MapPoint>();
+
+        /// <summary>The railway ends the rolling roads' trains leave the map by (#2126), set with the services; not saved, as they are not.</summary>
+        public void SetLorryEnds(IEnumerable<MapPoint> ends)
+        {
+            m_LorryEnds.Clear();
+            if (ends != null) m_LorryEnds.AddRange(ends);
+        }
+
+        /// <summary>Whether a rail link's railway end has a rolling road. Where it has no other service either, no goods go by rail there: its trains carry lorries.</summary>
+        public bool HasLorryTrains(MapPoint link)
+        {
+            foreach (MapPoint end in m_LorryEnds)
+            {
+                long dx = (long)end.X - link.X, dz = (long)end.Z - link.Z;
+                if (dx * dx + dz * dz <= (long)EdgeSnapMetres * EdgeSnapMetres) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The service whose railway end is at a rail link's position (nearest, then the lower line), or false.</summary>
         public bool TryRoute(MapPoint link, out FreightRoute route) => TryRoute(link, 0, out route);
 

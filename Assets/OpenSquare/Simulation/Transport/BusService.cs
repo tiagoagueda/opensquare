@@ -2593,6 +2593,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             if (tick % (60UL * (ulong)SimConstants.TicksPerSecond) == 0) FreightBook?.KeepSorting(tick); // #1364: the yards' staff comes and goes
+            if (tick % (ulong)SimConstants.TicksPerSecond == 0) HastenRollingRoads(tick); // #2126: BusService.RollingRoad.cs
 
             foreach (Line line in m_Lines)
             {

@@ -23,6 +23,7 @@ namespace OpenSquare.Simulation.Economy
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(SimTickBeginGroup))]
     [UpdateAfter(typeof(Transport.AirportSystem))] // the guests on airport land follow from the airports as of today, on a loaded game's first tick too (#1728)
+    [UpdateAfter(typeof(Transport.TransportSystem))] // the railway ends' services are not saved: without them every end would take everything in the hour a loaded game starts with (#2126)
     public partial class EconomySystem : SystemBase
     {
         readonly RoadEdgeConnections m_RoadLinks = new RoadEdgeConnections();

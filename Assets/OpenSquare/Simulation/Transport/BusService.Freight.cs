@@ -251,8 +251,11 @@ namespace OpenSquare.Simulation.Transport
             FreightBook.Terms = TermsOfYards();
             FreightBook.SetYards(m_SortingYards.Values); // #1364: BusService.Wagonload.cs
             var routes = new List<FreightRoute>();
+            var lorryEnds = new List<MapPoint>();
             foreach (Line line in m_Lines)
             {
+                // Its railway end carries no goods by itself, also while its trains stand still (#2126).
+                if (IsRollingRoad(line) && line.FarIndex > 0 && line.Round.Count >= 2) lorryEnds.Add(Metres(line.Round[line.FarIndex].Position));
                 if (!line.Freight || IsRollingRoad(line) || line.Suspended || line.FarIndex <= 0 || line.Round.Count < 2)
                 {
                     continue;
@@ -278,6 +281,7 @@ namespace OpenSquare.Simulation.Transport
                 });
             }
 
+            FreightBook.SetLorryEnds(lorryEnds);
             FreightBook.SetRoutes(routes);
         }
 

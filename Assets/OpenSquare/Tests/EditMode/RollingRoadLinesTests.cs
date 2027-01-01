@@ -278,6 +278,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhereNobodyQueuesTheCardSaysWhy()
+        {
+            var line = new ShuttleLine();
+            Assert.That(RollingRoadFacts.NobodyQueues(line), Is.EqualTo("No lorry with goods to or from beyond the map has come by yet"));
+            line.Note(RollingRoads.NoneBetter);
+            Assert.That(RollingRoadFacts.NobodyQueues(line), Is.EqualTo("The last lorry went by road. The road is better for this lorry"));
+            line.Note(RollingRoads.ClosedNow);
+            Assert.That(RollingRoadFacts.NobodyQueues(line), Does.EndWith("The terminal was closed"));
+            line.Note(null);
+            Assert.That(RollingRoadFacts.NobodyQueues(line), Is.Null, "the last one took the train");
+            Assert.That((line.Asked, line.Taken), Is.EqualTo((3L, 1L)));
+            Assert.That(RollingRoadFacts.Choices(line), Is.EqualTo("3 lorries could choose the train since the city was opened, 1 took it"));
+        }
+
+        [Test]
         public void AMovedRampIsAChangeOfTheTracks()
         {
             TerminalModel a = Ramp(1), b = Ramp(1);

@@ -391,8 +391,10 @@ namespace OpenSquare.UI
                 OpeningHours h = FreightTerminalFacts.Hours[i];
                 bool on = FreightTerminalFacts.Same(h, now);
                 known |= on;
-                row.Add(FreightYardInspector.Tile(new Icon(icons[i]), null, FirmFacts.HoursText(h), on,
-                    () => CommandQueue.Enqueue(new SetTerminalTrainCommand(number, loco, wagon, h.OpenMinute, h.CloseMinute, h.Days))));
+                Button tile = FreightYardInspector.Tile(new Icon(icons[i]), null, FirmFacts.HoursText(h), on,
+                    () => CommandQueue.Enqueue(new SetTerminalTrainCommand(number, loco, wagon, h.OpenMinute, h.CloseMinute, h.Days)));
+                tile.name = "terminal.hours." + i; // for scripted runs (-osuiscript)
+                row.Add(tile);
             }
 
             // Hours of its own, from a save or a command: shown as they are.
