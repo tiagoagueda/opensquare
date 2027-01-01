@@ -95,6 +95,87 @@ namespace OpenSquare.Tests
             Assert.That(Vector2.Dot(ha, hb), Is.EqualTo(1f).Within(1e-3f));
         }
 
+        /// <summary>#2127: in from one side and out to the other, it lies one way.</summary>
+        [Test]
+        public void ItLiesOneWayWhateverItsCoursesInAndOut([ValueSource(nameof(Yaws))] float yaw, [Values(-60f, 60f)] float from)
+        {
+            bool Water(Vector2 p) => Vector2.Dot(p, Facing(yaw)) > 0f;
+            ShipPlace place = Place(Quay(default, yaw, 6), 1, 2, Water);
+            Vector2 deck = -Facing(yaw) * 19f, link = Facing(yaw + from) * 9_000f, sea = Facing(yaw + from) * 3_000f, other = Facing(yaw - from) * 3_000f;
+            var bows = new List<Vector2>();
+            foreach ((Vector2[] path, bool leaving) in new[] { (new[] { sea, deck }, false), (new[] { place.At, other }, true), (new[] { deck, sea }, true), (new[] { deck, other }, true) })
+            {
+                var course = new BerthCourse(path, leaving, place, L, B, Water, deck - link);
+                course.At(0f, out Vector2 at, out Vector2 heading);
+                Assert.That(Vector2.Distance(at, place.At), Is.LessThan(0.01f));
+                Assert.That(heading, Is.EqualTo(course.Bow));
+                Assert.That(course.Ashore, Is.Zero);
+                SailsOnWater(course, 1_500f, Water);
+                bows.Add(heading);
+            }
+
+            Assert.That(bows.Distinct().Count(), Is.EqualTo(1));
+            // By its own course alone it turned round as it left.
+            Assert.That(new BerthCourse(new[] { place.At, other }, true, place, L, B, Water).Bow, Is.Not.EqualTo(new BerthCourse(new[] { sea, deck }, false, place, L, B, Water).Bow));
+        }
+
+        static PortFacility Facility(int id, float x, float z, float yaw, float width, float depth, PortKind kind = PortKind.Quay)
+        {
+            var f = new PortFacility { Id = id, Spec = new PortSpec { Kind = kind }, X = x, Z = z, Yaw = yaw, WidthMetres = width, DepthMetres = depth };
+            (float bx, float bz) = f.ToMap(0, depth * 0.5);
+            if (kind != PortKind.Crane) f.Berths.Add(new PortBerth(id, 0, bx, bz, yaw, width, 12f, 11f, PortMooringSide.Alongside));
+            return f;
+        }
+
+        [Test]
+        public void AnotherQuaysDeckOverTheWaterIsInTheWay()
+        {
+            // A quay facing north and, 95 m west of its middle where a ship from the sea turns in, a pier of another line, 300 m out.
+            var ports = new PortFacilities();
+            ports.SetFacilities(new[] { Facility(1, 0f, -19f, 0f, 150f, 38f), Facility(2, -95f, 150f, 90f, 300f, 20f), Facility(3, 0f, -10f, 0f, 20f, 20f, PortKind.Crane) });
+            PortLine quay = ports.LineOf(1);
+            Assert.That(ports.LineOf(2), Is.Not.SameAs(quay));
+            bool Sea(Vector2 p) => p.Y > 0f;
+            Func<Vector2, bool> water = PortWaters.For(ports, quay, Sea);
+            Assert.That(water(new Vector2(-95f, 150f)), Is.False, "the pier");
+            Assert.That(water(new Vector2(0f, 150f)), Is.True);
+            Assert.That(water(new Vector2(0f, -19f)), Is.False, "land");
+
+            Assert.That(ShipPlace.TryAt(quay.Berths, 0, 1, L, B, water, out ShipPlace place), Is.True);
+            Vector2[] path = { new Vector2(0f, 2_500f), new Vector2(0f, -19f) };
+            var course = new BerthCourse(path, false, place, L, B, water);
+            Assert.That(course.Ashore, Is.Zero);
+            SailsOnWater(course, course.Reach, water);
+            var blind = new BerthCourse(path, false, place, L, B, Sea);
+            int over = 0;
+            for (float x = 0f; x < blind.Reach; x += 5f)
+            {
+                blind.At(x, out Vector2 at, out Vector2 heading);
+                over += Corners(at, heading).Count(p => !water(p));
+            }
+
+            Assert.That(over, Is.GreaterThan(0), "without looking at the pier it goes over it");
+        }
+
+        [Test]
+        public void OnlyOtherBerthsAreAChange()
+        {
+            var seen = new List<float>();
+            var ports = new PortFacilities();
+            PortFacility[] Two(float x) => new[] { Facility(1, 0f, 0f, 0f, 50f, 38f), Facility(2, x, 0f, 0f, 50f, 38f) };
+            ports.SetFacilities(Two(50f));
+            Assert.That(PortWaters.Changed(ports, seen), Is.True);
+            uint before = ports.FacilitiesRevision;
+            ports.SetFacilities(Two(50f).Append(Facility(3, 0f, 0f, 0f, 20f, 20f, PortKind.Crane)));
+            Assert.That(ports.FacilitiesRevision, Is.Not.EqualTo(before));
+            Assert.That(PortWaters.Changed(ports, seen), Is.False, "a crane, and the same berths");
+            ports.SetFacilities(Two(51f));
+            Assert.That(PortWaters.Changed(ports, seen), Is.True);
+            ports.SetFacilities(Two(51f).Take(1));
+            Assert.That(PortWaters.Changed(ports, seen), Is.True);
+            Assert.That(PortWaters.Changed(ports, seen), Is.False);
+        }
+
         [Test]
         public void TwoShipsAtOneQuayKeepApart([ValueSource(nameof(Yaws))] float yaw, [Values] bool leaving)
         {

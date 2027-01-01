@@ -43,7 +43,7 @@ namespace OpenSquare.Presentation.Transport
                 m_Clock = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             }
 
-            PortFacilities ports = PortSession.Current;
+            PortFacilities ports = PortSession.Refresh(world.EntityManager);   // before the first tick too: a loaded game stands still
             var calls = TankerSession.Trade.Calls;
             if (ports == null || calls.Count == 0 || !m_Clock.TryGetSingleton(out SimClock clock))
             {

@@ -191,12 +191,17 @@ namespace OpenSquare.Core.Shipping
         /// <summary>Points of the hull that come over the quay, another ship's place or land on the way, over all steps looked at; 0 for a clear way.</summary>
         public int Ashore { get; private set; }
 
+        /// <summary>The way its bow points alongside.</summary>
+        public Vector2 Bow => m_Bow;
+
         /// <summary>Metres of the course from the berth within which the ship is not on it.</summary>
         public float Reach => m_Way == Way.Astern ? m_TurnAt + m_Length : m_Reach;
 
         /// <param name="path">Its course: to the berth, or away from it when <paramref name="leaving"/>.</param>
         /// <param name="water">Whether there is water at a point; null for water everywhere.</param>
-        public BerthCourse(IReadOnlyList<Vector2> path, bool leaving, in ShipPlace place, float length, float beam, Func<Vector2, bool> water)
+        /// <param name="arrives">The way ships come in to the berth, for the way it lies there: the same for its course in and its
+        /// course out, which may be others, or it would turn round as it leaves. Null: as <paramref name="path"/> itself goes.</param>
+        public BerthCourse(IReadOnlyList<Vector2> path, bool leaving, in ShipPlace place, float length, float beam, Func<Vector2, bool> water, Vector2? arrives = null)
         {
             m_Leaving = leaving;
             m_Place = place;
@@ -211,7 +216,7 @@ namespace OpenSquare.Core.Shipping
             }
 
             // It lies the way it comes in, bow along the berth's +X when it comes straight at the quay; it came the way it leaves.
-            Vector2 inward = m_Points.Length > 0 ? m_Points[0] - Course(length * 2.5f, out _) : default;
+            Vector2 inward = arrives ?? (m_Points.Length > 0 ? m_Points[0] - Course(length * 2.5f, out _) : default);
             m_Bow = Vector2.Dot(inward, place.Along) >= -0.2f * inward.Length() ? place.Along : -place.Along;
             Choose(water);
         }
