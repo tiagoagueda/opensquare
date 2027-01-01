@@ -28,6 +28,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SoundsWithoutCreditsIsAMildWarningAndStillLoads()
+        {
+            var sounds = new Dictionary<string, string> { { "audio.toml", "" } };
+            var credited = new Dictionary<string, string> { { "audio.toml", "" }, { ModCredits.FileName, "By me, CC0." } };
+            ModDiagnosis d = Diagnose(new[] { "a.sounds", "b.sounds" }, Package("a.sounds", "1.0.0", files: sounds), Package("b.sounds", "1.0.0", files: credited));
+
+            ModProblem p = d.Problems.Single();
+            Assert.That(p.Kind, Is.EqualTo(ModProblemKind.MissingCredits));
+            Assert.That(p.Severity, Is.EqualTo(ModHealth.Warning));
+            Assert.That(p.Packages, Is.EqualTo(new[] { "a.sounds" }));
+            Assert.That(d.Resolution.Success, Is.True);
+        }
+
+        [Test]
+        public void CreditsAreCutAndEmptyOnesCountAsNone()
+        {
+            ModPackage With(string text) => Package("a.sounds", "1.0.0", files: new Dictionary<string, string> { { ModCredits.FileName, text } });
+
+            Assert.That(ModCredits.Read(With("<b>Me</b>\n")), Is.EqualTo("<b>Me</b>"));
+            Assert.That(ModCredits.Read(With("  \n")), Is.Null);
+            Assert.That(ModCredits.Read(With(new string('a', ModCredits.MaxShown + 10))).Length, Is.EqualTo(ModCredits.MaxShown + 1));
+            Assert.That(ModCredits.Read(With(new string('a', ModCredits.MaxFileBytes + 1))).Length, Is.LessThan(100));
+            Assert.That(ModCredits.Read(Package("a.sounds", "1.0.0")), Is.Null);
+        }
+
+        [Test]
         public void MissingDependencyOffersGetAndDisable()
         {
             ModDiagnosis d = Diagnose(new[] { "a.metro" }, Package("a.metro", "1.0.0", "[dependencies]\n\"b.rail\" = \">=2.0\""));

@@ -6,9 +6,11 @@ namespace OpenSquare.Core.Licences
 {
     /// <summary>
     /// The licence texts a player build carries: the game's own licence
-    /// (LICENSE at the repository root), Assets/ThirdParty/CREDITS.md and every
+    /// (LICENSE at the repository root), Assets/ThirdParty/CREDITS.md, every
     /// licence or notice file under Assets/ThirdParty, each kept in its
-    /// project's folder ("ABStreet/NOTICE.txt"). Those files stay the only
+    /// project's folder ("ABStreet/NOTICE.txt"), and the CREDITS.md of each of
+    /// the game's own packages ("Packages/core.audio/CREDITS.md"), which a
+    /// build otherwise leaves inside the packed package. Those files stay the only
     /// source: after a build they are copied into the player's
     /// StreamingAssets/Licences (for the Credits page) and into a Licences
     /// folder next to the executable. In the editor the Credits page reads
@@ -28,6 +30,12 @@ namespace OpenSquare.Core.Licences
         /// <summary>Third-party files, relative to the repository root.</summary>
         public static readonly string ThirdPartyFolder = Path.Combine("Assets", "ThirdParty");
 
+        /// <summary>The game's own packages, relative to the repository root.</summary>
+        public static readonly string PackagesFolder = Path.Combine("Assets", "StreamingAssets", "Packages");
+
+        /// <summary>Their folder in the Licences folder.</summary>
+        const string PackagesName = "Packages/";
+
         /// <summary>One licence file: where it is, and its name in the Licences folder ('/' between folders).</summary>
         public readonly struct Entry
         {
@@ -40,7 +48,13 @@ namespace OpenSquare.Core.Licences
                 Name = name;
             }
 
-            public bool IsThirdParty => Name != GameLicence && Name != Credits;
+            /// <summary>The CREDITS.md of one of the game's own packages.</summary>
+            public bool IsPackageCredits => Name.StartsWith(PackagesName, StringComparison.Ordinal) && Name.EndsWith("/" + Credits, StringComparison.Ordinal);
+
+            /// <summary>The package's id, its folder's name; only when <see cref="IsPackageCredits"/>.</summary>
+            public string PackageId => Name.Substring(PackagesName.Length, Name.Length - PackagesName.Length - Credits.Length - 1);
+
+            public bool IsThirdParty => Name != GameLicence && Name != Credits && !IsPackageCredits;
         }
 
         /// <summary>A licence or notice by its file name: LICENSE, LICENCE, NOTICE or COPYING, any case and extension.</summary>
@@ -82,6 +96,19 @@ namespace OpenSquare.Core.Licences
                         {
                             entries.Add(new Entry(file, RelativeName(thirdParty, file)));
                         }
+                    }
+                }
+            }
+
+            string packages = Path.Combine(repositoryRoot, PackagesFolder);
+            if (Directory.Exists(packages))
+            {
+                foreach (string folder in Directory.GetDirectories(packages))
+                {
+                    string packageCredits = Path.Combine(folder, Credits);
+                    if (File.Exists(packageCredits))
+                    {
+                        entries.Add(new Entry(packageCredits, PackagesName + Path.GetFileName(folder) + "/" + Credits));
                     }
                 }
             }

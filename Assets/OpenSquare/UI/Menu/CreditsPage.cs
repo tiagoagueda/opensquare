@@ -8,7 +8,8 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The game's licence, the credits (Assets/ThirdParty/CREDITS.md) and every
+    /// The game's licence, the credits (Assets/ThirdParty/CREDITS.md, then the
+    /// CREDITS.md of each of the game's own packages, #1934) and every
     /// third-party licence and notice, one tab each. A player build reads them
     /// from StreamingAssets/Licences, copied there after the build by the
     /// editor's BuildLicences; the editor reads the repository's own files.
@@ -87,7 +88,7 @@ namespace OpenSquare.UI
                     foreach (LicenceFiles.Entry file in files)
                     {
                         bool show = t == Tab.Licence ? file.Name == LicenceFiles.GameLicence
-                            : t == Tab.Credits ? file.Name == LicenceFiles.Credits
+                            : t == Tab.Credits ? file.Name == LicenceFiles.Credits || file.IsPackageCredits
                             : file.IsThirdParty;
                         if (!show)
                         {
@@ -97,6 +98,10 @@ namespace OpenSquare.UI
                         if (t == Tab.ThirdParty)
                         {
                             scroll.Add(Ui.Raw(file.Name, "os-h3"));
+                        }
+                        else if (file.IsPackageCredits)
+                        {
+                            scroll.Add(Ui.Raw(file.PackageId, "os-h3"));
                         }
                         AddText(scroll, file.Path);
                         any = true;

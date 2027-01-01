@@ -19,11 +19,25 @@ under the Apache License 2.0. No Asset Store content.
 The game's sounds and music are the package
 `Assets/StreamingAssets/Packages/core.audio`, whose `CREDITS.md` lists every
 file: interface sounds by Kenney (CC0), field recordings from Wikimedia Commons
-(CC0, public domain, CC BY 3.0 and 4.0, authors named there), music by Kevin
-MacLeod (CC BY 3.0), and sounds and music synthesised for this project by
-`Tools/audio/synth.py` (CC0). The vehicle sounds are synthesised by the game
-itself at load (`VehicleSynth`, CC0), with no files. Sound packages carry their
-own `CREDITS.md`.
+(CC0, public domain, CC BY 3.0 and 4.0, named below), music by
+Kevin MacLeod (https://incompetech.com, CC BY 3.0), and sounds and music
+synthesised for this project by `Tools/audio/synth.py` (CC0). The vehicle
+sounds are synthesised by the game itself at load (`VehicleSynth`, CC0), with
+no files. Sound packages carry their own `CREDITS.md`.
+
+The field recordings, from Wikimedia Commons, cut into loops, high-passed and
+levelled:
+
+- "stream-river-water-up-close" by jackthemurray, CC0 1.0:
+  https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav
+- "Dawn chorus at Glencairnie big bungalow Craigmore" by DivyaCM, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/):
+  https://commons.wikimedia.org/wiki/File:Dawn_chorus_at_Glencairnie_big_bungalow_Craigmore_DM.ogg
+- "Gentle breeze and birds singing" by ezwa (pdsounds.org), public domain:
+  https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg
+- "Nature sounds ambience in a Dordogne pond" by Glaneur de sons, CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/):
+  https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg
 
 ## Code libraries
 

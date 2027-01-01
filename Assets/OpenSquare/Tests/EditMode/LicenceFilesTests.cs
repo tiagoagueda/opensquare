@@ -57,7 +57,49 @@ namespace OpenSquare.Tests
 
                 Assert.That(copied.Select(e => e.Name), Is.EqualTo(files.Select(e => e.Name)));
                 Assert.That(File.ReadAllText(copied[0].Path), Is.EqualTo(File.ReadAllText(files[0].Path)));
-                Assert.That(copied.Count(e => !e.IsThirdParty), Is.EqualTo(2));
+                Assert.That(copied.Where(e => !e.IsThirdParty && !e.IsPackageCredits).Select(e => e.Name), Is.EqualTo(new[] { LicenceFiles.GameLicence, LicenceFiles.Credits }));
+                Assert.That(copied.Where(e => e.IsPackageCredits).Select(e => e.PackageId), Does.Contain("core.audio"));
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
+        }
+
+        [Test]
+        public void EveryCreditedSoundAuthorIsOnTheCreditsTab()
+        {
+            string root = RepositoryRoot();
+            string folder = Path.Combine(Path.GetTempPath(), "OpenSquareLicences" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                LicenceFiles.CopyTo(LicenceFiles.InRepository(root), folder);
+                List<LicenceFiles.Entry> copied = LicenceFiles.InFolder(folder);
+                LicenceFiles.Entry audio = copied.Single(e => e.IsPackageCredits && e.PackageId == "core.audio");
+                Assert.That(audio.IsThirdParty, Is.False, "not shown again with the notices");
+
+                // The authors of the CC BY recordings, from the table's rows, and the composer of the music.
+                var authors = File.ReadAllLines(audio.Path)
+                    .Where(line => line.StartsWith("|") && line.Contains("CC BY"))
+                    .Select(line => line.Split('|')[3].Replace("(Freesound)", "").Trim())
+                    .Append("Kevin MacLeod")
+                    .ToList();
+                Assert.That(authors, Does.Contain("DivyaCM"));
+                Assert.That(authors, Does.Contain("Glaneur de sons"));
+
+                string main = File.ReadAllText(copied.Single(e => e.Name == LicenceFiles.Credits).Path);
+                string tab = main + File.ReadAllText(audio.Path);
+                foreach (string author in authors)
+                {
+                    Assert.That(tab, Does.Contain(author));
+                    Assert.That(main, Does.Contain(author), "named in Assets/ThirdParty/CREDITS.md too");
+                }
+
+                Assert.That(main, Does.Contain("ezwa"));
+                Assert.That(main, Does.Contain("jackthemurray"));
             }
             finally
             {
