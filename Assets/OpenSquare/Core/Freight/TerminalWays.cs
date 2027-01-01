@@ -42,7 +42,7 @@ namespace OpenSquare.Core.Freight
         // Ramp down from a crossing to the ordinary lift.
         const float RampMetres = (TerminalGround.CrossingTop - SurfaceMesher.GroundLift) / TerminalGround.RampGrade;
 
-        const byte Blocked = 1, Rail = 2, Asked = 4, Shut = 8, Inside = 16;
+        const byte Blocked = 1, Rail = 2, Asked = 4, Shut = 8, Inside = 16, Leaving = 32;
 
         readonly TerminalSite m_Site;
         readonly List<PavedPart> m_Parts;
@@ -168,7 +168,9 @@ namespace OpenSquare.Core.Freight
             if (!(m_Cell <= CoarseCell)) return false;
             // The middle of a square on the gate's own line: behind a gate there is often no room to spare.
             lo.x -= m_Cell - Part(math.dot(m_Site.Gates[0].Centre, m_X) - lo.x - m_Cell * 0.5f, m_Cell);
-            size.x = hi.x - lo.x;
+            // And one as near behind it as a way may turn.
+            lo.y -= m_Cell - Part(math.dot(m_Site.Gates[0].Centre, m_Y) - m_Site.Gates[0].HalfSize.y - Clear - 0.01f - lo.y - m_Cell * 0.5f, m_Cell);
+            size = hi - lo;
             m_Nx = (int)math.ceil(size.x / m_Cell);
             m_Ny = (int)math.ceil(size.y / m_Cell);
             m_Corner = m_X * lo.x + m_Y * lo.y;
@@ -324,6 +326,7 @@ namespace OpenSquare.Core.Freight
                 m_GateReached[g] = true;
                 m_StartGate = m_Site.Gates[g].Centre;
                 m_Start = k;
+                m_Flags[k] |= Leaving;   // it may be close to a place: the search goes on from it all the same
                 Seed(k);
             }
 
@@ -336,12 +339,16 @@ namespace OpenSquare.Core.Freight
                 (float cost, int k) = Pop();
                 if (cost > m_Cost[k]) continue;
                 int goal = GoalAt(k);
+                bool leaving = (m_Flags[k] & Leaving) != 0;
                 if (goal >= 0)
                 {
-                    if (!Leg(k, goal, out float2 end)) continue;
-                    Reach(k, goal, end);
-                    left--;
-                    continue;
+                    if (Leg(k, goal, out float2 end))
+                    {
+                        Reach(k, goal, end);
+                        left--;
+                    }
+
+                    if (!leaving) continue;
                 }
 
                 if (m_GateAt.TryGetValue(k, out int gate) && !m_GateReached[gate])
@@ -365,7 +372,17 @@ namespace OpenSquare.Core.Freight
                             continue;
                         }
 
-                        if (!IsFree(to) && !(GoalAt(to) >= 0 && IsDry(to))) continue;
+                        bool free = IsFree(to);
+                        if (leaving && m_Owner[k] != 0)
+                        {
+                            // Out of the ground kept free round the places by the gate, where the way itself has room.
+                            bool room = (free || IsDry(to)) && HasRoom(Middle(k), Middle(to));
+                            if (room && !free) m_Flags[to] |= Leaving;
+                            if (!room && GoalAt(to) < 0) continue;
+                            free = room;
+                        }
+
+                        if (!free && !(GoalAt(to) >= 0 && IsDry(to))) continue;
                         float step = math.length(new float2(di, dj)) * m_Cell;
                         if (math.abs(HeightOf(to) - HeightOf(k)) > MostGrade * step) continue;
                         Offer(to, cost + step, k, false);
@@ -460,6 +477,33 @@ namespace OpenSquare.Core.Freight
             }
 
             return true;
+        }
+
+        /// <summary>Whether a way from a to b, with a corner at each, meets no block and no place lorries do not drive onto.</summary>
+        bool HasRoom(float2 a, float2 b)
+        {
+            var way = new Rect2((a + b) * 0.5f, b - a, new float2(Width, math.distance(a, b) + Width) * 0.5f);
+            foreach (Rect2 r in m_Site.Blocks)
+            {
+                if (Rect2.Overlap(r, way)) return false;
+            }
+
+            foreach (PavedPart p in m_Parts)
+            {
+                if (!p.Open && Meets(p.Rects, way)) return false;
+            }
+
+            return true;
+        }
+
+        static bool Meets(List<Rect2> rects, in Rect2 r)
+        {
+            foreach (Rect2 o in rects)
+            {
+                if (Rect2.Overlap(o, r)) return true;
+            }
+
+            return false;
         }
 
         // ---- over the tracks -----------------------------------------------------------------

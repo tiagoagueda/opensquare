@@ -234,6 +234,56 @@ namespace OpenSquare.Tests
             Assert.That(Ends(g, pad), Is.True, Told(g));
         }
 
+        /// <summary>A terminal whose gate has a place lorries do not drive onto close to the ground behind it, and a container stack further on.</summary>
+        static TerminalSite WithAPlaceByTheGate(float2 corner, float2 size)
+        {
+            TerminalSite site = Site();
+            float rear = -40f + site.Gates[0].HalfSize.y;
+            site.Parts.Add(new PavedPart { Surface = SurfaceMaterials.Concrete, Served = true, Ground = new Rect2(new float2(corner.x, rear + corner.y) + size * 0.5f, new float2(0f, 1f), size * 0.5f) });
+            site.Parts.Add(Store(FreightStorageKind.ContainerStack, -40f, 20f, 40f, 20f));
+            return site;
+        }
+
+        [TestCase(3.1f, 1f)]
+        [TestCase(-15.1f, 1f)]
+        [TestCase(3.1f, 3f)]
+        public void APlaceCloseBesideTheGateDoesNotEndTheSearch(float x, float z)
+        {
+            TerminalSite site = WithAPlaceByTheGate(new float2(x, z), new float2(12f, 20f));
+            TerminalGround g = TerminalGround.Build(site);
+            CheckWays(site, g);
+            Assert.That(Ends(g, site.Parts[1]), Is.True, Told(g));
+            Assert.That(g.Unreached, Is.Zero, Told(g));
+        }
+
+        [Test]
+        public void APlaceByTheGateThatNoLorryGetsToDoesNotEndTheSearch()
+        {
+            TerminalSite site = WithAPlaceByTheGate(new float2(3.1f, 1f), new float2(0.8f, 20f));
+            // A running line right behind it: no lorry may come so near.
+            float rear = -40f + site.Gates[0].HalfSize.y;
+            site.Tracks.Add(new SiteLine { Points = new[] { new float3(7f, 0f, rear + 1f), new float3(7f, 0f, rear + 21f) }, HalfWidth = 2.5f });
+            TerminalGround g = TerminalGround.Build(site);
+            CheckWays(site, g);
+            Assert.That(Ends(g, site.Parts[1]), Is.True, Told(g));
+        }
+
+        [Test]
+        public void WhereAPlaceIsRightBehindTheGateTheWayTurnsAsSoonAsThereIsRoom()
+        {
+            var room = new List<string>();
+            for (float ahead = 3.5f; ahead <= 9f; ahead += 0.25f)
+            {
+                TerminalSite site = WithAPlaceByTheGate(new float2(-6f, ahead), new float2(12f, 8f));
+                TerminalGround g = TerminalGround.Build(site);
+                CheckWays(site, g);
+                room.Add($"{ahead:0.00}: {(Ends(g, site.Parts[0]) ? "it" : "-")} {(Ends(g, site.Parts[1]) ? "the other" : "-")}");
+                if (ahead >= 6.5f) Assert.That(g.Unreached, Is.Zero, Told(g));
+            }
+
+            TestContext.WriteLine(string.Join("\n", room));
+        }
+
         [Test]
         public void TheWayGoesRoundTheEndOfARunningLine()
         {
