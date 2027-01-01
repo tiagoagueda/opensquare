@@ -267,6 +267,11 @@ and an upgrade or relocate action.
   buildings cost less; the city's share (`ServiceOwnership.CityCost`)
   applies to the whole. The workers are paid their wage, net of income
   tax, by the economy at the month's end.
+- **What the cards show** (issue #1868): a building's card and the card by
+  the cursor show what the budget books, not the type's declared upkeep: the
+  city's share of the running costs and wages, at the game's upkeep scale
+  (`ServiceUpkeep.CityMonthlyCents`). Before placing, the wages are those of
+  all the posts at today's wages (`ServiceUpkeep.PlannedMonthlyCents`).
 - **Service level per category** (issue #282): `SetServiceLevelCommand`
   sets the share of a category's staff the city pays for, 0 to 100 %
   (`ServiceLevels`, full by default, saved in `services.levels`). The
@@ -478,6 +483,10 @@ demand). The pure rules are `Core/Services/Schooling.cs`:
   times its staffing (a budget cut that leaves it short of staff teaches
   worse); a place elsewhere counts `Schooling.StandInQuality` (50).
   Distance does not change the teaching, only the trip.
+- **Private schools** (#1869): pupils of a household enrolled at one
+  (docs/ECONOMY.md, "Private services") go to that firm and take no city
+  place. While an epidemic keeps schools shut, a month counts for
+  `Schooling.ClosedQualityPercent` (50 %) of the place's quality.
 - **Outcomes**: every month a pupil counts their place's quality into a
   running mean (`Person.SchoolMonths`, `Person.SchoolQuality`, over about
   two years, restarted when basic school ends and when secondary does).
@@ -847,8 +856,10 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   (`police.state`, built in god mode) with the municipal police only
   allowed to keep order and not answer crime calls is left for later. Until
   then the state's police count as 30 safety points everywhere
-  (`Crime.StatePoliceSafety`, #1867), at no cost to the city; they answer no
-  calls of their own.
+  (`Crime.StatePoliceSafety`, #1867), at no cost to the city, and see to
+  every incident no car of the city comes to, in some five minutes
+  (`PoliceRules.StateResponseSeconds`, counted in `StateAnswered`): no missed
+  call, part of the harm, and no arrest in the city's figures.
 - **Saved** in `services.police` (docs/SAVES.md): the totals, the hour last
   drawn, the open incidents, the harm not yet applied and the arrests not
   yet filed; their calls
@@ -1060,7 +1071,8 @@ system is `Simulation/Services/PostalSystem.cs`.
   coverage is assigned): every household gets 25 items a month, every
   active firm 20 per worker (at least 30). Mail goes to the post office
   serving the place (`ServedBy(x, z, "post")`: the month's assignment for
-  homes, the nearest office in reach for firms); mail no office serves is
+  homes, the nearest office in reach for firms, never a sorting centre,
+  which has no rounds); mail no office serves is
   counted as unserved and is not the city's to deliver.
 - **Sorting**: the share of the served mail the city's open sorting
   centres can sort (capacity times staffing over the mail,
@@ -1480,7 +1492,9 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
 - **Deaths.** `LifeCycleSystem` keeps the day's deaths with their home
   (`LifeEvent.Home`, `LifeCycleSystem.DeathsToday`); `DeathcareSystem`, right
   after it each day (and before households take stock), hands them to the
-  ledger (`Died`). A city with no cemetery or crematorium at all leaves its
+  ledger (`Died`). Deaths in hospital, of a disease, in a disaster or a crash
+  are handed over where they are counted (`HouseholdLosses.Die`, #1866), so
+  each is told once. A city with no cemetery or crematorium at all leaves its
   dead to the region's undertakers at once (`Stats.Elsewhere`), as before.
   The city pays them € 1 200 a body, whenever they take one, on the budget line
   `undertakers:region` (#1867).
@@ -1537,7 +1551,7 @@ so a home has a family doctor and a hospital at once:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `health.centre` Health centre | `health` | `core.europe-city/health-centre` | 12 000 residents | | 75 / 2 | | 160 000 | 3 500 000 |
 | `health.clinic` Medical clinic | `health` | `core.europe-services/medical-clinic` | 8 000 residents | | 80 / 2 | | 190 000 | 4 500 000 |
-| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 120 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
+| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 115 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
 | `health.ambulance-station` Ambulance station (#890) | `hospitals` | `core.europe-services/ambulance-station` | 0 (no catchment of its own) | | | 4 | 110 000 | 3 000 000 |
 
 All but the ambulance station are driven to (10 and 20 minute catchments).
@@ -1597,8 +1611,8 @@ go into them.
   within 15 minutes (`Expired`), the region's ambulance comes in 20
   minutes (plus the wait) and takes the patient to the region's hospital.
 - **Admission**: every life-threatening patient and 30 % of the others are
-  admitted, to the ambulance's own hospital (or the one with most beds
-  free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
+  admitted, to the ambulance's own hospital while it has a free bed (else
+  the one with most beds free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
   the care), the region's hospital gives 85 %. The rest are treated and
   sent home.
 - **Outcome**: an emergency takes 25 health points (8 when not
@@ -1610,9 +1624,12 @@ go into them.
   next morning (deaths give their job back and count in the population
   statistics).
 - **Beds**: a hospital's beds are its type's times its staffing; the
-  people of its catchment take 2.7 beds per 1 000 (planned care, chronic
-  illness, births: Portugal's 3.2 beds per 1 000 at 85 %), and the
-  emergencies admitted the rest.
+  people of its catchment take 2.7 beds per 1 000 in all (Portugal's 3.2
+  beds per 1 000 at 85 %): 2.0 for planned care, chronic illness and births,
+  and about 0.7 the emergencies admitted one by one. Each hospital's
+  capacity is set from its beds, about 3 beds per 1 000 it serves, so one
+  at full staff and rated capacity is under full.
+- **Patients** stay in hospital: they make no trips until discharged (#1869).
 
 **Hook for disease (#290).** `HealthSystem.CareOf(world)` is the
 `HealthCare`: `Report(...)` adds an emergency (`EmergencyCause.Disease`;
@@ -1749,8 +1766,7 @@ worked out each morning from saved state (`DiseaseSession.IllToday`), not
 saved. **Not yet:** no UI panel, map mode or info view for disease (the
 console only); the campaign costs nothing; the vaccine is for flu only;
 contacts at work and school mix the whole city alike, not by workplace or
-school; the homeless have no emergencies (as #289); disease deaths are not
-collected by the hearses (#291 collects the life table's); absences take
+school; the homeless have no emergencies (as #289); absences take
 the trips away but the economy does not yet lose the day's work; no
 heat-related illness beyond #289's emergencies.
 

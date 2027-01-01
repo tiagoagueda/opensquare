@@ -21,7 +21,7 @@ namespace OpenSquare.Simulation.Services
     /// <item>each new game hour, draws the hour's incidents from the crime
     /// layer (#287) and calls patrol cars to them as emergencies, to one in
     /// <see cref="SimClock.TripSampleEvery"/> at the faster paces, for all of them (#1862);
-    /// in a city without patrol cars each goes unanswered (#1867);</item>
+    /// in a city without patrol cars each goes unanswered, or to the state's own police where it runs them (#1867);</item>
     /// <item>every <see cref="PoliceRules.PatrolRoundSeconds"/>, sends spare
     /// cars to patrol the worst streets near their stations;</item>
     /// <item>files the arrests made since the last update with the courts
@@ -87,13 +87,14 @@ namespace OpenSquare.Simulation.Services
         }
 
         /// <summary>
-        /// The map's layers the police mark: presence (made with the first police), arrests and missed calls (#1867).
+        /// Who runs the police, and the map's layers they mark: presence (made with the first police), arrests and missed calls (#1867).
         /// Also right after a load, so the first tick marks them as it does in the game that went on.
         /// </summary>
         NumberLayerSet BindLayers()
         {
             NumberLayerSet layers = MapSession.HasMap ? MapSession.Current.NumberLayers : null;
             Department.Presence = layers?.Get(PoliceRules.PresenceLayer);
+            Department.StateOnDuty = ServiceOwnership.OwnerIn(PoliceRules.Category) == ServiceOwner.State;
             Department.ArrestsMade = layers == null ? null : Crime.ResponseLayer(layers, Crime.ArrestsLayer);
             Department.MissedCalls = layers == null ? null : Crime.ResponseLayer(layers, Crime.MissedLayer);
             return layers;

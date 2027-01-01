@@ -216,8 +216,9 @@ namespace OpenSquare.Simulation.Zoning
     /// to the budget) from its savings, and otherwise rents it from its owner.
     /// When it moves within the city it sells at the market's asking price and
     /// keeps the price less its mortgage. Households that leave the city or
-    /// die out sell outside the game; one whose building is pulled down loses
-    /// the deed with it, its value and mortgage settled outside the city. The
+    /// die out sell outside the game; one whose building is pulled down by the
+    /// city or a developer is paid for it (<see cref="OwnerPayments"/>), one
+    /// that loses it to a fire or a disaster loses the deed with it. The
     /// population a game starts with bought before it began
     /// (<see cref="Inherit"/>). Called on the main thread in household id order,
     /// so it is deterministic; the deed is saved with the household.

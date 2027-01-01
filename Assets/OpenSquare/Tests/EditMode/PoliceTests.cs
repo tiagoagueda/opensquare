@@ -397,6 +397,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhereTheStateRunsThePoliceItsOwnSeeToWhatTheCityMisses()
+        {
+            ServiceRegistry r = Registry();
+            var d = new ServiceDispatcher();
+            NumberLayer missed = Crime.ResponseLayer(new NumberLayerSet(0f, 0f, 1024f, 1024f, 8f), Crime.MissedLayer);
+            var police = new PoliceDepartment { StateOnDuty = true, MissedCalls = missed };
+            police.Attach(d);
+            d.SetBuildings(new ServicePoint[0], r);
+            police.Report(d, 500f, 500f, IncidentSeverity.Serious, 0, 3);
+            d.Update(1, null);
+            Assert.That((police.Stats.StateAnswered, police.Stats.Unanswered), Is.EqualTo((3, 0)));
+            Assert.That(missed.IsEmpty, Is.True, "no missed call, so no more crime");
+            var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) police.Write(w);
+            var copy = new PoliceDepartment();
+            ms.Position = 0;
+            using (var rd = new BinaryReader(ms)) copy.Read(rd);
+            Assert.That(copy.Stats.StateAnswered, Is.EqualTo(3));
+            List<CrimeHarm> harms = police.TakeHarms();
+            Assert.That(harms.Count, Is.EqualTo(3));
+            foreach (CrimeHarm harm in harms) Assert.That(harm.Percent, Is.InRange(PoliceRules.FastHarmPercent + 1, 99), "they come, but later");
+        }
+
+        [Test]
         public void WithoutPoliceEveryCrimeIsCountedMissedAndDoneInFull()
         {
             PoliceDepartment police = Patrolled(30, 240, 120, 0, out NumberLayerSet set, out int serious, out double unit);

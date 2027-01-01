@@ -24,9 +24,12 @@ namespace OpenSquare.Simulation.Zoning
     /// of being bought, pulled down through an ordinary demolition site and
     /// replaced on the same plot by the biggest building the zone allows,
     /// started as soon as the site is clear (<see cref="Rebuild"/>, from
-    /// <see cref="ConstructionSystem"/>). Households living there lose their
-    /// homes as with any demolition (<see cref="People.ZonedHousingMarket"/>),
-    /// and firms their premises. At most <see cref="Redevelopment.MaxStartsPerDay"/>
+    /// <see cref="ConstructionSystem"/>). The developer pays the owners first
+    /// (issue #1866, <see cref="OwnerPayments"/>): each household that owns its home gets
+    /// its asking price less its mortgage. Households living there then lose
+    /// their homes as with any demolition (<see cref="People.ZonedHousingMarket"/>),
+    /// and firms their premises. Social housing and what the city or the state
+    /// owns is not for developers (issue #1868). At most <see cref="Redevelopment.MaxStartsPerDay"/>
     /// a day. Deterministic: one random number per building from a stream of
     /// its own, whatever is decided. Nothing of its own is saved: the
     /// demolition site carries the plan (<see cref="UnderDemolition.RedevelopZone"/>).
@@ -89,6 +92,8 @@ namespace OpenSquare.Simulation.Zoning
             long expected = Utilities.UtilityStatus.Telecom.ExpectedKbps;
             Random random = SimRandom.ForTick(clock.WorldSeed, Stream, clock.Tick);
             PlotLayout layout = null;
+            var social = new List<int>();
+            People.SocialHousingOps.HomeNumbers(em, social);
             // Developers weigh what each plot is worth (issue #109; with sewage problems and floods).
             Core.Terrain.Layers.NumberLayer landValue = LandValueSession.Layer(em);
             var chosen = new List<(Entity entity, Plot plot, float floorArea)>();
@@ -103,6 +108,8 @@ namespace OpenSquare.Simulation.Zoning
                 if (zone == null || !zone.AllowsBuildings) continue;
                 // Protected heritage (issue #277) is not the developers' to replace: listed, or in a heritage area.
                 if (HeritageProtection.IsProtected(em, entities[i], map)) continue;
+                // Nor is the town's social housing, nor what the municipality or the state owns (issue #1868).
+                if (BuildingOwners.IsPublic(em, entities[i]) || social.BinarySearch(HomeIds.ForBuilding(ids[i].Value)) >= 0) continue;
                 // A farming district's farm buildings stay (issue #751).
                 if (b.MainUse == BuildingUse.Farming && Core.Districts.DistrictFocus.KeepsFarms(DistrictFocusSession.At(map, b.Footprint.Centre))) continue;
 
@@ -141,7 +148,9 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>
         /// Starts pulling a building down for a bigger one under the given
         /// zone: an ordinary demolition site (emptied now, its firm premises
-        /// gone) whose plot is built on again as soon as it is clear. With the
+        /// gone) whose plot is built on again as soon as it is clear. Its owners
+        /// are paid now, by the developer from outside the city's economy
+        /// (<see cref="OwnerPayments"/>), before anyone loses their home. With the
         /// instant-construction cheat the site clears on the next check.
         /// </summary>
         public static void Start(EntityManager em, Entity e, byte zone, float floorArea, in SimClock clock)
@@ -151,6 +160,7 @@ namespace OpenSquare.Simulation.Zoning
                 ? 0
                 : ConstructionSpeeds.Days(ZoneCatalog.Construction.DemolitionDays(b.Floors, b.BasementLevels, b.FloorArea + b.BasementArea),
                     GameSetup.Current.ConstructionSpeed);
+            OwnerPayments.Pay(em, e, OwnerPayments.PurchaseCents(em, e));
             Disasters.DisasterDamage.BuildingGoing(em, e); // nobody repairs what is coming down
             em.AddComponentData(e, new UnderDemolition
             {

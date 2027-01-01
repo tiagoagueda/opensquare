@@ -297,7 +297,12 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   years for a case just over the line, up to three times likelier for a
   much bigger gain, scaled by demand, land value and broadband (as for new
   development) — with at most 2 starts a day, from a seeded stream of its
-  own. It comes down through an ordinary demolition site (households lose
+  own. The developer pays the owners first (issue #1866,
+  `Simulation/Zoning/OwnerPayments.cs`): each home of an owner-occupied
+  building its asking price, less the mortgage of the household that owns it;
+  a landlord's or a firm's building in use what the city would pay for it
+  (see "Demolition" below). The money comes from outside the city. Then it
+  comes down through an ordinary demolition site (households lose
   their homes and firms their premises, as with any demolition; see
   [PEOPLE.md](../PEOPLE.md)), and the site remembers the plan
   (`UnderDemolition.RedevelopZone`, saved): as soon as it is clear the
@@ -306,7 +311,8 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   meanwhile it is left free for ordinary development. `growth off` stops
   redevelopment too. An abandoned building (below) counts as old enough.
   Protected heritage (listed, or in a heritage area; see "Heritage
-  protection" below) is never redeveloped. Where the plot reaches too near the
+  protection" below) is never redeveloped, nor is social housing or what the
+  municipality or the state owns (issue #1868). Where the plot reaches too near the
   dangerous goods of a goods terminal or an airport (#1363, #1728), the new building
   gets only the part of it that is no nearer than the old one stood, or outside the
   limit: the old one's ground, let out on each side in quarters of the way to the
@@ -609,8 +615,9 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   what it still owes (the seller pays no tax); a partner moving in with
   someone sells theirs and the couple keeps the proceeds. A household that
   leaves the city or dies out sells outside the game; one whose building
-  is pulled down loses the deed with it (its value and mortgage settled
-  outside the city), and one whose building is taken into social housing
+  the city or a developer pulls down is paid for it ("Demolition" and
+  "Redevelopment" above), one that loses it to a fire or a disaster loses
+  the deed with it, and one whose building is taken into social housing
   is bought out at what it paid less its mortgage and rents from then on.
   The population a game starts with (and a census settlement) bought before
   the game: it owns where the building is owner-occupied, with half the

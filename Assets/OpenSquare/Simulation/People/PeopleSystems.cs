@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.People
     /// Every calendar day, every person may die, give birth, start school,
     /// finish it, graduate or retire, each drawn from their own seeded random
     /// stream in a parallel Burst job. The consequences that touch other
-    /// systems (giving a job back, an empty home) are handled afterwards on the
+    /// systems (giving a job back, who is left behind, an empty home) are handled afterwards on the
     /// main thread, in a fixed order.
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
@@ -205,7 +205,8 @@ namespace OpenSquare.Simulation.People
             }
 
             list.Dispose();
-            HouseholdOps.RemoveEmptyHouseholds(EntityManager);
+            // Who is left behind (issue #1866): a new head, a home for children on their own, and empty homes given back.
+            HouseholdLosses.Settle(EntityManager, (int)clock.DayNumber);
         }
 
         [BurstCompile]
@@ -275,6 +276,7 @@ namespace OpenSquare.Simulation.People
                 SampleEvery = sampleEvery,
                 Calendar = CalendarUnder(SchoolCalendar.Current, response),
                 Holiday = PublicHolidayCalendar.Current.At((int)clock.DayNumber),
+                MinDrivingAge = DrivingAge.Current,
                 Trips = trips.AsParallelWriter(),
             }.ScheduleParallel(m_Households, Dependency).Complete();
 
@@ -293,6 +295,9 @@ namespace OpenSquare.Simulation.People
 
             // The ill stay at home (issue #290): no work, school, shopping or outings today.
             planned = KeepForIllness(planned, OpenSquare.Simulation.Services.DiseaseSession.Ill);
+
+            // So do hospital patients (issue #1869).
+            planned = KeepForIllness(planned, OpenSquare.Simulation.Services.HealthSystem.CareOf(World)?.InpatientPeople((int)clock.DayNumber));
 
             // Households evacuated (issue #358) make no trips of their own while away.
             planned = KeepForEvacuation(planned, EvacuationSystem.Of(World));
@@ -503,10 +508,11 @@ namespace OpenSquare.Simulation.People
             public int SampleEvery;
             public SchoolCalendar Calendar;
             public HolidayDay Holiday;
+            public int MinDrivingAge;
             public NativeQueue<TripRequest>.ParallelWriter Trips;
 
             void Execute(Entity entity, in Household household, in DynamicBuffer<Person> members) =>
-                DayPlanner.Plan(entity, household, members.AsNativeArray(), Day, Seed, SampleEvery, Calendar, Holiday, Trips);
+                DayPlanner.Plan(entity, household, members.AsNativeArray(), Day, Seed, SampleEvery, Calendar, Holiday, MinDrivingAge, Trips);
         }
     }
 

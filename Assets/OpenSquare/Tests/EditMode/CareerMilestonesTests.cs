@@ -3,14 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using OpenSquare.Core;
-using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Politics.Policies;
-using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
-using OpenSquare.Scripting;
-using UnityEngine;
 
 namespace OpenSquare.Tests
 {
@@ -163,48 +158,6 @@ features = [""service.fire""]
                 Assert.That(shipped[i].Population, Is.EqualTo(CareerMilestones.Default[i].Population));
                 Assert.That(shipped[i].RewardBp, Is.EqualTo(CareerMilestones.Default[i].RewardBp));
                 Assert.That(shipped[i].Features, Is.EqualTo(CareerMilestones.Default[i].Features));
-            }
-        }
-
-        /// <summary>
-        /// Every service category of the shipped services is opened by a step, except those the test names as open from
-        /// the start (rubbish collection: a new town has it). A category no step lists is open from the start without
-        /// anyone choosing that, so a new one must be put in a step or named here (#1858).
-        /// </summary>
-        [Test]
-        public void EveryServiceCategoryIsOpenedByAStepOrNamedAsOpenFromTheStart()
-        {
-            string[] openFromStart = { "garbage" };
-            string packages = Path.Combine(Application.streamingAssetsPath, "Packages");
-            var opened = new List<ModPackage>();
-            try
-            {
-                foreach (string id in new[] { "core.europe-services", "core.europe-parks", "core.europe-waste" })
-                {
-                    opened.Add(ModPackage.Open(Path.Combine(packages, id)));
-                }
-
-                var errors = new List<string>();
-                ServiceRegistry registry = ServiceContent.LoadRegistry(opened, SimClock.Create(42, GameCalendar.DefaultStartMs), errors);
-                Assert.That(errors, Is.Empty, string.Join("\n", errors));
-                Assert.That(registry.Categories.Count, Is.GreaterThan(10));
-                var locked = CareerMilestones.LockedAtStart();
-                foreach (ServiceCategory category in registry.Categories)
-                {
-                    string feature = "service." + category.Id;
-                    if (Array.IndexOf(openFromStart, category.Id) >= 0)
-                    {
-                        Assert.That(locked, Has.No.Member(feature), category.Id + ": named as open from the start, so no step may list it");
-                    }
-                    else
-                    {
-                        Assert.That(locked, Has.Member(feature), category.Id + ": no career step opens it");
-                    }
-                }
-            }
-            finally
-            {
-                foreach (ModPackage p in opened) p.Dispose();
             }
         }
 

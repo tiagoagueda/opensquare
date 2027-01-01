@@ -202,8 +202,12 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the jobs icon. {0} is a number; {1} is a number
                 view.Row(IconKind.Jobs, Translations.T("{0} of {1} staff at work", DisplayUnits.Number(b.Staffed), DisplayUnits.Number(grown.Staff)),
                     Translations.T("The services budget pays its staff; a cut budget leaves posts empty, and the building serves fewer."));
+                // What the budget books for it: the town's share of its wages and other costs (#1868).
+                Core.Economy.EconomyWorld economy = Core.Economy.EconomySession.Current;
+                long monthly = ServiceUpkeep.CityMonthlyCents(registry, new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, Wings = b.Wings },
+                    ServiceLevelStore.Of(em), economy == null ? (System.Func<int, long>)null : economy.PublicStaff.MonthlyWagesCents);
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the expense icon. {0} is an amount of money
-                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(b.Open ? Difficulty.Upkeep(grown.UpkeepCentsPerMonth) / 100.0 : 0)),
+                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(monthly / 100.0)),
                     Translations.T("Booked to the services department each month while it is open."));
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the ruler icon. {0} is a length
                 view.Row(IconKind.Ruler, Translations.T("Serves homes within {0}", DisplayUnits.Length(type.RangeMetres)),

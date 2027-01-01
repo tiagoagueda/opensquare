@@ -7,6 +7,13 @@ namespace OpenSquare.Tests
     /// <summary>Day care, primary and secondary schools (issue #292): levels by age, places by level, and how school quality moves outcomes.</summary>
     public class SchoolingTests
     {
+        [Test]
+        public void AMonthAtAShutSchoolCountsForLess()
+        {
+            Assert.That(Schooling.ClosedQuality(80), Is.EqualTo(80 * Schooling.ClosedQualityPercent / 100));
+            Assert.That(Schooling.ClosedQuality(Schooling.StandInQuality), Is.LessThan(Schooling.StandInQuality));
+        }
+
         static ServiceRegistry Registry()
         {
             var r = new ServiceRegistry();

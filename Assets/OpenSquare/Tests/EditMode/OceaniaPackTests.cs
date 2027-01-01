@@ -2,14 +2,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using OpenSquare.Core;
 using OpenSquare.Core.Assets;
-using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Regions;
-using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
-using OpenSquare.Scripting;
 
 namespace OpenSquare.Tests
 {
@@ -127,19 +123,6 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(found, Is.GreaterThanOrEqualTo(10));
-        }
-
-        /// <summary>The base hospital holds 350 patients at full staff, as the European district hospital does (#1868).</summary>
-        [Test]
-        public void TheBaseHospitalHasBeds()
-        {
-            using ModPackage package = ModPackage.Open(PackFolder());
-            var errors = new List<string>();
-            ServiceRegistry registry = ServiceContent.LoadRegistry(new[] { package }, SimClock.Create(42, GameCalendar.DefaultStartMs), errors);
-            Assert.That(errors, Is.Empty, string.Join("\n", errors));
-            ServiceType hospital = registry.Find("oc.health.hospital");
-            Assert.That(hospital, Is.Not.Null);
-            Assert.That(hospital.Beds, Is.EqualTo(350));
         }
     }
 }

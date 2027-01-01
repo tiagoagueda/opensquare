@@ -66,6 +66,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePauseBetweenBirthsKeepsTheYearsBirths()
+        {
+            // Issue #1866: day by day, the chance of a birth with a pause of 300 days after each.
+            foreach (int percent in new[] { 50, 100, 250 })
+            {
+                uint threshold = Demography.BirthThreshold(30, true, 1, percent);
+                double spaced = Demography.SpacedBirthThreshold(threshold) / 4294967296.0, sum = 0, resting = 0;
+                const int Days = 365 * 40;
+                var births = new double[Days];
+                for (int day = 0; day < Days; day++)
+                {
+                    if (day >= Demography.DaysBetweenBirths) resting -= births[day - Demography.DaysBetweenBirths];
+                    births[day] = spaced * (1.0 - resting);
+                    resting += births[day];
+                    if (day >= Days / 2) sum += births[day];
+                }
+
+                double plain = threshold / 4294967296.0 * (Days / 2);
+                Assert.That(sum, Is.EqualTo(plain).Within(plain * 0.01), $"fertility {percent} %");
+            }
+
+            Assert.That(Demography.SpacedBirthThreshold(0u), Is.Zero);
+        }
+
+        [Test]
         public void SkillComesFromEducationAndExperience()
         {
             Assert.That(Demography.SkillFor(Education.Tertiary, 0), Is.EqualTo(SkillLevel.Professional));
@@ -430,6 +455,49 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(both, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AChildTakesACarOnlyWithAnAdultFreeToDriveThem()
+        {
+            Household home = Home();
+            home.Cars = 2; // one stays at home beside the commuter's
+            var pupil = new Person
+            {
+                Id = 3, BirthDay = Monday - 12 * 366, Activity = Activity.Pupil,
+                School = new PlaceRef(PlaceKind.School, 4, new float3(2000, 0, 0)),
+            };
+            var atHome = new Person { Id = 4, BirthDay = Monday - 70 * 366, Activity = Activity.Retired };
+
+            Assert.That(SchoolCars(home, Worker(Monday), pupil), Is.All.EqualTo(0), "the only adult is at work");
+            Assert.That(SchoolCars(home, Worker(Monday), atHome, pupil), Is.All.EqualTo(1), "someone at home drives");
+
+            Person grown = pupil;
+            grown.BirthDay = Monday - 19 * 366;
+            grown.Activity = Activity.Student;
+            Assert.That(SchoolCars(home, Worker(Monday), grown), Is.All.EqualTo(1), "old enough to drive alone");
+        }
+
+        /// <summary>Whether each school trip over some Mondays had a car.</summary>
+        static List<byte> SchoolCars(in Household home, params Person[] members)
+        {
+            var queue = new NativeQueue<TripRequest>(Allocator.Temp);
+            var array = new NativeArray<Person>(members, Allocator.Temp);
+            for (int w = 0; w < 4; w++)
+            {
+                DayPlanner.Plan(Entity.Null, home, array, Monday + w * 7, 7u, 1, queue.AsParallelWriter());
+            }
+
+            var cars = new List<byte>();
+            while (queue.TryDequeue(out TripRequest t))
+            {
+                if (t.Purpose == TripPurpose.School) cars.Add(t.CarAvailable);
+            }
+
+            array.Dispose();
+            queue.Dispose();
+            Assert.That(cars, Is.Not.Empty);
+            return cars;
         }
 
         [Test]

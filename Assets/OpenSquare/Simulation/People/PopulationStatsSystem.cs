@@ -136,6 +136,10 @@ namespace OpenSquare.Simulation.People
             s.DeparturesThisYear = old.DeparturesThisYear;
             s.HouseholdsArrivedThisMonth = old.HouseholdsArrivedThisMonth;
             s.HouseholdsLeftThisMonth = old.HouseholdsLeftThisMonth;
+
+            // The monthly step's own average (issue #1865) too.
+            s.AverageHomeQuality = old.AverageHomeQuality;
+            s.HomeQualityHouseholds = old.HomeQualityHouseholds;
         }
 
         /// <summary>One household into the count: the daily job and <see cref="Count"/> share it, so both count alike.</summary>

@@ -1059,15 +1059,10 @@ namespace OpenSquare.Simulation.Zoning
             Core.People.IHousingMarket housing = Core.People.CityMarkets.Housing;
             input.VacantHomes = housing is People.ZonedHousingMarket zoned ? zoned.ZonedVacant : housing?.VacantHomes ?? 0;
 
-            int openJobs = 0;
-            if (Core.People.CityMarkets.Jobs != null)
-            {
-                for (int s = 0; s <= (int)SkillLevel.Expert; s++) openJobs += Core.People.CityMarkets.Jobs.OpenJobs((SkillLevel)s);
-            }
-
+            int openJobs = People.HouseholdMonthSystem.OpenJobs();
             input.OpenJobs = openJobs;
-            // How newcomers judge the city (HouseholdMonthSystem.Attraction), with the households' satisfaction for the quality of life they feel.
-            int quality = stats.Households > 0 ? stats.AverageSatisfaction : settings.OutsideQualityOfLife;
+            // How newcomers judge the city (HouseholdMonthSystem.NewcomerHouseholds), by the same quality of life (#1865).
+            int quality = stats.HomeQuality;
             input.Attraction = People.HouseholdMonthSystem.Attraction(settings, stats.UnemploymentPermille, quality, openJobs, stats.JobSeekers);
             // What it compared, for the demand's main reason (issue #678).
             input.UnemploymentPermille = stats.UnemploymentPermille;

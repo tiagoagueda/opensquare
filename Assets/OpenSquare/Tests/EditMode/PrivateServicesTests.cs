@@ -50,6 +50,35 @@ namespace OpenSquare.Tests
             for (long h = 0; h < hours; h++) w.Step(now += Hour);
         }
 
+        [Test]
+        public void AnEnrolledHouseholdHasTheSchoolThatTeachesItsPupils()
+        {
+            GoodsCatalog c = Catalog();
+            PrivateServiceDef plan = Plan();
+            plan.Effect = PrivateServices.School;
+            plan.Clients = PrivateClients.Pupils;
+            c.Add(new GoodDef { Id = "tuition", Sector = GoodSector.Service, Cargo = CargoClass.None, Unit = "h", WorldPriceCents = 4_00, Private = plan });
+            int tuition = c.Good("tuition").Index;
+            var industry = new IndustryDef { Id = "school", Kind = IndustryKind.Service, LandUse = "commercial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 3, MinWorkers = 1, MaxWorkers = 50 };
+            industry.Outputs.Add(new GoodRate(tuition, 25_000));
+            c.Add(industry);
+            EconomyWorld w = World(c);
+            ((VirtualSites)w.Services.Sites).TryFindSite("commercial", 0, 200, null, new MapPoint(100, 0), out FirmSite site);
+            Firm school = w.Found(c.Industry("school"), site);
+            RunHours(w, 24 * 10);
+
+            var home = new MapPoint(0, 0);
+            const int household = 100_000; // not one of the synthetic ones
+            for (int d = 0; d < PrivateServices.EnrolledDays - 1; d++) w.PrivateUse.Served(household, tuition);
+            w.PrivateUse.CloseMonth();
+            Assert.That(w.PrivateSchoolOf(household, home), Is.Null, "hardly served: the public place is kept");
+
+            for (int d = 0; d < PrivateServices.EnrolledDays; d++) w.PrivateUse.Served(household, tuition);
+            w.PrivateUse.CloseMonth();
+            Assert.That(w.PrivateSchoolOf(household, home), Is.SameAs(school));
+            Assert.That(w.PrivateSchoolOf(household, new MapPoint(1_000_000, 0)), Is.Null, "no school within reach");
+        }
+
         static byte[] Save(EconomyWorld w)
         {
             using var stream = new MemoryStream();

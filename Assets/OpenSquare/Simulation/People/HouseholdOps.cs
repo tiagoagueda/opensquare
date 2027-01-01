@@ -134,14 +134,17 @@ namespace OpenSquare.Simulation.People
         /// <see cref="ISchoolPlaces"/>): day care for infants, a primary or a
         /// secondary school for pupils by age, a university for students. With
         /// <paramref name="attend"/> (once a month) pupils and students (#293) also count a month at
-        /// that place towards their school quality (<see cref="Core.Services.Schooling.Attend"/>).
+        /// that place towards their school quality (<see cref="Core.Services.Schooling.Attend"/>),
+        /// for less while <paramref name="schoolsShut"/> by an epidemic. Pupils of a household enrolled at a private school
+        /// go to that firm instead of a city school (<see cref="TryPrivateSchool"/>).
         /// </summary>
-        public static void UsePlaces(ref Household household, DynamicBuffer<Person> members, int today = NoDay, bool attend = false)
+        public static void UsePlaces(ref Household household, DynamicBuffer<Person> members, int today = NoDay, bool attend = false, bool schoolsShut = false)
         {
             ICityLife life = CityMarkets.Life;
             household.Shops = life.Shops(household.HomePosition);
             household.Leisure = life.Leisure(household.HomePosition);
             ISchoolPlaces schools = life as ISchoolPlaces;
+            bool isPrivate = TryPrivateSchool(household, out PlaceRef privateSchool);
             for (int i = 0; i < members.Length; i++)
             {
                 Person p = members[i];
@@ -151,6 +154,10 @@ namespace OpenSquare.Simulation.People
                 if (!studies)
                 {
                     p.School = PlaceRef.None;
+                }
+                else if (isPrivate && p.Activity == Activity.Pupil)
+                {
+                    p.School = privateSchool;
                 }
                 else if (schools != null && today != NoDay)
                 {
@@ -168,11 +175,23 @@ namespace OpenSquare.Simulation.People
                 {
                     // A pupil at a private school the household pays for (issue #298) learns at its quality, if better.
                     if (p.Activity == Activity.Pupil) quality = Core.Economy.PrivateServices.SchoolQualityFor((int)household.Id, quality);
+                    if (schoolsShut) quality = Core.Services.Schooling.ClosedQuality(quality);
                     Core.Services.Schooling.Attend(ref p.SchoolMonths, ref p.SchoolQuality, quality);
                 }
 
                 members[i] = p;
             }
+        }
+
+        /// <summary>
+        /// Where a household's pupils go when it pays for a private school (issue #298, #1869): the firm that teaches them,
+        /// its id below zero so it never meets a service building's. Pupils there take no place of the city's.
+        /// </summary>
+        public static bool TryPrivateSchool(in Household household, out PlaceRef school)
+        {
+            Core.Economy.Firm firm = Core.Economy.EconomySession.Current?.PrivateSchoolOf((int)household.Id, HouseholdDirectory.ToMapPoint(household.HomePosition));
+            school = firm == null ? PlaceRef.None : new PlaceRef(PlaceKind.School, -1 - firm.Id, new float3(firm.Position.X, 0f, firm.Position.Z));
+            return firm != null;
         }
 
         /// <summary>Hires everyone looking for work, if the job market has something for them.</summary>
@@ -263,7 +282,7 @@ namespace OpenSquare.Simulation.People
         {
             Household h = em.GetComponentData<Household>(e);
             if (!h.IsHomeless) DisplacementLog.Record(em, Today(em, h.MovedInDay), h.HomePosition, DisplacementKind.LostHome); // issue #754
-            // A home it owned goes with the building; its value and mortgage are settled outside the city (issue #275).
+            // A home it owned goes with the building. Whoever pulled it down has paid for it by now (OwnerPayments, #1792 and #1866); a fire or a disaster pays nothing (#1857).
             Zoning.HomeSalesOps.EndDeed(ref h, Core.Zoning.HomeTenure.Tenant);
             h.HomeId = -1;
             h.HomeBuilding = Entity.Null;
@@ -356,7 +375,7 @@ namespace OpenSquare.Simulation.People
         }
 
         /// <summary>Today's day number from the clock, or <paramref name="fallback"/> in a world without one.</summary>
-        static int Today(EntityManager em, int fallback)
+        internal static int Today(EntityManager em, int fallback)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return query.CalculateEntityCount() == 1 ? (int)query.GetSingleton<SimClock>().DayNumber : fallback;

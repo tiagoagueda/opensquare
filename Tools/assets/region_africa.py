@@ -2049,7 +2049,7 @@ return {
 
     { id = "health.hospital.africa", name = "District hospital", category = "hospitals",
       assets = { P .. "af-district-hospital" },
-      demand = "residents", capacity = 150000, beds = 250, staff = 600,
+      demand = "residents", capacity = 80000, beds = 250, staff = 600,
       upkeep = 1500000, build_cost = 30000000,
       range = 15000, travel = "drive", minutes = 25,
       effects = { healthcare = 28, quality = 2 },

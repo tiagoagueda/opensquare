@@ -110,6 +110,9 @@ namespace OpenSquare.Core.Services
 
         public const int FastHarmPercent = 30;
 
+        /// <summary>How long the state's own police (issue #1867) take to a crime no car of the city comes to, seconds: they come from outside it.</summary>
+        public const int StateResponseSeconds = 300;
+
         /// <summary>What a burglary or robbery takes from a household, and from a shop's takings, cents, before <see cref="HarmPercent"/> and the draw (half to one and a half times).</summary>
         public const long HouseholdLossCents = 400_00, FirmLossCents = 800_00;
 
@@ -314,6 +317,9 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Incidents nobody answered: no police at all, or no car free in time.</summary>
         public int Unanswered;
+
+        /// <summary>Incidents no car of the city came to that the state's own police saw to (issue #1867).</summary>
+        public int StateAnswered;
         public int Patrols;
 
         /// <summary>Road crashes the police came to (issue #1867); not among the incidents.</summary>
@@ -376,6 +382,12 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Where arrests and missed calls are marked, for crime (<see cref="People.Crime.ArrestsLayer"/>, <see cref="People.Crime.MissedLayer"/>, issue #1867); null: nowhere.</summary>
         public NumberLayer ArrestsMade, MissedCalls;
+
+        /// <summary>
+        /// Whether the state runs the police here (issue #1867): a crime no car of the city comes to is then seen to by the
+        /// state's own, later (<see cref="PoliceRules.StateResponseSeconds"/>), and is no missed call. Set from the ruleset, not saved.
+        /// </summary>
+        public bool StateOnDuty { get; set; }
 
         /// <summary>
         /// Raised for every incident with arrests (<see cref="PoliceArrest.Weight"/>), inside the dispatcher's update. The courts
@@ -502,9 +514,19 @@ namespace OpenSquare.Core.Services
             GiveUp(new PoliceIncident { Id = m_NextIncident++, X = place.X, Z = place.Z, Severity = place.Severity, Weight = 1 });
         }
 
-        /// <summary>Nobody came: counted, remembered around each crime for a while, and the harm done in full.</summary>
+        /// <summary>
+        /// No car of the city came. Where the state runs the police its own see to it, later; anywhere else nobody does:
+        /// counted, remembered around each crime for a while, and the harm done in full.
+        /// </summary>
         void GiveUp(in PoliceIncident incident)
         {
+            if (StateOnDuty)
+            {
+                Stats.StateAnswered += incident.Weight;
+                Harm(incident, PoliceRules.HarmPercent(PoliceRules.StateResponseSeconds));
+                return;
+            }
+
             Stats.Unanswered += incident.Weight;
             if (incident.Places == null) People.Crime.Mark(MissedCalls, incident.X, incident.Z, People.Crime.MissedPoints, incident.Weight);
             else
@@ -783,6 +805,7 @@ namespace OpenSquare.Core.Services
             w.Write(Stats.Patrols);
             w.Write(Stats.ResponseTicks);
             w.Write(Stats.Crashes);
+            w.Write(Stats.StateAnswered);
             w.Write(Stats.Robbed);
             w.Write(Stats.Hurt);
             w.Write(Stats.LossCents);
@@ -855,6 +878,7 @@ namespace OpenSquare.Core.Services
             if (version >= 2)
             {
                 Stats.Crashes = r.ReadInt32();
+                Stats.StateAnswered = r.ReadInt32();
                 Stats.Robbed = r.ReadInt32();
                 Stats.Hurt = r.ReadInt32();
                 Stats.LossCents = r.ReadInt64();

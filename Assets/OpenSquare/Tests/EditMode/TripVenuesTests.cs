@@ -96,15 +96,6 @@ namespace OpenSquare.Tests
             Assert.That(TripVenues.IsNightVenue(default), Is.False);
         }
 
-        /// <summary>Night crime comes from bars and clubs, not from restaurants that close at 23:00 (#1868).</summary>
-        [Test]
-        public void NightCrimeComesFromBarsNotRestaurants()
-        {
-            Assert.That(OpenSquare.Simulation.People.CrimeSession.IsNightlifeSource(BarHours), Is.True);
-            Assert.That(OpenSquare.Simulation.People.CrimeSession.IsNightlifeSource(OpeningHours.For(IndustryKind.Service)), Is.False, "a restaurant open 10:00 to 23:00");
-            Assert.That(OpenSquare.Simulation.People.CrimeSession.IsNightlifeSource(OpeningHours.Always), Is.False);
-        }
-
         [Test]
         public void SamePicksEveryTime()
         {

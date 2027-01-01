@@ -150,6 +150,23 @@ namespace OpenSquare.Core.People
             return Scale(DailyBirthThreshold(age), percent * fertilityPercent / 100);
         }
 
+        /// <summary>Days after a birth in which the same household has no other (issue #1866): about a pregnancy and the weeks after it.</summary>
+        public const int DaysBetweenBirths = 300;
+
+        /// <summary>
+        /// A daily birth threshold made up for the <see cref="DaysBetweenBirths"/>
+        /// without one after each birth, so the births of a year stay what the
+        /// rate says: with a chance p a day and n days' rest after each birth a
+        /// year brings p / (1 + n p) a day, so p / (1 - n p) brings p.
+        /// </summary>
+        public static uint SpacedBirthThreshold(uint threshold)
+        {
+            const ulong One = 1ul << 32;
+            // Never more than double: no rate the settings allow for a real country comes near it.
+            ulong rest = math.min((ulong)threshold * DaysBetweenBirths, One / 2);
+            return (uint)math.min((ulong)threshold * One / (One - rest), uint.MaxValue);
+        }
+
         /// <summary>
         /// Skill level (the economy's four, see <see cref="SkillLevel"/>) from
         /// education and years of work: a degree makes a professional and, with
@@ -225,10 +242,13 @@ namespace OpenSquare.Core.People
             // Partner present and children at home, for the birth rate.
             bool hasPartner = false;
             int children = 0;
+            // The youngest child's birthday is the last birth here (issue #1866).
+            long lastBirth = long.MinValue / 2;
             for (int i = 0; i < members.Length; i++)
             {
                 Person p = members[i];
                 if (p.Role == HouseholdRole.Partner) hasPartner = true;
+                if (p.Role == HouseholdRole.Child) lastBirth = math.max(lastBirth, p.BirthDay);
                 if (p.Role == HouseholdRole.Child && Demography.AgeOn(p.BirthDay, today) < Demography.AdultAge) children++;
             }
 
@@ -243,13 +263,16 @@ namespace OpenSquare.Core.People
                 {
                     events.Enqueue(new LifeEvent { Kind = LifeEventKind.Death, HouseholdId = household.Id, PersonId = p.Id, JobId = p.JobId, Age = age, Sex = p.Sex, Home = household.HomePosition });
                     members.RemoveAt(i);
+                    household.LostMember = true;
                     continue;
                 }
 
                 if (p.Sex == Sex.Female && age >= Demography.FertileFrom && age <= Demography.FertileTo
                     && (p.Role == HouseholdRole.Head || p.Role == HouseholdRole.Partner)
-                    && random.NextUInt() < Demography.BirthThreshold(age, hasPartner, children, settings.FertilityPercent))
+                    && random.NextUInt() < (today - lastBirth < Demography.DaysBetweenBirths ? 0u
+                        : Demography.SpacedBirthThreshold(Demography.BirthThreshold(age, hasPartner, children, settings.FertilityPercent))))
                 {
+                    lastBirth = today;
                     Person baby = NewBaby(ref household, p, today, ref random, members);
                     members.Add(baby);
                     events.Enqueue(new LifeEvent { Kind = LifeEventKind.Birth, HouseholdId = household.Id, PersonId = baby.Id, JobId = -1, Age = 0, Sex = baby.Sex });
@@ -373,5 +396,8 @@ namespace OpenSquare.Core.People
     public static class PersonIds
     {
         public static ulong Make(uint householdId, ushort serial) => ((ulong)householdId << 16) | serial;
+
+        /// <summary>The household that first had the person: brothers, sisters and the parents they came or were born with share it, wherever they live now.</summary>
+        public static uint FirstHousehold(ulong personId) => (uint)(personId >> 16);
     }
 }
