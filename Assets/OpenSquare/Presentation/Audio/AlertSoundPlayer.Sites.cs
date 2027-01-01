@@ -40,7 +40,7 @@ namespace OpenSquare.Presentation.Audio
             return clip;
         }
 
-        void LookAtSites(World world, float3 at, float2 right)
+        void LookAtSites(World world, float3 at, float2 right, bool inTunnel)
         {
             if (m_SiteWorld != world)
             {
@@ -54,7 +54,7 @@ namespace OpenSquare.Presentation.Audio
             // Sites work by the hour the sky shows, not by the calendar's, which runs faster (#1932).
             long shown = SkyPresenter.Sky.LocalMs;
             float hour = (shown - GameCalendar.DayNumber(shown) * GameCalendar.MsPerDay) / (float)GameCalendar.MsPerHour;
-            if (m_SiteClock.TryGetSingleton(out SimClock clock) && SiteSoundRules.Working(hour))
+            if (!inTunnel && m_SiteClock.TryGetSingleton(out SimClock clock) && SiteSoundRules.Working(hour))
             {
                 OfferSites(m_BuildingSites, false, clock.CalendarMs, at, right);
                 OfferSites(m_DemolitionSites, true, clock.CalendarMs, at, right);

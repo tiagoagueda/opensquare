@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Traffic;
@@ -184,14 +185,18 @@ namespace OpenSquare.Presentation.Audio
 
             float3 at = camera.transform.position;
             float2 right = math.normalizesafe(((float3)camera.transform.right).xz, new float2(1f, 0f));
-            LookAtSites(world, at, right);
+            // In a tunnel the open air is shut out: nothing of it is offered, and what plays fades (#1932).
+            bool inside = TunnelPresenter.CameraInside;
+            LookAtSites(world, at, right, inside);
+            // Disaster warning sirens are heard in a tunnel too, on purpose: a warning must reach the player
+            // wherever the camera is, and the lowering of other sounds follows them.
             LookAtWarnings(at, right);
             ServiceDispatchSystem services = world.GetExistingSystemManaged<ServiceDispatchSystem>();
             ServiceDispatcher dispatcher = services != null && services.Roads != null && services.Roads.Bound == sim ? services.Dispatcher : null;
 
             OfferSirens(sim, dispatcher, at, right);
             Hand(m_Sirens, id => m_SirenIds.TryGetValue(id, out string sound) ? sound : AlertSoundRules.Siren);
-            OfferBells(sim, at, right);
+            if (!inside) OfferBells(sim, at, right);
             Hand(m_Bells, _ => AlertSoundRules.CrossingBell);
             Honk(sim, dispatcher, at, right, seconds);
         }
