@@ -45814,6 +45814,42 @@ msgstr ""
 msgid "Zone land beside a road so buildings can rise"
 msgstr ""
 
+#. A text in the next goals. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Make room for jobs: {0}% are looking for work"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a fire station"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Give residents a place to see a doctor"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Start a first transit line"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Lay out a park"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a police station"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Draw a district to give a neighbourhood its name"
+msgstr ""
+
+#. A text in the next goals. {0} is a number
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Reach {0} residents"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "Bring electricity to the first buildings"
 msgstr ""
@@ -45856,42 +45892,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 #, csharp-format
 msgid "Improve the sewers: {0}% of wastewater is carried away"
-msgstr ""
-
-#. A text in the next goals. {0} is a percentage
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Make room for jobs: {0}% are looking for work"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a fire station"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Give residents a place to see a doctor"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Start a first transit line"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Lay out a park"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a police station"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Draw a district to give a neighbourhood its name"
-msgstr ""
-
-#. A text in the next goals. {0} is a number
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Reach {0} residents"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
