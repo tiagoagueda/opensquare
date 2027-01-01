@@ -1,6 +1,7 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Zoning;
+using OpenSquare.Presentation.Sky;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -50,7 +51,10 @@ namespace OpenSquare.Presentation.Audio
                 m_SiteClock = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             }
 
-            if (m_SiteClock.TryGetSingleton(out SimClock clock) && SiteSoundRules.Working(clock.MsOfDay / (float)GameCalendar.MsPerHour))
+            // Sites work by the hour the sky shows, not by the calendar's, which runs faster (#1932).
+            long shown = SkyPresenter.Sky.LocalMs;
+            float hour = (shown - GameCalendar.DayNumber(shown) * GameCalendar.MsPerDay) / (float)GameCalendar.MsPerHour;
+            if (m_SiteClock.TryGetSingleton(out SimClock clock) && SiteSoundRules.Working(hour))
             {
                 OfferSites(m_BuildingSites, false, clock.CalendarMs, at, right);
                 OfferSites(m_DemolitionSites, true, clock.CalendarMs, at, right);

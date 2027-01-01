@@ -32,7 +32,7 @@ namespace OpenSquare.Presentation.Audio
         public const float CraneRange = 220f, CraneNear = 25f, CraneLoudness = 0.3f;
         public const float DrillRange = 260f, DrillNear = 15f, DrillLoudness = 0.4f;
 
-        /// <summary>The hours sites work, on the city's clock: quiet at night.</summary>
+        /// <summary>The hours sites work, by the hour the sky shows (#1932): quiet at night.</summary>
         public const float WorkFromHour = 7f, WorkToHour = 19f;
 
         public static string SoundId(SiteSoundKind kind) => kind == SiteSoundKind.Crane ? Crane : Drill;

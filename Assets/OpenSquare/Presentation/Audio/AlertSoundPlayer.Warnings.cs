@@ -1,4 +1,5 @@
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Disasters;
 using Unity.Mathematics;
 using UnityEngine;
@@ -42,9 +43,9 @@ namespace OpenSquare.Presentation.Audio
                     if (!WarningSirenRules.Sounding((int)w.Stage, w.WasIssued)) continue;
                     foreach (WarningSiren s in w.Sirens)
                     {
-                        var position = new float3(s.X, 0f, s.Z);
-                        float3 offset = position - at;
-                        float distance = math.length(offset);
+                        float2 offset = new float2(s.X, s.Z) - at.xz;
+                        // From its own ground, not from sea level (#1932).
+                        float distance = HeardUnderground.SirenDistance(offset.x, offset.y, at.y, MapSession.GroundHeight(s.X, s.Z));
                         float volume = WarningSirenRules.Volume(distance, s.Metres);
                         if (volume < VehicleSoundRules.Inaudible) continue;
                         int id = WarningSirenRules.VoiceId(s.Id);
@@ -53,7 +54,7 @@ namespace OpenSquare.Presentation.Audio
                             Id = id,
                             Volume = volume,
                             Pitch = 1f,
-                            Pan = VehicleSoundRules.Pan(offset.x, offset.z, right.x, right.y, distance),
+                            Pan = VehicleSoundRules.Pan(offset.x, offset.y, right.x, right.y, distance),
                         });
                     }
                 }
