@@ -64,15 +64,28 @@ namespace OpenSquare.Tests
         readonly int m_Pace, m_Way, m_Beyond;
         readonly Dictionary<long, Shipment> m_OnTheWay = new Dictionary<long, Shipment>();
         readonly int[] m_Workers;
+        readonly List<Firm> m_Works, m_Farms = new List<Firm>();
+        readonly Firm m_Haulier;
         readonly long[] m_MadeBefore;
         int m_Seen;
+
+        /// <summary>Jobs the town's haulier took, and the most of its shipments that waited for a lorry at once.</summary>
+        public long Hauls => m_Haulier != null ? World.FleetOf(m_Haulier.Id)?.Jobs ?? 0 : 0;
+
+        public int MostWaiting;
+
+        /// <summary>Orders from the farms in town and their kilograms.</summary>
+        public int TownOrders;
+        public long TownKg;
 
         /// <summary>The least cash any of the works had at the end of a day, and how many closed.</summary>
         public long LeastCash = long.MaxValue;
 
-        public int Closed => World.Firms.Count(f => f.State != FirmState.Active);
+        public int Closed => m_Works.Count(f => f.State != FirmState.Active);
 
-        public RailOpensTown(int pace, int trains = 2, long cash = StartCash)
+        /// <param name="farms">Farms in town with half a tonne of grain a day each, a little dearer than by train and cheaper than by road from outside.</param>
+        /// <param name="haulier">A haulier whose depot is far off, so that goods wait for its lorries.</param>
+        public RailOpensTown(int pace, int trains = 2, long cash = StartCash, int farms = 0, bool haulier = false)
         {
             m_Pace = pace;
             TerminalModel work = Terminal(Key, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.GoodsDockRail, 4, PlaceFlags.Reefer), Place(LoadingPlaceKind.GoodsDockRoad, 4, PlaceFlags.Reefer),
@@ -109,8 +122,37 @@ namespace OpenSquare.Tests
                 }
             }
 
-            m_Workers = World.Firms.Select(f => f.Workers).ToArray();
+            m_Works = World.Firms.ToList();
+            for (int i = 0; i < farms; i++) m_Farms.Add(Beside(sites, "arable_farm", new MapPoint(900, 200 * i), 1));
+            if (haulier) m_Haulier = Beside(sites, "haulier", new MapPoint(40_000, 0), 8);
+            m_Workers = m_Works.Select(f => f.Workers).ToArray();
             m_MadeBefore = new long[Goods.Goods.Count];
+        }
+
+        Firm Beside(VirtualSites sites, string id, MapPoint near, int workers)
+        {
+            IndustryDef industry = Goods.Industry(id);
+            Assert.That(sites.TryFindSite(industry.LandUse, industry.PollutionClass, workers * industry.FloorAreaPerWorkerM2, null, near, out FirmSite site), Is.True);
+            Firm f = World.Found(industry, site);
+            for (int i = 0; i < workers; i++) f.Employees.Add(new Employee { PersonId = -1_000 * (f.Id + 1) - i, HouseholdId = -1, Skill = SkillLevel.Basic, RegionId = -1, MonthlyWageCents = World.Tuning.StartWages[0] });
+            return f;
+        }
+
+        // What the town's other firms have does not depend on how they fare: each day half a tonne at a farm, and money.
+        void Supply(bool newDay)
+        {
+            int grain = Goods.Good("grain").Index, haulage = Goods.Good(EconomyWorld.HaulageGoodId).Index;
+            foreach (Firm f in m_Farms)
+            {
+                f.Price[grain] = Goods.Goods[grain].WorldPriceCents + 45;
+                if (!newDay) continue;
+                f.Stock[grain] = 500;
+                f.Cash = StartCash;
+            }
+
+            if (m_Haulier == null) return;
+            m_Haulier.Price[haulage] = Goods.Goods[haulage].WorldPriceCents / 2;
+            m_Haulier.Cash = StartCash;
         }
 
         static ExternalLinkView Road => new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = End };
@@ -138,9 +180,11 @@ namespace OpenSquare.Tests
                 bool newMonth = Core.Calendar.GameCalendar.MonthNumber(ms) != Core.Calendar.GameCalendar.MonthNumber(World.NowMs);
                 Carrier.Now = (ulong)((ms - FreightCity.Start) / EconomyMath.MsPerHour) * (ulong)(3_600 * SimConstants.TicksPerSecond / m_Pace);
                 RunTrains(Carrier.Now);
+                Supply(hour % 24 == 1);
                 World.Step(ms);
+                MostWaiting = Math.Max(MostWaiting, World.ShipmentsWaitingForVehicles);
                 Note(figures);
-                foreach (int good in World.Firms.SelectMany(f => f.Industry.Outputs).Select(o => o.Good).Distinct())
+                foreach (int good in m_Works.SelectMany(f => f.Industry.Outputs).Select(o => o.Good).Distinct())
                 {
                     long all = World.GoodsThisMonth[good].ProducedMu;
                     figures.Made += EconomyMath.Value(all - (newMonth ? 0 : m_MadeBefore[good]), Goods.Goods[good].WorldPriceCents);
@@ -148,7 +192,7 @@ namespace OpenSquare.Tests
                 }
 
                 if (hour % 24 != 0) continue;
-                foreach (Firm f in World.Firms)
+                foreach (Firm f in m_Works)
                 {
                     figures.Days++;
                     foreach (GoodRate r in f.Industry.Outputs) figures.Could += EconomyMath.Value(r.MuPerWorkerDay * m_Workers[f.Id], Goods.Goods[r.Good].WorldPriceCents);
@@ -167,7 +211,14 @@ namespace OpenSquare.Tests
             for (; m_Seen < Carrier.Sent.Count; m_Seen++)
             {
                 Shipment s = Carrier.Sent[m_Seen];
-                if (s.ToFirm < 0) continue;
+                if (s.ToFirm < 0 || s.ToFirm >= m_Works.Count) continue;
+                if (s.FromFirm >= 0)
+                {
+                    TownOrders++;
+                    TownKg += s.MassKg;
+                    continue;
+                }
+
                 m_OnTheWay[s.Id] = s;
                 if (s.Mode == TransportMode.Rail)
                 {
@@ -213,6 +264,6 @@ namespace OpenSquare.Tests
             "{0}: made {1:0} %, short {2:0} %, rail {3} orders {4} t, {5:0} days ({6} came), road {7} orders {8} t", what, f.MadePercent, f.ShortPercent, f.RailOrders, f.RailKg / 1000,
             f.RailDays / Math.Max(1, f.RailCame), f.RailCame, f.RoadOrders, f.RoadKg / 1000);
 
-        public string CashText() => "cash " + string.Join(" ", World.Firms.Select(f => (f.Cash / 100_000).ToString(CultureInfo.InvariantCulture) + "k/" + f.Workers + (f.State == FirmState.Active ? "" : "†")));
+        public string CashText() => "cash " + string.Join(" ", m_Works.Select(f => (f.Cash / 100_000).ToString(CultureInfo.InvariantCulture) + "k/" + f.Workers + (f.State == FirmState.Active ? "" : "†")));
     }
 }

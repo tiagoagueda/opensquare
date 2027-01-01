@@ -30,6 +30,9 @@ namespace OpenSquare.Tests
 
         public bool TakesDays => RoadDays > 0;
 
+        /// <summary>How many times as fast as the traffic the calendar runs; <see cref="TerminalRooms.Pace"/> is set by itself.</summary>
+        public int Pace { get; set; } = 1;
+
         public int DaysOnTheWay(long shipment) => m_BySea.Contains(shipment) ? ShipDays : RoadDays;
 
         /// <summary>The days it says goods by sea take, at every pace (#2121). They come as soon as by road all the same.</summary>
