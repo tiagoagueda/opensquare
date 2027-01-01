@@ -16,6 +16,14 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Commands
 {
+    /// <summary>Who puts a service building up (#1868): the town through an office's command, the state for a project it granted, or the company that runs a private service.</summary>
+    public enum ServiceBuilder : byte
+    {
+        Town,
+        State,
+        Company,
+    }
+
     /// <summary>
     /// Puts up a public service building (docs/design/SERVICES.md): a type
     /// from <see cref="ServiceRegistry"/>, named by its id or by one of its
@@ -23,7 +31,9 @@ namespace OpenSquare.Commands
     /// degrees clockwise from north. The municipality pays the type's build
     /// cost (not in the scenario editor); its upkeep goes on the budget from
     /// the next tick. Refused, with <see cref="Reason"/>, for an unknown
-    /// service, a point off the map, a tunnel or the like where its
+    /// service, a point off the map, a place that is not free or fit for it
+    /// (<see cref="ServiceSiteCheck"/>, #1868; not in the scenario editor,
+    /// which builds anywhere), a tunnel or the like where its
     /// basements would be (issue #1688, for everybody) or a city that cannot
     /// afford it; pipes and cables in its way are moved at a price. The
     /// placement tool (issue #278) issues this. Needs
@@ -49,6 +59,12 @@ namespace OpenSquare.Commands
 
         /// <summary>Politics approved it (the copy carried out once enacted): no consent asked again.</summary>
         [Net.RulesOnly] public readonly bool Approved;
+
+        /// <summary>
+        /// Whose hand builds it: the state's and a company's are no office's, so who runs the service, the town's money and
+        /// its consent do not count, but the site does as for the town (#1868). Set by their own commands, never sent.
+        /// </summary>
+        [Net.NotSent] public ServiceBuilder Builder { get; set; }
 
         /// <summary>Politics took it as a contested project: nothing is built until it is approved.</summary>
         public bool Proposed { get; private set; }
@@ -104,6 +120,15 @@ namespace OpenSquare.Commands
             var position = new float2(i.ReadSingle(), i.ReadSingle());
             float yaw = i.ReadSingle();
             return new PlaceServiceBuildingCommand(service, position, yaw, i.ReadBoolean(), approved: true);
+        }
+
+        /// <summary>Works approved long after they were asked for have no tool left to say that their place was taken since (#1868): the timeline does.</summary>
+        void TellApproved(EntityManager em, ServiceType type)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            NotificationFeed.Post(q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0, NotificationArea.Politics, Importance.Warning,
+                // TRANSLATORS: A notification: works the council approved cannot start, because something was built there since. {0} is what was to be built, such as a school
+                Translations.T("Approved, but there is no room for it any more: {0}", type.Name), Translations.T(Reason), source: "politics");
         }
 
         /// <summary>The model a type is put up as: the asset named, else the type's first.</summary>
@@ -180,9 +205,10 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (!Editor && !ServiceOwnership.PlayerRuns(type.CategoryId))
+            bool town = Builder == ServiceBuilder.Town;
+            if (!Editor && town && !ServiceOwnership.PlayerRuns(type.CategoryId))
             {
-                Reason = Translations.Mark("The state runs this service.");
+                Reason = ServiceOwnership.NotTheTowns(type.CategoryId);
                 return;
             }
 
@@ -195,14 +221,22 @@ namespace OpenSquare.Commands
                     return;
                 }
 
-                // Protected areas (issue #118): the scenario editor may build anywhere.
-                Reason = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(MapSession.Current, Position, Core.Terrain.Layers.ProtectedBuilding.PublicService, Editor);
+                // Height limits and bridges overhead (issues #119, #573): the model's own height, in the scenario editor too;
+                // for everybody else the site check below asks it with the rest.
+                if (Editor) Reason = HeightRefusal(entityManager, ModelOf(type), Position, Yaw);
                 if (Reason != null) return;
+            }
 
-                // Height limits and bridges overhead (issues #119, #573): the model's own height, as the service tool checks it,
-                // so a command from a script, a peer or the console cannot put a tower in an airport cone or a protected view.
-                Reason = HeightRefusal(entityManager, ModelOf(type), Position, Yaw);
-                if (Reason != null) return;
+            // The site, as the service tool checks it (#1868), so a command from a script, a peer, the console or the state
+            // puts nothing on a house, a road or water. The scenario editor builds anywhere. Only the tool wants a road at the door.
+            if (!Editor)
+            {
+                Reason = ServiceSiteCheck.Refusal(entityManager, ModelOf(type), Position, Yaw);
+                if (Reason != null)
+                {
+                    if (Approved && town) TellApproved(entityManager, type);
+                    return;
+                }
             }
 
             // Its basements meet nothing below ground (#1688), whoever builds it; the lines there are moved.
@@ -212,9 +246,10 @@ namespace OpenSquare.Commands
 
             MunicipalBudget budget = EconomySession.Current?.Budget;
             // The city pays its share only: nothing for a state-run or private service (god mode too).
-            long lines = Editor ? 0 : LineCost(type, below);
+            bool free = Editor || !town;
+            long lines = free ? 0 : LineCost(type, below);
             Core.Forestry.ForestStands.Felling wood = WoodAt(ModelOf(type), Position, Yaw);
-            long cost = Editor ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines + WoodCost(type, wood);
+            long cost = free ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines + WoodCost(type, wood);
             if (budget != null && cost > 0 && !budget.CanAfford(cost))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
@@ -222,7 +257,7 @@ namespace OpenSquare.Commands
             }
 
             // A contested project (issue #315) needs consent first; it is built from the approved copy once enacted.
-            if (!Editor && !Approved && !GameSetup.Current.Has(Cheats.GodModeGovernment))
+            if (!free && !Approved && !GameSetup.Current.Has(Cheats.GodModeGovernment))
             {
                 string project = ContestedProjects.OfService(type.Id);
                 if (!ContestedProjects.Consent(project, () => ContestedProjects.Request(CommandSponsor.Of(this), project, type.Name,
@@ -235,7 +270,7 @@ namespace OpenSquare.Commands
             }
 
             // Public works over the mayor's own tier (issue #323): the ruleset's `works` approvals, by what the city pays.
-            if (!Editor && !Approved && cost > 0 && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&
+            if (!free && !Approved && cost > 0 && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&
                 !ContestedProjects.Listed(ContestedProjects.OfService(type.Id)) &&
                 !PublicWorks.Consent(cost, CommandSponsor.Of(this), () => PublicWorks.Request(CommandSponsor.Of(this), type.Name, cost, Position.x, Position.y, 300, AsApproved()), out Proposal works))
             {
@@ -253,7 +288,7 @@ namespace OpenSquare.Commands
             }
 
             // Whoever pays the fee sells the timber; both by themselves, so that an undo gives them back exactly (#1823).
-            long felling = Editor ? 0 : WoodCost(type, wood);
+            long felling = free ? 0 : WoodCost(type, wood);
             cost -= felling;
             if (Placed > 0) Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: felling > 0, felling);
 
@@ -265,8 +300,11 @@ namespace OpenSquare.Commands
                 budget.ReportProject(cost, new ProjectSite(type.Name, Position.x, Position.y), ProjectTags.ForService(type.CategoryId));
             }
 
+            // A private service is its company's to pay, whoever puts it up (#1868): god mode builds none for nothing.
+            if (Placed > 0 && !Editor && Builder != ServiceBuilder.State && ServiceOwnership.PrivateRun(type.CategoryId)) PrivateServices.Paid(entityManager, type);
+
             // A park or a school the city builds keeps the promise of one (issue #316); the editor's do not count.
-            if (Placed > 0 && !Editor)
+            if (Placed > 0 && !free)
             {
                 Core.Politics.PoliticsSession.Current?.ReportBuilt(Core.Politics.PromiseTags.ForService(type.CategoryId),
                     new Core.Economy.MapPoint((int)System.Math.Round(Position.x), (int)System.Math.Round(Position.y)));

@@ -301,11 +301,11 @@ namespace OpenSquare.Core.Politics
         /// metres across around a centre, nearest first: the centre is a home,
         /// so rings of eight from one footprint away outwards.
         /// </summary>
-        public static List<(float x, float z)> SpotsAround(float x, float z, float size)
+        public static List<(float x, float z)> SpotsAround(float x, float z, float size, int rings = 5)
         {
             var spots = new List<(float, float)>();
             float step = Math.Max(10f, size);
-            for (int ring = 1; ring <= 5; ring++)
+            for (int ring = 1; ring <= rings; ring++)
             {
                 float r = step * (0.5f + 0.75f * ring);
                 for (int k = 0; k < 8; k++)

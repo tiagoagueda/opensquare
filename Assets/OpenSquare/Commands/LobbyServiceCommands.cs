@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using OpenSquare.Core;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
@@ -52,6 +53,14 @@ namespace OpenSquare.Commands
                 return Translations.Mark("The city builds this service itself; only the state's are asked of the state.");
             }
 
+            if (ServiceOwnership.PrivateRun(type.CategoryId))
+            {
+                return ServiceOwnership.NotTheTowns(type.CategoryId); // its company's, which the state does not build for (#1868)
+            }
+
+            // Where nothing can stand now the state is not asked to build (#1868); it looks again once it has granted it.
+            if (ServiceSiteCheck.Refusal(Entities, StateServiceCommand.ModelOf(Service, type), Position, Yaw) is string taken) return taken;
+
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Service,
@@ -71,7 +80,13 @@ namespace OpenSquare.Commands
     /// The state builds a public service it granted the city's request for
     /// (issue #579): the building, as the state's (its cost is the state's,
     /// it runs it). Only the rules (a granted request) or the state's office
-    /// issue it. Kept in saved games while the request waits (payload <c>state.service</c>).
+    /// issue it. It stands where any public service may
+    /// (<see cref="ServiceSiteCheck"/>, #1868), asked again now that it is
+    /// built, months after it was asked for: a project of the state's own whose
+    /// place is taken goes to the nearest free one on a road, the city's
+    /// request stays where the city wanted it. When there is none, and for a
+    /// service a private company runs, nothing is built, the state and the city
+    /// have their money back and the timeline says why. Kept in saved games while the request waits (payload <c>state.service</c>).
     /// </summary>
     public sealed class StateServiceCommand : ISimCommand, IGovernedCommand, IProposalPayload, IStateWork
     {
@@ -93,26 +108,58 @@ namespace OpenSquare.Commands
 
         public string Permission => Permissions.StateServices;
 
+        /// <summary>The new building's id, 0 when it built none.</summary>
+        public int Placed { get; private set; }
+
+        /// <summary>The model <paramref name="service"/> is put up as: the asset it names, else the type's first.</summary>
+        internal static CatalogAsset ModelOf(string service, ServiceType type) => new PlaceServiceBuildingCommand(service, default).ModelOf(type);
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            // As the state, whoever runs the service (the placement's "editor" hand), already granted: never put to the city's vote.
-            var build = new PlaceServiceBuildingCommand(Service, Position, Yaw, true, approved: true);
-            build.Apply(entityManager, tick);
-            Reason = build.Placed != 0 ? null : build.Reason ?? Translations.Mark("The state could not build there.");
-            if (Reason == null)
+            ServiceType type = ServiceRegistry.Current.Find(Service) ?? ServiceRegistry.Current.ForAsset(Service);
+            if (type != null && !GameSession.IsScenarioEditor && ServiceOwnership.PrivateRun(type.CategoryId))
             {
-                // What it really cost the state (issue #579): the building's own price list, as built.
-                ServiceType type = ServiceRegistry.Current.Find(Service) ?? ServiceRegistry.Current.ForAsset(Service);
-                StateWorks.Settle(RequestId, build.CostCents > 0 ? build.CostCents : type?.BuildCostCents ?? 0);
+                Reason = ServiceOwnership.NotTheTowns(type.CategoryId); // a project announced before #1868, or a service sold since
+            }
+            else
+            {
+                Reason = Build(entityManager, tick, Position, Yaw);
+                PoliticsWorld w = PoliticsSession.Current;
+                if (Placed == 0 && type != null && w?.Lobby(RequestId)?.FromState == true)
+                {
+                    // Its own project: any place near will do for the homes it was planned for.
+                    foreach (ServiceSpot spot in ServiceSiteCheck.Free(entityManager, ModelOf(Service, type), Position, ServiceSiteCheck.CityRings))
+                    {
+                        if (Build(entityManager, tick, spot.Position, spot.Yaw) != null) continue;
+                        Reason = null;
+                        w.MoveStateWork(RequestId, new MapPoint((int)math.round(spot.Position.x), (int)math.round(spot.Position.y)));
+                        break;
+                    }
+                }
             }
 
+            // What it really cost the state (issue #579): the building's own price list.
+            if (Reason == null) StateWorks.Settle(RequestId, type?.BuildCostCents ?? 0);
             if (Reason != null)
             {
+                StateWorks.Cancel(RequestId);
                 using EntityQuery q = entityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
                 long now = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Warning, Translations.T("The state could not build the service it granted"),
                     Translations.T(Reason), source: "politics");
             }
+        }
+
+        /// <summary>
+        /// Builds it as the state, already granted: whoever runs the service, never at the city's cost nor put to its
+        /// vote, but on a free site like anybody's. The scenario editor alone builds anywhere. Returns why not, or null.
+        /// </summary>
+        string Build(EntityManager em, ulong tick, float2 position, float yaw)
+        {
+            var build = new PlaceServiceBuildingCommand(Service, position, yaw, GameSession.IsScenarioEditor, approved: true) { Builder = ServiceBuilder.State };
+            build.Apply(em, tick);
+            Placed = build.Placed;
+            return Placed != 0 ? null : build.Reason ?? Translations.Mark("The state could not build there.");
         }
 
         public string PayloadId => "state.service";
@@ -163,6 +210,15 @@ namespace OpenSquare.Commands
             if (budget == null || city == 0) return;
             if (city > 0) budget.Pay("cofunding:state_works", city);
             else budget.Receive("cofunding:state_works", -city);
+        }
+
+        /// <summary>The state could not build what it granted (#1868): it has its money back, and the city the share it paid.</summary>
+        public static void Cancel(int requestId)
+        {
+            PoliticsWorld w = PoliticsSession.Current;
+            if (requestId <= 0 || w == null) return;
+            long city = w.CancelStateWork(requestId);
+            if (city > 0) EconomySession.Current?.Budget.Receive("cofunding:state_works", city);
         }
     }
 

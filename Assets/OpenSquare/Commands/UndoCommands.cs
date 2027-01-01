@@ -506,6 +506,7 @@ namespace OpenSquare.Commands
             }
 
             Undone = 1;
+            if (!Editor && type != null && ServiceOwnership.PrivateRun(type.CategoryId)) PrivateServices.Refund(em, type); // the company's money (#1868)
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget != null && refund > 0)
             {

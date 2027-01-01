@@ -210,17 +210,7 @@ namespace OpenSquare.Presentation.Tools
         // ------------------------------------------------------------------ assets and footprints
 
         /// <summary>The asset a type is put up as today: the first of its assets the catalog has and the calendar offers.</summary>
-        public static CatalogAsset AssetOf(ServiceType type)
-        {
-            AssetCatalog catalog = AssetCatalog.Current;
-            if (catalog == null) return null;
-            string full = ServicePlacement.AssetFor(type, id =>
-            {
-                CatalogAsset a = catalog.Find(id) ?? catalog.FindLoose(id);
-                return a != null && AssetCalendar.Offered(a) ? a.FullId : null;
-            });
-            return catalog.Find(full);
-        }
+        public static CatalogAsset AssetOf(ServiceType type) => ServiceSiteCheck.AssetOf(type);
 
         /// <summary>Whether some asset of the type is in the loaded packages at all, offered today or not.</summary>
         static bool HasAnyAsset(ServiceType type)
@@ -229,20 +219,11 @@ namespace OpenSquare.Presentation.Tools
             return catalog != null && ServicePlacement.AssetFor(type, id => (catalog.Find(id) ?? catalog.FindLoose(id))?.FullId) != null;
         }
 
-        /// <summary>Width, depth and height of an asset (a stand-in box for none), metres.</summary>
-        public static float3 SizeOf(CatalogAsset asset)
-        {
-            AssetDefinition d = asset?.Definition;
-            if (d == null || d.WidthMetres <= 0 || d.DepthMetres <= 0) return new float3(ServicePlacement.StandInSize, 8f, ServicePlacement.StandInSize);
-            return new float3((float)d.WidthMetres, (float)math.max(3.0, d.HeightMetres), (float)d.DepthMetres);
-        }
+        /// <summary>Width, height and depth of an asset (a stand-in box for none), metres.</summary>
+        public static float3 SizeOf(CatalogAsset asset) => ServiceSiteCheck.SizeOf(asset);
 
         /// <summary>The footprint of a building of a size at a position, its front turned to a heading in degrees.</summary>
-        public static Rect2 Footprint(float3 size, float2 position, float yawDegrees)
-        {
-            ServicePlacement.Axes(yawDegrees, out float fx, out float fz, out _, out _);
-            return new Rect2(position, new float2(fx, fz), new float2(size.x, size.z) * 0.5f);
-        }
+        public static Rect2 Footprint(float3 size, float2 position, float yawDegrees) => ServiceSiteCheck.Footprint(size, position, yawDegrees);
 
         /// <summary>The footprint of a building standing in the city.</summary>
         public static Rect2 Footprint(in ServiceBuilding b) =>
@@ -272,7 +253,7 @@ namespace OpenSquare.Presentation.Tools
             editor || type == null ? null : OwnerRefusal(type) ?? DateRefusal(type, AssetOf(type));
 
         static string OwnerRefusal(ServiceType type) =>
-            ServiceOwnership.PlayerRuns(type.CategoryId) ? null : Translations.Mark("The state runs this service.");
+            ServiceOwnership.PlayerRuns(type.CategoryId) ? null : ServiceOwnership.NotTheTowns(type.CategoryId);
 
         /// <summary>
         /// What unlocks a type that only an achievement keeps back today (every asset it has that the calendar would offer is
@@ -306,63 +287,29 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>
         /// Why a building of a type may not go up at a spot (English, marked
         /// for translation), or null when it may: who runs it (the ruleset's
-        /// owner, then <see cref="Refusal"/>), the calendar, the map edge,
-        /// protected areas, water, slope, what already stands there (roads,
-        /// buildings, utilities, stops, depots, landmarks, other services),
+        /// owner, then <see cref="Refusal"/>), the calendar, the site as the
+        /// command checks it (<see cref="ServiceSiteCheck.Refusal"/>, #1868),
         /// what is below ground where its basements would be (#1688), an
         /// entrance on a road and the money. The scenario editor skips who
-        /// runs it, the calendar, protected areas, the road and the money.
+        /// runs it, the calendar, protected areas, the road and the money;
+        /// with <paramref name="asked"/>, for a service asked of the state, only
+        /// who runs it, the calendar and the money are skipped.
         /// <paramref name="costCents"/> holds <paramref name="lineCents"/>, for
         /// the pipes and cables it moves; what is in the way is added to
         /// <paramref name="inTheWay"/> when one is given.
         /// </summary>
         public static string Check(EntityManager em, ServiceType type, CatalogAsset asset, float2 position, float yawDegrees, bool editor, out long costCents, out long lineCents,
-            Simulation.Underground.PlacingUnderground underground = null, System.Collections.Generic.List<Core.Underground.InTheWay> inTheWay = null)
+            Simulation.Underground.PlacingUnderground underground = null, System.Collections.Generic.List<Core.Underground.InTheWay> inTheWay = null,
+            bool asked = false)
         {
             costCents = lineCents = 0;
             if (type == null) return Translations.Mark("There is no such public service.");
-            if (!editor && OwnerRefusal(type) is string state) return state;
-            if (!editor && Refusal?.Invoke(type) is string refused) return refused;
-            if (!editor && DateRefusal(type, asset) is string undated) return undated;
+            bool builds = !editor && !asked;
+            if (builds && OwnerRefusal(type) is string state) return state;
+            if (builds && Refusal?.Invoke(type) is string refused) return refused;
+            if (builds && DateRefusal(type, asset) is string undated) return undated;
 
-            float3 size = SizeOf(asset);
-            Rect2 footprint = Footprint(size, position, yawDegrees);
-            (float x, float z)[] corners = ServicePlacement.Corners(position.x, position.y, yawDegrees, size.x, size.z);
-            if (MapSession.HasMap)
-            {
-                TerrainMap map = MapSession.Current;
-                foreach ((float x, float z) in corners)
-                {
-                    if (!map.Definition.Contains(new float2(x, z))) return Translations.Mark("Outside the map.");
-                }
-
-                // Protected areas (issue #118), as the command checks them.
-                if (ProtectedAreas.BuildingRefusal(map, position, ProtectedBuilding.PublicService, editor) is string protectedArea) return protectedArea;
-                if (map.IsWater(position)) return Translations.Mark("Cannot stand in the water.");
-                foreach ((float x, float z) in corners)
-                {
-                    if (map.IsWater(new float2(x, z))) return Translations.Mark("Cannot stand in the water.");
-                }
-
-                float slope = ServicePlacement.Slope(
-                    MapSession.GroundHeight(corners[0].x, corners[0].z), MapSession.GroundHeight(corners[1].x, corners[1].z),
-                    MapSession.GroundHeight(corners[2].x, corners[2].z), MapSession.GroundHeight(corners[3].x, corners[3].z), size.x, size.z);
-                if (slope > ServicePlacement.MaxSlope) return Translations.Mark("The ground is too steep here: level it first.");
-            }
-
-            foreach (ServiceBuilding other in ServiceBuildings.All(em))
-            {
-                if (Rect2.Overlap(footprint, Footprint(other))) return Translations.Mark("Another public service stands here.");
-            }
-
-            if (TransportEditor.OverlapsRoad(em, footprint, underDecks: true)) return Translations.Mark("A road runs through it.");
-            // Under a bridge or viaduct it fits below the deck, clear of the piers (issue #35).
-            if (OpenSquare.Simulation.Roads.OverheadStructures.BuildingRefusal(em, footprint, BaseHeight(size, position, yawDegrees), size.y) is string overhead) return overhead;
-            if (TransportEditor.OverlapsBuilding(em, footprint) || TransportEditor.OverlapsUtility(em, footprint) ||
-                OverlapsTransport(em, footprint) || OverlapsLandmark(em, footprint))
-            {
-                return Translations.Mark("Something else stands here.");
-            }
+            if (ServiceSiteCheck.Refusal(em, asset, position, yawDegrees, anywhere: editor) is string site) return site;
 
             // Below ground as the command asks it (#1688): refused for everybody, the scenario editor too.
             Core.Underground.SitingVerdict below = PlaceServiceBuildingCommand.Below(em, asset, position, yawDegrees, underground);
@@ -372,15 +319,9 @@ namespace OpenSquare.Presentation.Tools
                 return blocked;
             }
 
-            if (!editor)
+            if (!editor && ServiceSiteCheck.EntranceRefusal(em, asset, position, yawDegrees) is string noRoad) return noRoad;
+            if (builds)
             {
-                (float ex, float ez) = ServicePlacement.Entrance(position.x, position.y, yawDegrees, size.z);
-                float3 entrance = new float3(ex, MapSession.GroundHeight(ex, ez), ez);
-                if (RoadNetworkEditor.FindSegment(em, entrance, TransportEditor.EntranceReach, out _, TrackNetwork.Road) == Entity.Null)
-                {
-                    return Translations.Mark("The entrance must face a road.");
-                }
-
                 lineCents = PlaceServiceBuildingCommand.LineCost(type, below);
                 costCents = type.BuildCostCents + lineCents + PlaceServiceBuildingCommand.WoodCost(type, PlaceServiceBuildingCommand.WoodAt(asset, position, yawDegrees));
                 MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -388,36 +329,6 @@ namespace OpenSquare.Presentation.Tools
             }
 
             return null;
-        }
-
-        static bool OverlapsTransport(EntityManager em, in Rect2 footprint)
-        {
-            foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
-            {
-                TransportFacilityType t = TransportCatalog.Type(f.Type.ToString());
-                if (t != null && Rect2.Overlap(footprint, f.Footprint(t))) return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>A placed landmark or building asset (not a prop or tree: those are cleared by hand).</summary>
-        static bool OverlapsLandmark(EntityManager em, in Rect2 footprint)
-        {
-            AssetCatalog catalog = AssetCatalog.Current;
-            if (catalog == null) return false;
-            foreach (PlacedAsset placed in PlacedAssets.All(em))
-            {
-                AssetDefinition d = catalog.Find(placed.AssetKey)?.Definition;
-                if (d == null || d.Type == BuildingType.Prop || d.WidthMetres <= 0 || d.DepthMetres <= 0) continue;
-                // A structure that declares its parts (issue #571, a landmark bridge): only its towers and piers are in the way;
-                // under its deck the overhead check decides.
-                if (d.Clearance != null) continue;
-                Rect2 r = Footprint(new float3((float)d.WidthMetres, 0f, (float)d.DepthMetres), placed.Position, placed.Yaw);
-                if (Rect2.Overlap(footprint, r)) return true;
-            }
-
-            return false;
         }
 
         /// <summary>The service building whose footprint holds a point, 0 for none.</summary>
@@ -431,16 +342,7 @@ namespace OpenSquare.Presentation.Tools
             return 0;
         }
 
-        /// <summary>The heading that turns a building's front to the nearest road within reach, or null.</summary>
-        static float? RoadHeading(EntityManager em, float2 position, float depth)
-        {
-            float3 p = new float3(position.x, 0f, position.y);
-            Entity segment = RoadNetworkEditor.FindSegment(em, p, depth * 0.5f + TransportEditor.EntranceReach, out float t, TrackNetwork.Road);
-            if (segment == Entity.Null) return null;
-            float2 to = em.GetComponentData<RoadSegment>(segment).Curve.Position(t).xz - position;
-            if (math.lengthsq(to) < 1e-4f) return null;
-            return Wrap360(math.degrees(math.atan2(to.x, to.y)));
-        }
+        static float? RoadHeading(EntityManager em, float2 position, float depth) => ServiceSiteCheck.RoadHeading(em, position, depth);
 
         // ------------------------------------------------------------------ input
 
@@ -508,24 +410,24 @@ namespace OpenSquare.Presentation.Tools
             // Shift and drag: a row of them at regular spacing, along a road's kerb when started beside one (#704).
             if (UpdateRow(em, type, asset, keyboard, mouse, editor, asks)) return;
             m_InTheWay.Clear();
-            Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _, out m_LineCents, UndergroundOf(em), m_InTheWay);
+            Reason = Check(em, type, asset, Hover, Yaw, editor, out _, out m_LineCents, UndergroundOf(em), m_InTheWay, asks);
             ShowPrice(em, type, asset, editor, asks);
             if (type != null) UpdatePreview(em, type);
             if (mouse.leftButton.wasPressedThisFrame && Reason == null)
             {
                 // The asset's full id names both the service and the model; a type with no model goes by its own id.
-                string service = asset != null && ServiceRegistry.Current.ForAsset(asset.FullId) == type ? asset.FullId : type.Id;
+                string service = ServiceSiteCheck.NameOf(type, asset);
                 if (asks) OfferToTheState(service, type, Hover, Yaw);
                 else Send(new PlaceServiceBuildingCommand(service, Hover, Yaw, editor));
             }
         }
 
         /// <summary>
-        /// Whether a service in hand is asked of the state rather than built: one the state runs, which the player's
+        /// Whether a service in hand is asked of the state rather than built: one the state itself runs (not a private company, #1868), which the player's
         /// office lobbies for, with nothing else (the scenario's lock, the calendar) in the way.
         /// </summary>
         public static bool Asks(ServiceType type, CatalogAsset asset) =>
-            type != null && StateAsks.MayAsk && !ServiceOwnership.PlayerRuns(type.CategoryId) && ServiceOwnership.StateRun(type)
+            type != null && StateAsks.MayAsk && !ServiceOwnership.PlayerRuns(type.CategoryId) && ServiceOwnership.StateOwned(type.CategoryId)
             && Refusal?.Invoke(type) == null && DateRefusal(type, asset) == null;
 
         /// <summary>

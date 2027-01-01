@@ -140,26 +140,20 @@ namespace OpenSquare.Scripting
 
         /// <summary>
         /// The AI mayor's office asks the state for a service the state runs
-        /// (a hospital, a police station) where homes go unserved by it, at most
-        /// one request a month and one waiting per category.
+        /// (a hospital, a court, a university), for the largest need first
+        /// (<see cref="ServiceNeeds"/>, #1868) and on a free site, at most one
+        /// request a month and one waiting per category.
         /// </summary>
-        bool TryLobbyForStateService(PoliticsWorld politics, ServiceRegistry registry, ServiceCoverageMap coverage, List<ServiceSite> sites)
+        bool TryLobbyForStateService(EntityManager em, PoliticsWorld politics, int today)
         {
-            foreach (ServiceCategory category in registry.Categories)
+            var plans = new ServicePlans(em, today, id => ServiceOwnership.StateOwned(id)
+                && !politics.Lobbies.Any(r => (r.IsWaiting || r.Stage == LobbyStage.Announced) && r.Kind == LobbyKind.Service && r.Target == id));
+            // Nothing the state could not pay for in a whole year, unless it grants whatever it is asked.
+            bool free = politics.StateGrantsRequests || politics.AnyoneActsAsState || politics.National.Budget.Year == 0;
+            foreach (ServiceNeed need in plans.Needs)
             {
-                if (!ServiceOwnership.StateRun(category.Id) || politics.Lobbies.Any(r => r.IsWaiting && r.Kind == LobbyKind.Service && r.Target == category.Id))
-                {
-                    continue;
-                }
-
-                ServiceType type = registry.TypesOf(category.Id).FirstOrDefault(t => (t.Demand == ServiceDemand.Residents || t.Demand == ServiceDemand.Households) && Core.Regions.ServiceRegions.Shows(t));
-                if (type == null || !MayorPlanner.TryPickCentre(sites, s => coverage.ServedBy(s.X, s.Z, category.Id) == 0, type.Demand, type.RangeMetres * 0.5f,
-                        out float x, out float z, out int reached) || reached < MayorPlanner.MinUnserved)
-                {
-                    continue;
-                }
-
-                CommandQueue.Enqueue(new LobbyForServiceCommand(type.Id, new float2(x, z)), GovernanceActors.Ai);
+                if (!plans.TryPlan(need, free ? long.MaxValue : politics.National.Budget.YearCents, out _, out string service, out ServiceSpot spot)) continue;
+                CommandQueue.Enqueue(new LobbyForServiceCommand(service, spot.Position, spot.Yaw), GovernanceActors.Ai);
                 return true;
             }
 

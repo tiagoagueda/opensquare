@@ -167,5 +167,24 @@ namespace OpenSquare.Tests
             Assert.That(city[1].cents, Is.EqualTo(30_000_00));
             Assert.That(ServiceUpkeep.MonthlyByCategory(r, points)[0].cents, Is.EqualTo(50_000_00), "the full upkeep is still known");
         }
+
+        [Test]
+        public void APrivateServiceIsItsCompanysNotTheStates()
+        {
+            // #1868: the state neither builds it nor is asked for it; its commands still need the state's permission.
+            ServiceOwnership.Current = Portugal();
+            ServiceOwnership.GodMode = false;
+            Assert.That(ServiceOwnership.PrivateRun("post"), Is.True);
+            Assert.That(ServiceOwnership.StateOwned("post"), Is.False);
+            Assert.That(ServiceOwnership.StateRun("post"), Is.True);
+            Assert.That(ServiceOwnership.StateOwned("courts"), Is.True);
+            Assert.That(ServiceOwnership.PrivateRun("courts"), Is.False);
+            Assert.That(ServiceOwnership.StateOwned("fire") || ServiceOwnership.PrivateRun("fire"), Is.False);
+            Assert.That(ServiceOwnership.StateOwned("police"), Is.False, "the town may build its own");
+            Assert.That(ServiceOwnership.NotTheTowns("courts"), Is.EqualTo("The state runs this service."));
+            Assert.That(ServiceOwnership.NotTheTowns("post"), Does.StartWith("A company runs this service"));
+            ServiceOwnership.Current.Set("post", ServiceOwner.Private, municipalOption: true);
+            Assert.That(ServiceOwnership.PrivateRun("post"), Is.False, "the town may build its own");
+        }
     }
 }

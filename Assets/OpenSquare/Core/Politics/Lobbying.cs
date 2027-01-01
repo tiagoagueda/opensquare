@@ -1064,6 +1064,32 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// The state could not build what it granted, its place being taken (#1868): the request counts as refused, and
+        /// the state's share goes back to the money that paid it. Returns the city's share, which the caller gives back.
+        /// Once only, and never for works that were settled (<see cref="SettleStateCost"/>).
+        /// </summary>
+        public long CancelStateWork(int requestId)
+        {
+            LobbyRequest r = Lobby(requestId);
+            if (r == null || r.Stage != LobbyStage.Granted || r.SpentCents != 0 || r.Kind == LobbyKind.Funding)
+            {
+                return 0;
+            }
+
+            r.Stage = LobbyStage.Refused;
+            r.DecidedDay = Day;
+            Charge(r, -r.StateShareCents);
+            return r.CityShareCents;
+        }
+
+        /// <summary>The state builds what it granted elsewhere than it had planned (#1868): the map's mark goes along.</summary>
+        public void MoveStateWork(int requestId, MapPoint to)
+        {
+            LobbyRequest r = Lobby(requestId);
+            if (r != null && r.HasLocation) r.Location = to;
+        }
+
+        /// <summary>
         /// The state's quarterly review: requests that have waited long enough,
         /// best rated first, are granted while this year's money lasts (and the
         /// city can pay its share); poorly rated ones are turned down, and those

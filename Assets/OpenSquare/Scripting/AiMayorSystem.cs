@@ -52,11 +52,6 @@ namespace OpenSquare.Scripting
         /// <summary>At most this many needs are tried in a month before giving up.</summary>
         public const int NeedsTried = 3;
 
-        /// <summary>The steepest site, as the placement tool's (<c>ServicePlacement.MaxSlope</c>).</summary>
-        const float MaxSlope = 0.20f;
-
-        const float StandInSize = 20f;
-
         // Commands sent and not yet heard back from: only for the timeline, so not saved.
         readonly List<(ISimCommand command, string what)> m_Sent = new List<(ISimCommand, string)>();
 
@@ -150,17 +145,17 @@ namespace OpenSquare.Scripting
                 t => !recent.Contains(t.CategoryId) && Buildable(em, t));
             for (int n = 0; n < needs.Count && n < NeedsTried; n++)
             {
-                if (TryBuild(em, politics, registry, coverage, buildings, sites, needs[n], stance, money, unlimited, partner))
+                if (TryBuild(em, politics, registry, coverage, sites, needs[n], stance, money, unlimited, partner))
                 {
                     return;
                 }
             }
 
             // Nothing of its own to build: it asks the state for what the state runs and homes lack (issue #579).
-            if (partner == null) TryLobbyForStateService(politics, registry, coverage, sites);
+            if (partner == null) TryLobbyForStateService(em, politics, today);
         }
 
-        bool TryBuild(EntityManager em, PoliticsWorld politics, ServiceRegistry registry, ServiceCoverageMap coverage, List<ServiceBuilding> buildings, List<ServiceSite> sites,
+        bool TryBuild(EntityManager em, PoliticsWorld politics, ServiceRegistry registry, ServiceCoverageMap coverage, List<ServiceSite> sites,
             MayorNeed need, Ideology stance, long money, bool unlimited, Party partner)
         {
             var types = new List<ServiceType>();
@@ -181,29 +176,20 @@ namespace OpenSquare.Scripting
 
             ServiceType type = MayorPlanner.PickType(types, reached, t => ServiceOwnership.CityCost(t.CategoryId, t.BuildCostCents), money, stance, unlimited);
             if (type == null) return false;
-            CatalogAsset asset = AssetOf(type);
-            float3 size = SizeOf(asset);
-            var underground = new Simulation.Underground.PlacingUnderground(em);
-            foreach ((float x, float z) in MayorPlanner.SpotsAround(cx, cz, math.max(size.x, size.z)))
+            CatalogAsset asset = ServiceSiteCheck.AssetOf(type);
+            string service = ServiceSiteCheck.NameOf(type, asset);
+            // Where the command itself lets it stand (#1868), on a road, or he would choose the same spot again each month;
+            // the lines in the way of its basements are part of the price (#1688).
+            foreach (ServiceSpot spot in ServiceSiteCheck.Free(em, asset, new float2(cx, cz)))
             {
-                var position = new float2(x, z);
-                float yaw = RoadHeading(em, position, size.z) ?? 0f;
-                if (CheckSite(em, buildings, size, position, yaw) != null) continue;
-                // What the command itself refuses, or he would choose the same spot again each month: height limits, goods terminals and dangerous goods (#1363).
-                if (MapSession.HasMap && PlaceServiceBuildingCommand.HeightRefusal(em, asset, position, yaw) != null) continue;
-                // Not over a tunnel or the like, and the lines in the way of its basements are part of the price (#1688).
-                Core.Underground.SitingVerdict below = PlaceServiceBuildingCommand.Below(em, asset, position, yaw, underground);
-                if (below != null && below.Blocked) continue;
-                long lines = PlaceServiceBuildingCommand.LineCost(type, below);
+                long lines = PlaceServiceBuildingCommand.LineCost(type, spot.Below);
                 long cost = ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines;
                 if (!unlimited && lines > 0 && money - cost < MayorPlanner.ReserveCents(stance, cost)) continue;
-                // The asset's full id names both the service and the model; a type with no model goes by its own id.
-                string service = asset != null && registry.ForAsset(asset.FullId) == type ? asset.FullId : type.Id;
                 // The mayor's office asks consent itself (the command would ask it for the player's party):
                 // within its own tier it builds at once, above it the works go to politics as the mayor's.
-                var approved = new PlaceServiceBuildingCommand(service, position, yaw, false, approved: true);
+                var approved = new PlaceServiceBuildingCommand(service, spot.Position, spot.Yaw, false, approved: true);
                 bool own = PublicWorks.MayorsOwn(politics, -1, cost);
-                ProposalRequest works = PublicWorks.Request(politics.MayorPartyId, type.Name, cost, x, z, 300, approved);
+                ProposalRequest works = PublicWorks.Request(politics.MayorPartyId, type.Name, cost, spot.Position.x, spot.Position.y, 300, approved);
                 if (!own && politics.RetryDay(works) > 0) continue; // turned down here not long ago (issue #1789): elsewhere, or something else
                 if (own || PoliticsSession.Gate(works, out _))
                 {
@@ -306,96 +292,7 @@ namespace OpenSquare.Scripting
                 return false; // city-wide services (courts, cemeteries, sorting, waste) are not about homes
             }
 
-            return type.AssetIds.Count == 0 || AssetOf(type) != null;
-        }
-
-        /// <summary>The first of a type's models the catalog has and the calendar offers, as the placement tool picks it.</summary>
-        static CatalogAsset AssetOf(ServiceType type)
-        {
-            AssetCatalog catalog = AssetCatalog.Current;
-            if (catalog == null) return null;
-            foreach (string id in type.AssetIds)
-            {
-                CatalogAsset a = catalog.Find(id) ?? catalog.FindLoose(id);
-                if (a != null && AssetCalendar.Offered(a)) return a;
-            }
-
-            return null;
-        }
-
-        static float3 SizeOf(CatalogAsset asset)
-        {
-            AssetDefinition d = asset?.Definition;
-            if (d == null || d.WidthMetres <= 0 || d.DepthMetres <= 0) return new float3(StandInSize, 8f, StandInSize);
-            return new float3((float)d.WidthMetres, (float)math.max(3.0, d.HeightMetres), (float)d.DepthMetres);
-        }
-
-        static Rect2 Footprint(float3 size, float2 position, float yawDegrees)
-        {
-            float a = math.radians(yawDegrees);
-            return new Rect2(position, new float2(math.sin(a), math.cos(a)), new float2(size.x, size.z) * 0.5f);
-        }
-
-        /// <summary>The heading that turns the front to the nearest road within reach, or null.</summary>
-        static float? RoadHeading(EntityManager em, float2 position, float depth)
-        {
-            var p = new float3(position.x, 0f, position.y);
-            Entity segment = RoadNetworkEditor.FindSegment(em, p, depth * 0.5f + TransportEditor.EntranceReach, out float t, TrackNetwork.Road);
-            if (segment == Entity.Null) return null;
-            float2 to = em.GetComponentData<RoadSegment>(segment).Curve.Position(t).xz - position;
-            if (math.lengthsq(to) < 1e-4f) return null;
-            float yaw = math.degrees(math.atan2(to.x, to.y));
-            return yaw < 0f ? yaw + 360f : yaw;
-        }
-
-        /// <summary>
-        /// The placement tool's site rules (<c>ServiceTool.Check</c>), as far
-        /// as the simulation knows them: on the map, out of protected areas
-        /// and water, level enough, clear of other buildings, roads, utilities
-        /// and stops, its entrance on a road. Null when the site will do.
-        /// </summary>
-        static string CheckSite(EntityManager em, List<ServiceBuilding> buildings, float3 size, float2 position, float yaw)
-        {
-            Rect2 footprint = Footprint(size, position, yaw);
-            var corners = new float2[4];
-            corners[0] = footprint.Point(new float2(-footprint.HalfSize.x, -footprint.HalfSize.y));
-            corners[1] = footprint.Point(new float2(footprint.HalfSize.x, -footprint.HalfSize.y));
-            corners[2] = footprint.Point(new float2(footprint.HalfSize.x, footprint.HalfSize.y));
-            corners[3] = footprint.Point(new float2(-footprint.HalfSize.x, footprint.HalfSize.y));
-            if (MapSession.HasMap)
-            {
-                TerrainMap map = MapSession.Current;
-                if (ProtectedAreas.BuildingRefusal(map, position, ProtectedBuilding.PublicService, false) is string refused) return refused;
-                if (map.IsWater(position)) return "water";
-                float low = float.MaxValue, high = float.MinValue;
-                foreach (float2 c in corners)
-                {
-                    if (!map.Definition.Contains(c) || map.IsWater(c)) return "edge";
-                    float h = MapSession.GroundHeight(c.x, c.y);
-                    low = math.min(low, h);
-                    high = math.max(high, h);
-                }
-
-                if (high - low > MaxSlope * math.max(size.x, size.z)) return "slope";
-            }
-
-            AssetCatalog catalog = AssetCatalog.Current;
-            foreach (ServiceBuilding other in buildings)
-            {
-                if (Rect2.Overlap(footprint, Footprint(SizeOf(catalog?.Find(other.AssetKey)), other.Position, other.Yaw))) return "service";
-            }
-
-            if (TransportEditor.OverlapsRoad(em, footprint, underDecks: true)) return "road";
-            if (TransportEditor.OverlapsBuilding(em, footprint) || TransportEditor.OverlapsUtility(em, footprint)) return "building";
-            foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
-            {
-                TransportFacilityType t = TransportCatalog.Type(f.Type.ToString());
-                if (t != null && Rect2.Overlap(footprint, f.Footprint(t))) return "transport";
-            }
-
-            float2 entrance = position + footprint.Forward * size.z * 0.5f;
-            var at = new float3(entrance.x, MapSession.GroundHeight(entrance.x, entrance.y), entrance.y);
-            return RoadNetworkEditor.FindSegment(em, at, TransportEditor.EntranceReach, out _, TrackNetwork.Road) == Entity.Null ? "entrance" : null;
+            return type.AssetIds.Count == 0 || ServiceSiteCheck.AssetOf(type) != null;
         }
     }
 }

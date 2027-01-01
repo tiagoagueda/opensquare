@@ -200,5 +200,89 @@ namespace OpenSquare.Tests
             Assert.That(list[0].Residents, Is.EqualTo(200));
             Assert.That(list[1].Residents, Is.EqualTo(80));
         }
+
+        // ---- what the town does not build itself (#1868)
+
+        static ServiceRegistry StateRegistry()
+        {
+            ServiceRegistry r = Registry();
+            r.Register(new ServiceCategory("courts", "Courts"));
+            r.Register(new ServiceCategory("prisons", "Prisons"));
+            r.Register(new ServiceCategory("education.higher", "Universities"));
+            r.Register(new ServiceType { Id = "courts.court", Name = "Court", CategoryId = "courts", Demand = ServiceDemand.Cases, Capacity = 120, BuildCostCents = 1 });
+            r.Register(new ServiceType { Id = "prisons.prison", Name = "Prison", CategoryId = "prisons", Demand = ServiceDemand.Inmates, Capacity = 400, BuildCostCents = 1 });
+            r.Register(new ServiceType { Id = "education.college", Name = "College", CategoryId = "education.higher", Demand = ServiceDemand.Students, Capacity = 1_200, RangeMetres = 9_000, BuildCostCents = 1 });
+            r.Register(new ServiceType { Id = "education.university", Name = "University", CategoryId = "education.higher", Demand = ServiceDemand.Students, Capacity = 2_500, RangeMetres = 9_000, BuildCostCents = 1 });
+            return r;
+        }
+
+        static List<ServiceNeed> Lacking(ServiceRegistry r, List<ServiceSite> homes, long cases, long inmates, System.Predicate<string> asked = null, System.Predicate<string> served = null) =>
+            ServiceNeeds.Rank(r, homes, id => asked == null || asked(id) ? new List<ServiceType>(r.TypesOf(id)) : null, (s, id) => served != null && served(id),
+                d => d == ServiceDemand.Cases ? cases : d == ServiceDemand.Inmates ? inmates : 0);
+
+        [Test]
+        public void TheLargestNeedComesFirstWhateverItCounts()
+        {
+            ServiceRegistry r = StateRegistry();
+            ServiceSite home = Home(0f, 0f, 200);
+            home.Students = 900;
+            var homes = new List<ServiceSite> { home };
+            bool States(string id) => id == "health" || id == "courts" || id == "prisons" || id == "education.higher";
+
+            // A clinic four tenths full, a court half full, a college three quarters full, a prison an eighth.
+            List<ServiceNeed> needs = Lacking(r, homes, 60, 50, States);
+            Assert.That(needs.ConvertAll(n => n.CategoryId), Is.EqualTo(new[] { "education.higher", "courts", "health", "prisons" }));
+            Assert.That(needs[0].Unmet, Is.EqualTo(900));
+            Assert.That(needs[0].Capacity, Is.EqualTo(1_200), "the smallest with room for them all");
+            Assert.That(needs[1].BuildingsBp, Is.EqualTo(5_000));
+
+            needs = Lacking(r, homes, 600, 50, States);
+            Assert.That(needs[0].CategoryId, Is.EqualTo("courts"), "five courts' worth waits");
+        }
+
+        [Test]
+        public void WhatIsServedOrHardlyLackingIsNoNeed()
+        {
+            ServiceRegistry r = StateRegistry();
+            ServiceSite home = Home(0f, 0f, 200);
+            home.Students = MayorPlanner.MinUnserved - 1;
+            var homes = new List<ServiceSite> { home };
+            bool States(string id) => id == "health" || id == "courts" || id == "prisons" || id == "education.higher";
+            List<ServiceNeed> needs = Lacking(r, homes, 11, 39, States);
+            Assert.That(needs.ConvertAll(n => n.CategoryId), Is.EqualTo(new[] { "health" }), "less than a tenth of a court or a prison, and too few students");
+            Assert.That(Lacking(r, homes, 12, 0, id => id == "courts"), Has.Count.EqualTo(1), "a tenth of a court");
+            Assert.That(Lacking(r, homes, 0, 0, States, id => id == "health"), Is.Empty);
+            Assert.That(Lacking(r, new List<ServiceSite>(), 0, 0), Is.Empty);
+        }
+
+        [Test]
+        public void TheCourtsAndPrisonsBooksSayWhatTheCityLacks()
+        {
+            var justice = new JusticeLedger();
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.Zero, "no month yet");
+            justice.FileCases(100);
+            justice.RunMonth(new JusticeCapacity { CourtCases = 30, CourtStandIn = true, PrisonPlaces = 60, PrisonStandIn = true }, 50_000);
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.EqualTo(justice.Last.Heard + justice.Backlog), "a city without a court lacks one for all its cases");
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.GreaterThanOrEqualTo(100));
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Inmates, justice, null), Is.EqualTo(justice.Inmates));
+
+            justice.RunMonth(new JusticeCapacity { CourtCases = 5_000, PrisonPlaces = 5_000 }, 50_000);
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.Zero, "its own court keeps up");
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Inmates, justice, null), Is.Zero);
+
+            var post = new PostalLedger();
+            post.StartMonth(new List<PostRound>(), 1_000_000, 200_000, 2_500);
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Mail, null, post), Is.EqualTo(600_000), "three quarters of the mail posted is sorted elsewhere");
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Evacuees, justice, post), Is.Zero);
+        }
+
+        [Test]
+        public void MoreRingsLookFurtherAndTheNearOnesStayFirst()
+        {
+            List<(float x, float z)> near = MayorPlanner.SpotsAround(10f, 20f, 30f), far = MayorPlanner.SpotsAround(10f, 20f, 30f, 10);
+            Assert.That(near, Has.Count.EqualTo(40));
+            Assert.That(far, Has.Count.EqualTo(80));
+            Assert.That(far.GetRange(0, 40), Is.EqualTo(near));
+        }
     }
 }

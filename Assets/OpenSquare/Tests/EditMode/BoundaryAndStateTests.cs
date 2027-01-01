@@ -256,5 +256,36 @@ namespace OpenSquare.Tests
             List<AgreementPayment> paid = book.Settle(0, expenses, partner => 250);   // a quarter of the lines reach it
             Assert.That(paid.Single().Cents, Is.EqualTo(1_000_000 / 4 / 10));
         }
+
+        [Test]
+        public void WorksTheStateCannotBuildGiveEverybodyTheirMoneyBackOnce()
+        {
+            // #1868: the place granted was taken since.
+            PoliticsWorld w = World();
+            w.StateRoles = StatePlayers.Local;   // granted at once
+            long before = w.National.Budget.GrantedCents, total = w.National.Budget.GrantedTotalCents;
+            var at = new MapPoint(100, 200);
+            LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Service, Target = "courts", CostCents = 1_000_000_00, CityShareBp = 2_500, HasLocation = true, Location = at }, out string refusal);
+            Assert.That(r, Is.Not.Null, refusal);
+            Assert.That(w.National.Budget.GrantedCents - before, Is.EqualTo(750_000_00));
+
+            Assert.That(w.CancelStateWork(r.Id), Is.EqualTo(250_000_00), "the city's quarter, for the caller to give back");
+            Assert.That(w.National.Budget.GrantedCents, Is.EqualTo(before));
+            Assert.That(w.National.Budget.GrantedTotalCents, Is.EqualTo(total));
+            Assert.That(PoliticsWorld.Progress(r), Is.EqualTo(LobbyProgress.Refused));
+            Assert.That(w.CancelStateWork(r.Id), Is.Zero, "once");
+            Assert.That(w.SettleStateCost(r.Id, 1_000_000_00), Is.Zero, "nothing was built");
+            Assert.That(w.National.Budget.GrantedCents, Is.EqualTo(before));
+
+            LobbyRequest built = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Service, Target = "courts", CostCents = 1_000_000_00, CityShareBp = 2_500, HasLocation = true, Location = at }, out refusal);
+            w.SettleStateCost(built.Id, 1_000_000_00);
+            long spent = w.National.Budget.GrantedCents;
+            Assert.That(w.CancelStateWork(built.Id), Is.Zero, "what stands was paid for");
+            Assert.That(w.National.Budget.GrantedCents, Is.EqualTo(spent));
+
+            w.MoveStateWork(built.Id, new MapPoint(140, 200));
+            Assert.That(built.Location.X, Is.EqualTo(140));
+            w.MoveStateWork(0, at);
+        }
     }
 }

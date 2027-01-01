@@ -115,6 +115,21 @@ namespace OpenSquare.Core.Services
         /// <summary>True when the category's service is the state's under the ruleset in force (and god mode's deals).</summary>
         public static bool StateRun(string categoryId) => (Current ?? s_None).IsStateRun(categoryId);
 
+        /// <summary>
+        /// True when a private company runs the category and the municipality may not run its own (#1868): the company
+        /// builds it and pays for it, neither the town nor the state does. Also <see cref="StateRun(string)"/>, which says whose permission its commands need.
+        /// </summary>
+        public static bool PrivateRun(string categoryId) => StateRun(categoryId) && OwnerIn(categoryId) == ServiceOwner.Private;
+
+        /// <summary>True when the state itself runs the category: it is asked for these, and builds them of its own.</summary>
+        public static bool StateOwned(string categoryId) => StateRun(categoryId) && !PrivateRun(categoryId);
+
+        /// <summary>Why a service that is not the player's to build is refused (English, marked): who runs it.</summary>
+        public static string NotTheTowns(string categoryId) => PrivateRun(categoryId)
+            // TRANSLATORS: Why the town cannot build a public service, such as a post office, that a private company runs here
+            ? Localization.Translations.Mark("A company runs this service and builds it where it is needed.")
+            : Localization.Translations.Mark("The state runs this service.");
+
         public static bool StateRun(ServiceType type) => type != null && StateRun(type.CategoryId);
 
         /// <summary>What building, removing or replacing a building of <paramref name="type"/> needs.</summary>
