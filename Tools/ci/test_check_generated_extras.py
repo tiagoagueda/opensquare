@@ -198,6 +198,33 @@ class AudioTests(Temp):
         self.write("loops.py", b"print(3)\n")
         self.one("loop_recordings.py changed")
 
+    def test_a_version_named_by_hand_fails(self):
+        self.files["sounds/a.ogg"]["recipe"] = "level"
+        self.one("other versions")
+
+    def test_choosing_a_version_lists_it_and_going_back_forgets_it(self):
+        sources.save(self.files, self.list)
+        self.write("core.audio/sounds/a.ogg", b"louder")
+        sources.choose("sounds/a.ogg", "level", self.list, self.folder)
+        entry = sources.load(self.list)["sounds/a.ogg"]
+        self.assertEqual(entry["recipe"], "level")
+        self.assertEqual(entry["sha256"], hashlib.sha256(b"louder").hexdigest())
+        self.assertEqual(sources.recipe("sounds/a.ogg", self.list), "level")
+        sources.choose("sounds/a.ogg", sources.FIRST, self.list, self.folder)
+        self.assertEqual(sources.recipes(sources.load(self.list)), {})
+
+    def test_choosing_a_new_sound_lists_it_as_ours(self):
+        sources.save(self.files, self.list)
+        self.assertEqual(sources.recipe("sounds/new.ogg", self.list), sources.FIRST)
+        self.write("core.audio/sounds/new.ogg", b"n")
+        sources.choose("sounds/new.ogg", "quay", self.list, self.folder)
+        self.files = sources.load(self.list)
+        self.assertEqual(self.files["sounds/new.ogg"]["origin"], "synth")
+        with open(self.stamp, encoding="utf-8") as f:
+            stamp = json.load(f)
+        self.write("synth.sha256", json.dumps(dict(stamp, sounds=2, recipes={"sounds/new.ogg": "quay"})).encode())
+        self.assertEqual(self.problems(), [])
+
     def test_line_endings_do_not_change_the_hash(self):
         a = self.write("a.py", b"x\ny\n")
         b = self.write("b.py", b"x\r\ny\r\n")

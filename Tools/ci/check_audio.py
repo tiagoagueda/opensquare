@@ -11,7 +11,8 @@ also right on a checkout with Git LFS pointers.
 synth.py needs numpy and ffmpeg, and its output depends on their versions, so CI does not run it. A full run
 writes Tools/audio/synth.sha256 instead: the SHA-256 of the script (line endings as LF) and the number of files
 it wrote; loop_recordings.py writes its own hash there. This check, in plain Python, fails when a script changed
-without a new run.
+without a new run. Some sounds have several versions: the list names the one in use, the stamp the one that was
+made, and the two must agree (#1932, #1933).
 """
 
 import fnmatch
@@ -98,6 +99,8 @@ def stamp_problems(files, stamp_path=STAMP, synth=SYNTH, loops=LOOPS):
     count = sum(1 for e in files.values() if e.get("origin") == "synth")
     if stamp.get("sounds") != count:
         found.append("sources.json has %d synthesised files, the stamp says %s" % (count, stamp.get("sounds")))
+    if stamp.get("recipes", {}) != sources.recipes(files):
+        found.append("sources.json names other versions (recipe) than the ones that were made; use synth.py --use")
     if stamp.get("loop_recordings.py") != source_hash(loops):
         found.append("Tools/audio/loop_recordings.py changed since the loops were made")
     return found
