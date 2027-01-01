@@ -404,25 +404,73 @@ namespace OpenSquare.Tests
             Assert.That(SeaFreight.RoundSecondsAt(Voyage, Quarter), Is.GreaterThan(2 * Voyage + SeaFreight.LeastAwaySeconds(Quarter)));
             Assert.That(SeaFreight.ShiploadsAt(Voyage, Quarter), Is.EqualTo(11));
 
-            var fleet = new SeaFreightFleet { StandsFor = 24 * Quarter };
+            var fleet = new SeaFreightFleet();
             fleet.SetPace(Quarter, 0);
             SeaService s = Service(voyageSeconds: Voyage);
-            Assert.That(fleet.CallsOf(s), Is.EqualTo(264));
+            Assert.That(fleet.CallsOf(s), Is.EqualTo(244), "as its round is longer: 10.2 times");
             fleet.SetServices(new[] { s }, 0);
             fleet.Book.Consign(Import(s, 1, 3 * SeaFreight.ShipKg));
             fleet.Advance(Ship(fleet).UntilTick);
             Assert.That(fleet.Book.AboardKg(s.Line, 0), Is.EqualTo(3 * SeaFreight.ShipKg));
         }
 
-        [TestCase(24, 1, 24)]
-        [TestCase(720, 30, 24)]
-        [TestCase(2_160, 90, 24)]
-        [TestCase(4, 1, 4)]
-        public void ACallStandsForAsManyAsTheCalendarNeeds(int standsFor, int pace, int calls)
+        [TestCase(1)]
+        [TestCase(30)]
+        [TestCase(90)]
+        public void ACallStandsForAsManyAsAtADayAnHourWhereTheRoundKeeps(int pace)
         {
-            var fleet = new SeaFreightFleet { StandsFor = standsFor };
+            var fleet = new SeaFreightFleet();
             fleet.SetPace(pace, 0);
-            Assert.That(fleet.CallsOf(Service()), Is.EqualTo(calls));
+            Assert.That(fleet.CallsOf(Service(voyageSeconds: 600)), Is.EqualTo(24));
+        }
+
+        [Test]
+        public void ACalendarMonthPaysTheSameDuesAtEveryPaceAndOnEveryLane([Values(7, 30, 90)] int pace, [Values(600, 679, 693, 831, 1_385, 2_770, 7_200)] int voyage)
+        {
+            Assert.That((double)CallsPaid(pace, voyage), Is.EqualTo((double)CallsPaid(1, voyage)).Within(4).Percent);
+        }
+
+        /// <summary>The real calls that pay dues in some 8,300 calendar days, once the first ships have been round.</summary>
+        static long CallsPaid(int pace, int voyage)
+        {
+            var fleet = new SeaFreightFleet();
+            long calls = 0;
+            fleet.Called = (service, off, on) => calls += fleet.CallsOf(service);
+            fleet.SetPace(pace, 0);
+            fleet.SetServices(new[] { Service(berths: 4, ships: 8, voyageSeconds: voyage) }, 0);
+            ulong round = Ticks(SeaFreight.RoundSecondsAt(voyage, pace));
+            fleet.Advance(round);
+            calls = 0;
+            fleet.Advance(round + Ticks(30_000_000 / pace));
+            return calls;
+        }
+
+        [TestCase(1, 90)]
+        [TestCase(90, 1)]
+        public void ACallInTheTickThePaceChangesPaysByOnePace(int before, int after)
+        {
+            var fleet = new SeaFreightFleet();
+            fleet.SetPace(before, 0);
+            SeaService s = Service();
+            fleet.SetServices(new[] { s }, 0);
+            int usual = fleet.CallsOf(s);
+            var calls = new List<int>();
+            fleet.Called = (service, off, on) => calls.Add(fleet.CallsOf(service));
+            fleet.SetPace(after, Ship(fleet).UntilTick + Ticks(s.VoyageSeconds));
+            Assert.That(calls, Is.EqualTo(new[] { usual }));
+        }
+
+        [Test]
+        public void BackAtADayAnHourTheShipsKeepTheirOrderAndSpread()
+        {
+            var fleet = new SeaFreightFleet();
+            fleet.SetPace(90, 0);
+            fleet.SetServices(new[] { Service(berths: 4, ships: 8) }, 0);
+            fleet.SetPace(1, 0);
+            ulong apart = Ship(fleet, 1).UntilTick - Ship(fleet, 0).UntilTick;
+            Assert.That(apart, Is.GreaterThan(Ticks(3_600)));
+            for (int i = 2; i < 8; i++) Assert.That(Ship(fleet, i).UntilTick - Ship(fleet, i - 1).UntilTick, Is.EqualTo(apart).Within(2UL), i.ToString());
+            Assert.That(Ship(fleet, 7).UntilTick, Is.LessThanOrEqualTo(Ticks(SeaFreight.AwaySeconds)));
         }
 
         [Test]
@@ -493,7 +541,7 @@ namespace OpenSquare.Tests
             fleet.SetServices(new[] { Service() }, 0);
             byte[] old = Saved(fleet);
             old[0] = 3;
-            System.Array.Resize(ref old, old.Length - sizeof(int));
+            System.Array.Resize(ref old, old.Length - 2 * sizeof(int));
             fleet.SetPace(Month, 0);
             ulong until = Ship(fleet).UntilTick;
 

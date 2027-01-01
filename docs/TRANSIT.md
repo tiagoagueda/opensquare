@@ -2237,8 +2237,9 @@ Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to
 calendar month earns and costs the same at every pace they are given. That the
 systems of `Simulation` give them the game's pace has no test: a landing, a light
 aircraft or a ship's call booked without one does not compile, but
-`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
-1 until their system sets them each tick.
+`BikeShareFleet.TimeScale` and `AirTraffic.StandsFor` are 1 until their system sets
+them each tick. Cargo ships reckon their calls from their own pace
+(`SeaFreightFleet.CallsOf`).
 
 ## High-speed lines and stations (issue #209)
 
@@ -6411,9 +6412,17 @@ go by container ship, in the same shipment model as the freight trains
   days as at a day an hour (`SeaFreight.RoundSecondsAt`). The ships of a service
   come in at even times, whatever held one up: a ship back from the far port
   takes the next time no other has. Where the voyage in the map is too long for
-  such a round, a ship carries, and its call stands for, as many shiploads as
-  are due (`SeaFreight.ShiploadsAt`). When the pace changes the ships beyond the
-  map spread again, and what is left of a ship's time alongside changes with it.
+  such a round, a ship carries as many shiploads as are due, rounded up
+  (`SeaFreight.ShiploadsAt`), and its call pays for as many real calls as the
+  round is longer, to the nearest (`SeaFreight.CallsAt`), so a calendar month
+  pays the same dues at every pace. The voyage is reckoned at service speed
+  (26 km/h) until a ship's boat has sailed it, then at the speed limits on its
+  way where they make it longer, as on rivers and canals
+  (`SeaService.SailedSeconds`). When the pace changes the ships beyond the map
+  spread again, and what is left of a ship's time alongside changes with it;
+  back at a day an hour they keep their order and, by the calendar, the time
+  between them, or all a little less of it where the last would be away for
+  longer than a ship ever is. Goods just lifted off keep the time they had.
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
@@ -6441,7 +6450,7 @@ go by container ship, in the same shipment model as the freight trains
   shipment arrives after the sea estimate, as before.
 - **Saved** in `freight.sea` (version 4, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
-  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port) and the pace its times are at. A save without it
+  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port), the pace its times are at and the seconds its boats need in the map. A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,
