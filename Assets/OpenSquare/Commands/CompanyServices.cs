@@ -16,7 +16,7 @@ namespace OpenSquare.Commands
     /// governance file stands behind it, so its owners cover what it is
     /// overdrawn by at the month's end (<see cref="CompanyCover.Owners"/>).
     /// </summary>
-    public static class PrivateServices
+    public static class CompanyServices
     {
         /// <summary>The name of a category's company in the books.</summary>
         public static string BookOf(string categoryId) => "service:" + categoryId;

@@ -301,7 +301,7 @@ namespace OpenSquare.Commands
             }
 
             // A private service is its company's to pay, whoever puts it up (#1868): god mode builds none for nothing.
-            if (Placed > 0 && !Editor && Builder != ServiceBuilder.State && ServiceOwnership.PrivateRun(type.CategoryId)) PrivateServices.Paid(entityManager, type);
+            if (Placed > 0 && !Editor && Builder != ServiceBuilder.State && ServiceOwnership.PrivateRun(type.CategoryId)) CompanyServices.Paid(entityManager, type);
 
             // A park or a school the city builds keeps the promise of one (issue #316); the editor's do not count.
             if (Placed > 0 && !free)

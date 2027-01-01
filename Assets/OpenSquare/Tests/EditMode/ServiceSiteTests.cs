@@ -227,7 +227,7 @@ namespace OpenSquare.Tests
             Assert.That(built.Placed, Is.GreaterThan(0), built.Reason);
             Assert.That(m_Budget.BalanceCents, Is.EqualTo(money));
             Assert.That(m_Politics.National.Budget.GrantedCents, Is.EqualTo(state));
-            Assert.That(CompanyAccounts.Current.Of(PrivateServices.BookOf("post")).CashCents, Is.EqualTo(-CourtCents));
+            Assert.That(CompanyAccounts.Current.Of(CompanyServices.BookOf("post")).CashCents, Is.EqualTo(-CourtCents));
 
             var onAHouse = new CompanyServiceCommand("post.a", House, 0f);
             onAHouse.Apply(Em, 3);
@@ -235,7 +235,7 @@ namespace OpenSquare.Tests
             var court = new CompanyServiceCommand("courts.a", Free + new float2(60f, 0f), 0f);
             court.Apply(Em, 4);
             Assert.That(court.Placed, Is.Zero, "the state's is no company's");
-            Assert.That(CompanyAccounts.Current.Of(PrivateServices.BookOf("post")).CashCents, Is.EqualTo(-CourtCents), "once");
+            Assert.That(CompanyAccounts.Current.Of(CompanyServices.BookOf("post")).CashCents, Is.EqualTo(-CourtCents), "once");
         }
 
         [Test]
