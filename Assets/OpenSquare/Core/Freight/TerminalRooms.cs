@@ -173,14 +173,14 @@ namespace OpenSquare.Core.Freight
         }
 
         // The one choice every answer comes from; false: the link is not known here. Nor is one where only firms' own sidings
-        // are served and none of them can have the goods: it is as if they were not there. One where only a rolling road runs is
-        // known and takes nothing: its trains carry lorries, which are for goods priced by road (#2126).
+        // are served and none of them can have the goods: it is as if they were not there. One that a rolling road leaves by is known
+        // then and takes nothing: its trains carry lorries, which are for goods priced by road (#2126).
         bool Ask(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, bool withRoom, out RouteCandidate chosen, out bool taken)
         {
             chosen = default;
             taken = false;
             List<RouteCandidate> at = At(linkId);
-            if (at.Count == 0) return m_LinkAt(linkId, out MapPoint link) && m_Book.HasLorryTrains(link);
+            if (at.Count == 0) return LorriesOnly(linkId);
             m_AskedOf = at;
             m_Good = good;
             m_Direction = direction;
@@ -189,8 +189,16 @@ namespace OpenSquare.Core.Freight
             if (taken) chosen = at[i];
             if (taken || at.Exists(s_ForAll)) return true;
             // Its own siding would have them but is full: they wait, or go another way.
-            return withRoom && FreightRouting.Choose(at, good, firm, building, direction, null) >= 0;
+            return LorriesOnly(linkId) || (withRoom && FreightRouting.Choose(at, good, firm, building, direction, null) >= 0);
         }
+
+        bool LorriesOnly(int linkId) => m_LinkAt(linkId, out MapPoint link) && m_Book.HasLorryTrains(link) && RoadLeavesMap;
+
+        /// <summary>
+        /// Whether the city trades with the world beyond the map by road. Without, no goods are priced by road and no lorry sets
+        /// out, so a railway end that only rolling roads leave by takes everything, as one without any service does (#2126).
+        /// </summary>
+        protected virtual bool RoadLeavesMap => true;
 
         /// <summary>A full terminal still carries the good: the goods wait for room, and nobody is told that nothing brings them.</summary>
         public bool Carries(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>

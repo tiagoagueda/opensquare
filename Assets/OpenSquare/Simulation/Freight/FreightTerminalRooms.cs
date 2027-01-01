@@ -31,6 +31,21 @@ namespace OpenSquare.Simulation.Freight
             return false;
         }
 
+        protected override bool RoadLeavesMap
+        {
+            get
+            {
+                EconomyWorld economy = EconomySession.Current;
+                if (economy == null) return true;
+                foreach (ExternalLink l in economy.Links)
+                {
+                    if (l.View.Mode == TransportMode.Road) return true;
+                }
+
+                return false;
+            }
+        }
+
         protected override void Count(TerminalStock into, ulong now)
         {
             base.Count(into, now);

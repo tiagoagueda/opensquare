@@ -272,6 +272,7 @@ namespace OpenSquare.Tests
             Assert.That(f.Lorries, Is.EqualTo(24), "500 m, the usual one");
             Assert.That((f.Booths, f.LoadingLanes, f.Cuts), Is.EqualTo((1, 1, 0)));
             Assert.That(f.LaneMetres, Is.EqualTo(200 + 8 * shuttles.LorryMetres));
+            Assert.That(f.BoardingSeconds, Is.EqualTo(24 * (shuttles.DriveOffSeconds + shuttles.DriveOnSeconds) + shuttles.BoardingClosesSeconds), "off and on over the one ramp");
             Assert.That(f.StandSeconds, Is.EqualTo(Math.Max(45 * 60, 24 * (shuttles.DriveOffSeconds + shuttles.DriveOnSeconds))));
 
             TerminalModel closed = Ramp();
@@ -371,12 +372,72 @@ namespace OpenSquare.Tests
             const ulong tps = Tps;
             ulong At(int seconds) => (ulong)seconds * tps;
             // It came at 1 000 s to a quarter of the staff: 10 800 s. All have come by 2 000 s: 2 700 s from its start.
-            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(3_700)));
-            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, At(5_000), Tps), Is.EqualTo(At(5_000)), "they come late: at once, not in the past");
-            Assert.That(RollingRoads.StandEnds(At(3_700), At(1_000), 0, 10_800, 0, At(2_000), Tps), Is.EqualTo(At(3_700)), "staff that go");
-            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 600, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(4_300)), "nobody worked it before the terminal opened, 600 s after it came");
-            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, At(4_000), At(2_000), Tps), Is.EqualTo(At(4_000)), "not before its locomotive has run round");
-            Assert.That(RollingRoads.StandEnds(At(1_500), At(1_000), 0, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(1_500)), "over already");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, false, 0, At(2_000), Tps), Is.EqualTo(At(3_700)));
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, false, 0, At(5_000), Tps), Is.EqualTo(At(5_000)), "they come late: at once, not in the past");
+            Assert.That(RollingRoads.StandEnds(At(3_700), At(1_000), 0, 10_800, 0, false, 0, At(2_000), Tps), Is.EqualTo(At(3_700)), "staff that go");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 600, 2_700, 0, false, 0, At(2_000), Tps), Is.EqualTo(At(4_300)), "nobody worked it before the terminal opened, 600 s after it came");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, At(4_000), false, 0, At(2_000), Tps), Is.EqualTo(At(4_000)), "not before its locomotive has run round");
+            Assert.That(RollingRoads.StandEnds(At(1_500), At(1_000), 0, 2_700, 0, false, 0, At(2_000), Tps), Is.EqualTo(At(1_500)), "over already");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, true, 430, At(5_000), Tps), Is.EqualTo(At(11_800)), "closed now: it waits for the morning");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, false, 430, At(5_000), Tps), Is.EqualTo(At(5_430)), "its lorries still get off and on");
+            Assert.That(RollingRoads.StandEnds(At(5_430), At(1_000), 0, 2_700, 0, false, 430, At(5_001), Tps), Is.EqualTo(At(5_430)), "and that is not put off each second");
+            Assert.That(RollingRoads.StandEnds(At(5_100), At(1_000), 0, 2_700, 0, false, 430, At(5_000), Tps), Is.EqualTo(At(5_100)), "nor does it make a train late");
+        }
+
+        [Test]
+        public void EachRollingRoadKnowsWhyItsTrainWasNotTaken()
+        {
+            var s = new CarShuttles();
+            ShuttleTrain train = ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 10);
+            var sites = new List<RollingRoadSite>();
+            void Site(int number, int x)
+            {
+                ShuttleLine line = s.Keep(number, train, x, 0f, 20_000f, 0f, 600f, 600f, 1_200, 0);
+                s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
+                sites.Add(new RollingRoadSite { Line = number, Gate = new MapPoint(x, 0), RailwayEnd = new MapPoint(20_000, 0) });
+            }
+
+            Site(7, 2_000);
+            Site(8, 6_000);
+            Site(9, 2_000);
+            Site(10, -50_000);
+            Assert.That(s.Book(9, 0, ShuttleVehicle.Lorry, 20, 0, Tps, ticket: 9), Is.True, "400 m of lanes hold 20 lorries");
+            var why = new Dictionary<int, string>();
+            ShuttleQuote Ask(long fare) => RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), FreightDirection.Export, UnClass.None, DriveAnywhere,
+                new RollingRoadRule { FareCents = fare }, 0, Tps, reasons: why);
+
+            ShuttleQuote q = Ask(0);
+            Assert.That(q.Ok, Is.True, q.Reason);
+            Assert.That(q.Line, Is.EqualTo(7));
+            Assert.That(why[7], Is.Null, "the one it takes");
+            Assert.That(why[8], Is.EqualTo(RollingRoads.NoneBetter));
+            Assert.That(why[9], Does.Contain("lanes are full"));
+            Assert.That(why[10], Is.EqualTo(RollingRoads.NoneBetter), "out of the way");
+
+            Assert.That(Ask(100_000_00).Ok, Is.False, "too dear");
+            Assert.That(why[7], Is.EqualTo(RollingRoads.NoneBetter), "not the full lanes of another");
+            Assert.That(why[9], Does.Contain("lanes are full"));
+        }
+
+        sealed class RoomsWithoutARoad : TerminalRooms
+        {
+            public RoomsWithoutARoad(RailFreightBook book, LinkAt linkAt) : base(book, linkAt, () => 500) { }
+            protected override bool RoadLeavesMap => false;
+        }
+
+        [Test]
+        public void ACityWithoutARoadOutStillTradesAtAnEndWithOnlyARollingRoad()
+        {
+            var end = new MapPoint(0, 4_000);
+            var book = new RailFreightBook();
+            book.SetLorryEnds(new[] { end });
+            var rooms = new RoomsWithoutARoad(book, (int id, out MapPoint at) => { at = end; return id == 1; });
+            rooms.Refresh(0);
+            foreach (FreightDirection way in new[] { FreightDirection.Export, FreightDirection.Import })
+            {
+                Assert.That(rooms.Carries(1, Good("textiles"), new MapPoint(100, 0), -1, way), Is.True, way.ToString());
+                Assert.That(rooms.RoomKg(1, Good("textiles"), new MapPoint(100, 0), -1, way, 20_000), Is.GreaterThanOrEqualTo(20_000), way.ToString());
+            }
         }
 
         [Test]
@@ -408,6 +469,19 @@ namespace OpenSquare.Tests
             bool goods = pad.Takes(cloth, FreightDirection.Export) && pad.Takes(cloth, FreightDirection.Import);
             Takes(1, goods, "a goods service beside it");
             Assert.That(goods, Is.True);
+
+            // A firm's own siding at that end: for the others it is as if it were not there, whatever it takes itself.
+            foreach (string taken in new[] { "textiles", "coal" })
+            {
+                TerminalModel siding = Terminal(6, new MapPoint(700, 0), 760f, Place(taken == "coal" ? LoadingPlaceKind.BulkPit : LoadingPlaceKind.GoodsDockRail));
+                siding.Firm = 77;
+                book.SetRoutes(new[] { new FreightRoute { Line = 10, YardKey = 6, Yard = siding.Gate, EdgeKey = 50, Edge = lorries, Trains = 2, Work = siding } });
+                Takes(1, false, "another firm's siding for " + taken + " beside it");
+                book.SetLorryEnds(null);
+                Takes(1, true, "that siding alone");
+                book.SetLorryEnds(new[] { new MapPoint(1, 4_000) });
+            }
+
             book.SetRoutes(null);
             book.SetLorryEnds(null);
             Takes(1, true, "the rolling road is gone");

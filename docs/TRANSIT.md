@@ -7897,7 +7897,9 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   to drive off and on when that is longer, 10 minutes more for each cut, and
   longer when the terminal is short of staff. Staff that come while it stands make
   it leave sooner, as if they had been there from its start; staff that
-  go never keep it longer (`RollingRoads.StandEnds`, asked once a second, #2126). Outside its hours nobody
+  go never keep it longer (`RollingRoads.StandEnds`, asked once a second, #2126). Nothing changes while the
+  terminal is closed, and its lorries always have the time to drive off and on first
+  (`RollingRoadFigures.BoardingSeconds`), also when the pace or the hours change. Outside its hours nobody
   sets out for it and nobody boards; the lorries queueing wait (a night is under
   a minute of their clock, and trains are an hour apart), and a train that comes
   in is unloaded.
@@ -7911,10 +7913,13 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **The goods are priced by road** (#2126). A railway end that only rolling roads
   leave by carries no goods (`RailFreightBook.HasLorryTrains`): they would else go
   by rail, for a link without a service takes everything, and no lorry would ever
-  be asked. With a goods service at the same end, or no service at all, nothing changes.
+  be asked. With a goods service at the same end, or no service at all, nothing changes. A firm's own
+  siding there serves that firm alone: for all others the end still carries no goods. In a
+  city with no road out of the map (`TerminalRooms.RoadLeavesMap`; sea and air do not count)
+  such an end takes everything, or the city could not trade at all.
 - **The choice** (`RollingRoads.Best`) comes before the car shuttles': time,
   kilometres and the fare by train, against time and
-  kilometres by road, beyond the map too (`rolling_road.beyond_km`, 40, at
+  kilometres by road, beyond the map too (`rolling_road.beyond_km`, 40, 5 at least, at
   `beyond_kmh`, 80). The ride is the way to the map edge
   and half of the train's trip beyond it, both ways
   (`RollingRoadLines.RideSeconds`), over the same kilometres.
@@ -7971,7 +7976,7 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   (`RollingRoadFacts.DrawnFor`, `CarShuttleJourneys.Real`). A lorry's own card and the placards
   for dangerous goods have the load of the one drawn (`ShuttleJourney.OwnKg`).
 - **Where nobody queues** the card says so in a line (#2126): none has come by yet, or the last
-  lorry went by road, and why. On mouse-over, and in the `shuttle` command, are the real
+  lorry went by road, and why; with several rolling roads each has its own reason. On mouse-over, and in the `shuttle` command, are the real
   lorries that could choose and those that took the train, since the city was opened (`ShuttleLine.Note`; not saved).
 - **Days on the way**: the quote's time and the bays' is what the buyer orders ahead
   for ([ECONOMY.md](ECONOMY.md), "The days on the way").

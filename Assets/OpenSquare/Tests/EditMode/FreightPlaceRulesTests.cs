@@ -174,6 +174,7 @@ namespace OpenSquare.Tests
         [TestCase("{ storage = { silo = { steps = { 500, 400 } } } }", "steps")]
         [TestCase("{ storage = { silo = { steps = {} } } }", "steps")]
         [TestCase("{ rolling_road = { fare = -1 } }", "fare")]
+        [TestCase("{ rolling_road = { beyond_km = 4 } }", "beyond_km")]
         public void WrongTablesAreRefusedWithTheReason(string table, string says) =>
             Assert.That(Assert.Throws<FormatException>(() => FreightRulesReader.ReadPlaces(FreightFixtures.LuaText(table))).Message, Does.Contain(says));
 

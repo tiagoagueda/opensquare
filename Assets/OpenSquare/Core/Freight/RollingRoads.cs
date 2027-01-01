@@ -20,6 +20,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Seconds a train stands there: wedges and checks, or the drive off and on when that takes longer, and its cuts.</summary>
         public int StandSeconds;
 
+        /// <summary>Seconds its lorries need to drive off and on again before boarding closes, all its ramps at work.</summary>
+        public int BoardingSeconds;
+
         /// <summary>What it still needs to open, English, translated when shown; null when nothing.</summary>
         public string Missing;
     }
@@ -76,6 +79,7 @@ namespace OpenSquare.Core.Freight
                 Missing = terminal.GateLanes <= 0 ? NoGate : train.Missing,
             };
             long moves = (long)f.Lorries * (shuttles.DriveOffSeconds + shuttles.DriveOnSeconds) / Math.Max(1, ramps);
+            f.BoardingSeconds = (int)Math.Min(86_400, moves + Math.Max(0, shuttles.BoardingClosesSeconds));
             long stand = Math.Max(places.RollingRoad.StandSeconds, moves) + (long)f.Cuts * tracks.RespotSeconds;
             f.StandSeconds = (int)(stand * 1_000 / terminal.StaffingMilli);
             return f;
@@ -83,18 +87,22 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// The tick a train's stand is over with the staff there now (#2126): staff that come while it stands make it shorter,
-        /// as if they had been there from its start, and staff that go never make it longer.
+        /// as if they had been there from its start, and staff that go never make it longer. Nor does it leave at once, half
+        /// empty, when a faster pace or other hours make what it has stood look enough: its lorries still get off and on.
         /// </summary>
         /// <param name="ends">When it was to be over as reckoned before.</param>
         /// <param name="arrived">When the train came.</param>
         /// <param name="closedSeconds">How long the terminal was still closed then: no one worked the train meanwhile.</param>
         /// <param name="standSeconds">Its stand with the staff there now (<see cref="Figures"/>).</param>
         /// <param name="least">It stands until then whoever is there: the points, the locomotive's run round.</param>
-        public static ulong StandEnds(ulong ends, ulong arrived, int closedSeconds, int standSeconds, ulong least, ulong now, int ticksPerSecond)
+        /// <param name="closedNow">The terminal is closed: nobody works or boards, so nothing changes.</param>
+        /// <param name="boardingSeconds">What its lorries need from now (<see cref="RollingRoadFigures.BoardingSeconds"/>).</param>
+        public static ulong StandEnds(ulong ends, ulong arrived, int closedSeconds, int standSeconds, ulong least, bool closedNow, int boardingSeconds, ulong now, int ticksPerSecond)
         {
-            if (ends <= now) return ends;
-            ulong stands = ((ulong)Math.Max(0, closedSeconds) + (ulong)Math.Max(0, standSeconds)) * (ulong)Math.Max(1, ticksPerSecond);
-            return Math.Min(ends, Math.Max(Math.Max(arrived + stands, least), now));
+            if (ends <= now || closedNow) return ends;
+            ulong tps = (ulong)Math.Max(1, ticksPerSecond);
+            ulong stands = ((ulong)Math.Max(0, closedSeconds) + (ulong)Math.Max(0, standSeconds)) * tps;
+            return Math.Min(ends, Math.Max(Math.Max(arrived + stands, least), now + (ulong)Math.Max(0, boardingSeconds) * tps));
         }
 
         /// <summary>Whether a lorry with a good may ride at a site at all: dangerous goods where its ramp and lorry park take them, any division of class 1 never.</summary>
@@ -113,11 +121,17 @@ namespace OpenSquare.Core.Freight
         /// <param name="dangerous">The good's UN class: explosives never ride, others only where the site takes them.</param>
         /// <param name="drive">Seconds by road between two points, below 0 where there is no way.</param>
         /// <param name="join">A lorry booked before whose place it may share on a line, from an end, its own drive there so many seconds (#1694): asked before a place of its own. Not Ok when there is none.</param>
+        /// <param name="reasons">Filled with why each site's train is not taken, by line (English); null for the one that is.</param>
         public static ShuttleQuote Best(CarShuttles shuttles, IReadOnlyList<RollingRoadSite> sites, MapPoint firm, MapPoint gateway, FreightDirection direction, UnClass dangerous,
             Func<MapPoint, MapPoint, int> drive, RollingRoadRule rule, ulong now, int ticksPerSecond,
-            Func<ShuttleLine, int, float, ShuttleQuote> join = null)
+            Func<ShuttleLine, int, float, ShuttleQuote> join = null, IDictionary<int, string> reasons = null)
         {
             var none = new ShuttleQuote { From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneBetter };
+            if (reasons != null && sites != null)
+            {
+                foreach (RollingRoadSite s in sites) reasons[s.Line] = NoneBetter;
+            }
+
             if (shuttles == null || sites == null || drive == null || UnClassSet.Has(UnClassSet.Class1, dangerous)) return none;
             rule ??= FreightPlaceRules.Current.RollingRoad;
             bool export = direction == FreightDirection.Export;
@@ -152,6 +166,7 @@ namespace OpenSquare.Core.Freight
                 if (!q.Ok)
                 {
                     if (!best.Ok) best.Reason = q.Reason;
+                    if (reasons != null) reasons[s.Line] = q.Reason;
                     continue;
                 }
 
@@ -165,6 +180,7 @@ namespace OpenSquare.Core.Freight
                 bestCents = cents;
             }
 
+            if (best.Ok && reasons != null) reasons[best.Line] = null;
             return best;
         }
 

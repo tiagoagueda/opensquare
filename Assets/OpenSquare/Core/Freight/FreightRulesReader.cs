@@ -142,7 +142,7 @@ namespace OpenSquare.Core.Freight
                 r.LorryCentsPerKm = Whole(k, "lorry_per_km", 100, r.LorryCentsPerKm, 0, 1_000_000, at);
                 r.LorryCentsPerHour = Whole(k, "lorry_per_hour", 100, r.LorryCentsPerHour, 1, 100_000_000, at);
                 r.LorryWaitingCentsPerHour = Whole(k, "lorry_waiting_per_hour", 100, r.LorryWaitingCentsPerHour, 0, 100_000_000, at);
-                r.BeyondKm = (int)Whole(k, "beyond_km", 1, r.BeyondKm, 1, 1_500, at);
+                r.BeyondKm = (int)Whole(k, "beyond_km", 1, r.BeyondKm, Transit.CoachLinks.MinDistanceKm, 1_500, at);
                 r.BeyondKmh = (float)Number(k, "beyond_kmh", r.BeyondKmh, 1, 200, at);
                 r.LaneBufferMetres = (int)Whole(k, "lane_buffer_m", 1, r.LaneBufferMetres, 0, 100_000, at);
             }

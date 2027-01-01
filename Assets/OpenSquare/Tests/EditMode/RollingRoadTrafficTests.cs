@@ -14,6 +14,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -353,6 +354,33 @@ namespace OpenSquare.Tests
             site.Staffing = 0f;
             site.Run(2);
             Assert.That(train.RestedTick, Is.EqualTo(all), "gone again: no longer");
+        }
+
+        [Test]
+        public void ATrainAtAClosedTerminalWaitsForItToOpenAndThenForItsLorries()
+        {
+            var site = new Site(m_Worlds);
+            BusService.Run train = site.Service.Lines[0].Runs[0];
+            site.RunUntil(() => site.Service.Lines[0].IsAway(train), 480, "the train is beyond the map");
+            site.Closed = true;
+            site.RunUntil(() => train.Agent < 0 && train.At == 0, 480, "it is back");
+            ulong ends = train.RestedTick;
+            Assert.That(ends - train.ArrivedTick, Is.GreaterThanOrEqualTo((ulong)(3_600 * Second)), "until the morning");
+            // Long enough that its stand alone would be over, were it not for the night.
+            site.Run(700);
+            Assert.That(train.RestedTick, Is.EqualTo(ends), "closed still");
+            site.Closed = false;
+            site.Run(2);
+            Assert.That(train.RestedTick, Is.LessThan(ends), "open sooner than was reckoned");
+            Assert.That(train.RestedTick, Is.GreaterThan(site.Tick + (ulong)(ShuttleRules.Default.BoardingClosesSeconds * Second)), "its lorries still get off and on");
+        }
+
+        [Test]
+        public void TheLinesAreBuiltBeforeTheEconomysHour()
+        {
+            // On a loaded game's first tick the railway ends' services are not known before.
+            Assert.That(typeof(EconomySystem).GetCustomAttributes(typeof(UpdateAfterAttribute), false).Cast<UpdateAfterAttribute>().Select(a => a.SystemType),
+                Has.Member(typeof(TransportSystem)));
         }
 
         [Test]

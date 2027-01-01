@@ -99,17 +99,14 @@ namespace OpenSquare.Simulation.Transport
 
             if (sites.Count == 0) return default;
             System.Func<float, float, float, float, float> seconds = DriveTimes(driving);
+            var reasons = new Dictionary<int, string>(sites.Count);
             ShuttleQuote q = RollingRoads.Best(Shuttles, sites, firm, gateway, import ? FreightDirection.Import : FreightDirection.Export, good.UnClass, (a, b) => (int)seconds(a.X, a.Z, b.X, b.Z),
-                null, now, SimConstants.TicksPerSecond, Journeys.PlaceToShare(Shuttles, lorry, now));
+                null, now, SimConstants.TicksPerSecond, Journeys.PlaceToShare(Shuttles, lorry, now), reasons);
             ShuttleLine line = q.Ok ? Shuttles.Find(q.Line) : null;
-            if (line == null || line.Beyond < 0 || !(GateOf(q.Line, 1 - line.Beyond) is float2 gate))
-            {
-                foreach (RollingRoadSite site in sites) Shuttles.Find(site.Line)?.Note(q.Ok ? RollingRoads.NoneBetter : q.Reason);
-                return default;
-            }
-
-            TrainForLorry train = Journeys.TakeRollingRoad(Shuttles, lorry, q, gate, import, now);
-            line.Note(train.Taken ? null : RollingRoads.NoneBetter);
+            TrainForLorry train = default;
+            if (line != null && line.Beyond >= 0 && GateOf(q.Line, 1 - line.Beyond) is float2 gate) train = Journeys.TakeRollingRoad(Shuttles, lorry, q, gate, import, now);
+            if (!train.Taken && q.Ok) reasons[q.Line] = RollingRoads.NoneBetter;
+            foreach (RollingRoadSite site in sites) Shuttles.Find(site.Line)?.Note(reasons[site.Line]);
             return train;
         }
     }
