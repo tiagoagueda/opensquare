@@ -180,6 +180,34 @@ namespace OpenSquare.Tests
             Assert.That(Heard(), Is.EqualTo(0f), "gone before the list is made again");
         }
 
+        [Test]
+        public void ManyWorksKeepHummingWhenTheCityChanges()
+        {
+            using var world = new World("many works");
+            EntityManager em = world.EntityManager;
+            em.AddComponentData(em.CreateEntity(), new BuildingRegistry { Version = 1 });
+            var steel = new IndustryDef { Id = "steel", Name = "steel", Kind = IndustryKind.Producer, PollutionClass = 3, Hours = OpeningHours.Always };
+            var firm = new Firm { Id = 7, Industry = steel, SiteId = 1 };
+            firm.Employees.Add(new Employee { PersonId = 1 });
+            const int Count = IndustryAmbience.MostRead * 2 + 100;
+            for (int i = 0; i < Count; i++)
+            {
+                Entity e = em.CreateEntity();
+                em.AddComponentData(e, new Building { Plot = new Rect2 { HalfSize = new float2(5f, 5f), Forward = new float2(0f, 1f) }, IndustryArea = 4000f });
+                em.AddComponentData(e, new FirmSiteSlot { Id = 1, FirmId = 7 });
+            }
+
+            IndustryAmbience works = IndustryAmbience.Instance;
+            double now = 0.0;
+            void Look() => works.Look(world, float2.zero, 100f, 12f, now += 10.0, _ => firm);
+
+            for (int i = 0; i < 3; i++) Look();
+            Assert.That(works.Heard, Is.EqualTo(Count), "all read in turn");
+            Version(em, 2);
+            Look();
+            Assert.That(works.Heard, Is.EqualTo(Count), "the list made again");
+        }
+
         static void Version(EntityManager em, uint version)
         {
             using EntityQuery query = em.CreateEntityQuery(typeof(BuildingRegistry));

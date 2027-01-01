@@ -42,6 +42,7 @@ namespace OpenSquare.Presentation.Audio
 
         readonly List<WorksPlace> m_Works = new List<WorksPlace>();
         readonly List<int> m_Near = new List<int>();
+        readonly CarriedLevels<Entity> m_Carried = new CarriedLevels<Entity>();
 
         /// <summary>The works near the camera that sound: where, how far its plot reaches, how loud.</summary>
         readonly List<float4> m_Heard = new List<float4>();
@@ -135,6 +136,9 @@ namespace OpenSquare.Presentation.Audio
             m_Listed = true;
             m_Version = version;
             m_NextList = now + ListInterval;
+            // Only MostRead are read a look: the others keep their loudness until their turn (#1932).
+            m_Carried.Begin();
+            for (int i = 0; i < m_Works.Count; i++) m_Carried.Keep(m_Works[i].Entity, m_Works[i].Loud);
             m_Works.Clear();
             if (m_Buildings.IsEmptyIgnoreFilter) return;
 
@@ -152,7 +156,7 @@ namespace OpenSquare.Presentation.Audio
                     if (buildings[i].IndustryArea <= 0f) continue;
                     Building b = buildings[i];
                     Rect2 lot = b.Plot.HalfSize.x > 0f ? b.Plot : b.Footprint;
-                    m_Works.Add(new WorksPlace { Entity = entities[i], At = lot.Centre, Radius = math.length(lot.HalfSize), Area = b.IndustryArea });
+                    m_Works.Add(new WorksPlace { Entity = entities[i], At = lot.Centre, Radius = math.length(lot.HalfSize), Area = b.IndustryArea, Loud = m_Carried.Of(entities[i]) });
                 }
             }
         }
