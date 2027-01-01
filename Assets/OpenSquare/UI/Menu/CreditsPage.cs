@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Licences;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Modding;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -101,7 +102,7 @@ namespace OpenSquare.UI
                         }
                         else if (file.IsPackageCredits)
                         {
-                            scroll.Add(Ui.Raw(file.PackageId, "os-h3"));
+                            scroll.Add(Ui.Raw(PackageName(file.PackageId), "os-h3"));
                         }
                         AddText(scroll, file.Path);
                         any = true;
@@ -115,6 +116,13 @@ namespace OpenSquare.UI
                 },
                 t => s_LastTab = t).Classes(CreditsTabsClass));
             return page;
+        }
+
+        /// <summary>The name of an installed package, translated, as the menu has no game loaded (#1934); its id when it has none.</summary>
+        public static string PackageName(string packageId)
+        {
+            string name = InstalledPackages.Open(new List<string>()).Find(p => p.Id == packageId)?.Manifest.Name;
+            return string.IsNullOrEmpty(name) ? packageId : Translations.TP(packageId, name);
         }
 
         const string CreditsTabsClass = "os-credits-tabs";
