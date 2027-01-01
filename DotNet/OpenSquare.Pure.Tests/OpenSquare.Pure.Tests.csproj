@@ -314,6 +314,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GrowthPlaybackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyLensesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CargoRoutesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CargoWaysTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PrivateServicesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PrivateConstructionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingPermitsTests.cs" />

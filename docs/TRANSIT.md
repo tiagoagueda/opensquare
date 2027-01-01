@@ -5223,7 +5223,9 @@ drawn along the ways they take, as bands on the ground
   plane's, because each figure is what that carrier has to do.
 - **Trains** follow their service's track between the yard and the map edge
   (`BusService.TryFreightWay`), with everything that still goes by that service or
-  came by it and is on a lorry from the yard now.
+  came by it and is on a lorry from the yard now. A single track is one band,
+  whichever way its trains run and it was drawn: both its traffic lanes are on its
+  segment (`TrafficNetworkAdapter.Result.Segments`, #2130).
 - **Ships** follow the container feeder's way between the map edge and the quay
   (`ShippingSession.CargoLane`), a straight line where the water does not join them.
 - **Pipelines**: the shortest way through the network's pipes (`PipelineWays`).
@@ -5231,8 +5233,9 @@ drawn along the ways they take, as bands on the ground
   30 of each, the heaviest, between the centres of two 500 m squares: solid with a
   head at the end the goods go to for planes; thin and dashed for goods whose way
   is not known: waiting for a haulier, on a car shuttle or rolling road, or with
-  no road, track or pipe that joins the two ends. Goods merely being unloaded
-  have none.
+  no road, track or pipe that joins the two ends. Goods count as known only when
+  a band was drawn for them (`CargoWays.Add`), so none go without both. Goods
+  merely being unloaded have none.
 - **At the pointer** a label names the carrier and tonnes of the band or line under
   it. Nothing is written on the map otherwise.
 
