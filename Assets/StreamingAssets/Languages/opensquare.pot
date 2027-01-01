@@ -32210,11 +32210,11 @@ msgstr[1] ""
 msgid "Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries"
 msgstr ""
 
-#. Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
+#. Console output of transit freight, a line for each freight train service. {0} is how many trains it has; {1} is its number; {2} is how many calendar days goods need from the order to the yard.
 #: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
 #, csharp-format
-msgid "Service {0}: {1} train · days from the order to the yard: {2}"
-msgid_plural "Service {0}: {1} trains · days from the order to the yard: {2}"
+msgid "Service {1}: {0} train · days from the order to the yard: {2}"
+msgid_plural "Service {1}: {0} trains · days from the order to the yard: {2}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -57278,11 +57278,11 @@ msgid_plural "Lorries check in at {0} gate lanes"
 msgstr[0] ""
 msgstr[1] ""
 
-#. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
-msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
-msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
+msgid "{1} of {2} of queueing lane taken; room for {0} lorry"
+msgid_plural "{1} of {2} of queueing lane taken; room for {0} lorries"
 msgstr[0] ""
 msgstr[1] ""
 
