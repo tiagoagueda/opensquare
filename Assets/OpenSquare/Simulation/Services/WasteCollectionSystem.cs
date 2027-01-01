@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
@@ -16,7 +17,7 @@ namespace OpenSquare.Simulation.Services
     /// "Garbage"). At the start of each calendar day every finished building
     /// makes waste for its residents and its firm's workers
     /// (<see cref="WasteLedger.Day"/>); buildings with enough, or with waste
-    /// for a few days, call a refuse truck of the <see cref="WasteRules.Category"/>
+    /// for a few days, with their neighbours (<see cref="WasteLedger.Stops"/>), call a refuse truck of the <see cref="WasteRules.Category"/>
     /// category (<see cref="ServiceDispatcher.Call"/>). Trucks go on rounds
     /// (<see cref="ServiceVehicles.Stops"/>), take what is there
     /// (<see cref="WasteCollectionHandler"/>) and bring it to their depot,
@@ -55,31 +56,39 @@ namespace OpenSquare.Simulation.Services
             ServiceDispatcher dispatcher = ServiceDispatchSystem.Of(World);
             HandleCalls(dispatcher);
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            Ledger.GraceDays = ServiceRounds.DaysIn(WasteRules.TruckSeconds, TripSampling.SampleEvery(clock.Pace));
             if (!clock.StartedNewDay) return;
             CompleteDependency();
-            RunDay(EntityManager, Ledger, dispatcher, clock.Tick);
+            RunDay(EntityManager, Ledger, dispatcher, clock.Tick, ServiceRounds.WeightOf(clock.TripSampleEvery));
         }
 
-        /// <summary>One day of waste: generation, then calls. Public so tests can run it.</summary>
-        public static void RunDay(EntityManager em, WasteLedger ledger, ServiceDispatcher dispatcher, ulong tick)
+        /// <summary>One day of waste: generation, then a call for each stop, standing for <paramref name="weight"/> of them. Public so tests can run it.</summary>
+        public static void RunDay(EntityManager em, WasteLedger ledger, ServiceDispatcher dispatcher, ulong tick, int weight = 1)
         {
             List<long> cancel = ledger.Day(Sources(em));
             if (dispatcher == null) return;
             foreach (long job in cancel) dispatcher.Cancel(job, tick);
+            Call(ledger, dispatcher, tick, weight);
+        }
+
+        /// <summary>Calls a truck to each of today's stops.</summary>
+        static void Call(WasteLedger ledger, ServiceDispatcher dispatcher, ulong tick, int weight)
+        {
             if (!dispatcher.HasFleet(WasteRules.Category)) return;
-            foreach (WasteSite site in ledger.Due())
+            foreach (WasteStop stop in ledger.Stops(weight, dispatcher.FreeFor(WasteRules.Category)))
             {
                 long job = dispatcher.Call(new ServiceCall
                 {
                     Category = WasteRules.Category,
                     Kind = WasteRules.CallKind,
-                    X = site.X,
-                    Z = site.Z,
-                    Target = (long)site.Plot,
-                    Amount = (int)System.Math.Min(int.MaxValue, (site.Grams + 999) / 1000),
+                    X = stop.At.X,
+                    Z = stop.At.Z,
+                    Target = (long)stop.At.Plot,
+                    Amount = (int)System.Math.Min(int.MaxValue, (stop.Grams + 999) / 1000),
+                    Weight = weight,
                     ExpiresAfterTicks = WasteRules.CallExpiresTicks,
                 }, tick);
-                ledger.SetJob(site.Plot, job);
+                foreach (WasteSite site in stop.Sites) ledger.SetJob(site.Plot, job);
             }
         }
 

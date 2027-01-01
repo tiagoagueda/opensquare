@@ -21,9 +21,9 @@ namespace OpenSquare.Simulation.Services
     /// mail from every home and firm goes to the post office serving it, the
     /// share the city's sorting centres can sort is worked out, and each
     /// office's stops are cut into delivery rounds (<see cref="PostalRules.Plan"/>).
-    /// Every day each round is one call for a post van
-    /// (<see cref="ServiceDispatcher"/>, kind <see cref="PostalRules.RoundKind"/>);
-    /// a van that does the round delivers the day's mail. Last month's mail
+    /// Every day the rounds are shared out among the post vans
+    /// (<see cref="PostalLedger.ReleaseDay"/>, <see cref="ServiceDispatcher"/>, kind <see cref="PostalRules.RoundKind"/>);
+    /// a van that does its rounds delivers their mail. Last month's mail
     /// delivered on time is each office's reliability, which scales what its
     /// <c>post</c> points add to quality of life (<see cref="ServiceCityLife"/>).
     /// Saved by <see cref="PostalSaveSection"/>.
@@ -48,6 +48,7 @@ namespace OpenSquare.Simulation.Services
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             if (!clock.StartedNewDay) return;
             CompleteDependency();
+            ServiceDispatchSystem.Sync(World);
             if (clock.StartedNewMonth) PlanMonth(EntityManager, clock, dispatcher);
             ReleaseDay(EntityManager, clock, dispatcher);
         }
@@ -114,19 +115,38 @@ namespace OpenSquare.Simulation.Services
             foreach (long job in late) dispatcher.Cancel(job, clock.Tick);
         }
 
-        /// <summary>Sends today's rounds out: one van call each.</summary>
+        /// <summary>Sends today's vans out, each with several rounds, and at a fast pace of the calendar standing for several vans (issue #1862).</summary>
         public static void ReleaseDay(EntityManager em, SimClock clock, ServiceDispatcher dispatcher)
         {
             PostalLedger ledger = PostalStore.Of(em);
-            List<PostRound> send = ledger.ReleaseDay();
-            if (dispatcher == null)
+            int weight = ServiceRounds.WeightOf(clock.TripSampleEvery);
+            // Calls waiting for a van, by the office that made them.
+            var waiting = new Dictionary<int, int>();
+            if (dispatcher != null)
             {
-                return; // no vans anywhere: the day's mail is due and not delivered
+                foreach (ServiceJob job in dispatcher.Jobs)
+                {
+                    if (job.Status != ServiceJobStatus.Waiting || job.Call.Kind != PostalRules.RoundKind) continue;
+                    int office = ledger.OfficeOf(job.Id);
+                    waiting.TryGetValue(office, out int n);
+                    waiting[office] = n + 1;
+                }
             }
 
-            ulong ticksPerDay = (ulong)(GameCalendar.MsPerDay / System.Math.Max(1, clock.CalendarMsPerTick));
-            foreach (PostRound r in send)
+            int Free(int office)
             {
+                waiting.TryGetValue(office, out int n);
+                return dispatcher == null ? 0 : dispatcher.Free(office) - n;
+            }
+
+            foreach (PostCall r in ledger.ReleaseDay(weight, office => dispatcher?.Fleet(office) ?? 0, Free))
+            {
+                if (dispatcher == null)
+                {
+                    ledger.Missed(r); // no vans anywhere: the day's mail is due and not delivered
+                    continue;
+                }
+
                 long job = dispatcher.Call(new ServiceCall
                 {
                     Category = PostalRules.Category,
@@ -134,11 +154,12 @@ namespace OpenSquare.Simulation.Services
                     X = r.X,
                     Z = r.Z,
                     ServiceSeconds = r.ServiceSeconds,
-                    Target = r.Id,
-                    Amount = r.DailyItems,
-                    ExpiresAfterTicks = ticksPerDay,
+                    Target = r.Round,
+                    Amount = r.Items,
+                    Weight = r.Weight,
+                    ExpiresAfterTicks = PostalRules.CallExpiresTicks,
                 }, clock.Tick);
-                ledger.Released(r.Id, job);
+                ledger.Released(r, job);
             }
         }
 
@@ -176,7 +197,7 @@ namespace OpenSquare.Simulation.Services
 
     /// <summary>
     /// The post in saved games (<see cref="PostalLedger.Write"/>): this month's
-    /// rounds and the van call each has out, mail due and delivered per office,
+    /// rounds, the mail waiting for a van and the calls out, mail due and delivered per office,
     /// last month's reliability, the totals. After the service vehicles (545),
     /// whose job ids it refers to. A save without it has no rounds planned
     /// until the next month, and every office at full reliability.

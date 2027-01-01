@@ -106,6 +106,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFullHospitalSendsTheAmbulanceToOneWithAFreeBed()
+        {
+            var care = new HealthCare { Today = 100 };
+            care.SetHospitals(new[]
+            {
+                new HospitalBeds { Id = 1, Beds = 1 },
+                new HospitalBeds { Id = 2, Beds = 5 },
+            });
+            for (int i = 0; i < 2; i++)
+            {
+                Emergency e = care.Report((uint)(i + 1), (ulong)(i + 1), 70, EmergencyCause.Illness, true, 0, 0, 0, uint.MaxValue);
+                care.TakeDue(0);
+                care.Resolve(e, 300, 1, true);
+            }
+
+            Assert.That(care.Inpatients[0].Hospital, Is.EqualTo(1), "its own while a bed is free");
+            Assert.That(care.Inpatients[1].Hospital, Is.EqualTo(2));
+            Assert.That(care.Month.Corridor, Is.EqualTo(0));
+
+            Assert.That(care.InpatientPeople(100), Is.EquivalentTo(new ulong[] { 1, 2 }));
+            Assert.That(care.InpatientPeople(100 + HealthRules.StayDays(true)), Is.Empty, "discharged that day");
+        }
+
+        [Test]
+        public void EmergenciesAreNotCountedTwiceInTheBeds()
+        {
+            Assert.That(HealthRules.BackgroundInpatients(100_000) + HealthRules.EmergencyInpatientsPer100k, Is.EqualTo(HealthRules.InpatientsPer100k));
+        }
+
+        [Test]
         public void WithoutHospitalsTheRegionTakesThem()
         {
             var care = new HealthCare();
@@ -188,6 +218,74 @@ namespace OpenSquare.Tests
             dispatcher.Update(1, null);
             Assert.That(care.Month.ByRegion, Is.EqualTo(1));
             Assert.That(care.OnCall, Is.Empty);
+        }
+
+        [Test]
+        public void EmergenciesNotDrivenToGoAsThoseThatAre()
+        {
+            // Four ambulances came in five minutes, four never came.
+            HealthCare care = WithHospital(beds: 5000);
+            for (int i = 0; i < 8; i++)
+            {
+                Emergency e = care.Report((uint)i, (ulong)i, 30, EmergencyCause.Accident, false, 0, 0, 0, uint.MaxValue);
+                care.TakeDue(0);
+                care.Called(e, i + 1);
+                if (i % 2 == 0) care.Arrived(i + 1, 300);
+                care.Finish(i + 1, 1, i % 2 != 0, 2100, missed: i % 2 != 0);
+            }
+
+            Assert.That(care.MissedBp, Is.EqualTo(5000));
+            Assert.That(care.Month.MeanResponseSeconds, Is.EqualTo(300));
+            int region = care.Month.ByRegion;
+            for (int i = 0; i < 1000; i++)
+            {
+                Emergency e = care.Report((uint)(100 + i), (ulong)(100 + i), 30, EmergencyCause.Accident, false, 0, 0, 0, 12345u * (uint)i, dispatch: false);
+                care.TakeDue(0);
+                care.ResolveUndriven(e, true);
+            }
+
+            Assert.That(care.Month.ByRegion - region, Is.InRange(430, 570), "half of them too");
+            Assert.That(care.Month.Emergencies, Is.EqualTo(1008));
+            Assert.That(care.Month.Timed, Is.EqualTo(4), "an estimate is no measurement");
+            Assert.That(care.Month.OnTime, Is.EqualTo(4));
+            Assert.That(care.Month.MeanResponseSeconds, Is.EqualTo(300));
+            Assert.That(care.MissedBp, Is.EqualTo(5000));
+
+            // The share is last month's while this one has had few; without ambulances all go to the region.
+            care.StartMonth();
+            Assert.That(care.MissedBp, Is.EqualTo(5000));
+            Emergency last = care.Report(1, 1, 30, EmergencyCause.Accident, false, 0, 0, 0, 0, dispatch: false);
+            care.TakeDue(0);
+            care.ResolveUndriven(last, false);
+            Assert.That(care.Month.ByRegion, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASaveBeforeEstimatesWereToldApartReads()
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(5L); // next id
+            w.Write(12); // today
+            foreach (int k in new[] { 1, 2 })
+            {
+                w.Write(10 * k); // emergencies
+                w.Write(6 * k); // by ambulance
+                w.Write(4 * k); // by the region
+                w.Write(1800L * k); // response seconds
+                w.Write(5 * k); // on time
+                for (int i = 0; i < 5; i++) w.Write(i);
+            }
+
+            for (int i = 0; i < 6; i++) w.Write(0); // pending, on call, inpatients, outcomes, hospitals, extra
+            ms.Position = 0;
+            var care = new HealthCare();
+            care.Read(new BinaryReader(ms), 1);
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            Assert.That(care.Month.MeanResponseSeconds, Is.EqualTo(300));
+            Assert.That(care.LastMonth.Timed, Is.EqualTo(12));
+            Assert.That(care.LastMonth.Missed, Is.Zero);
+            Assert.That(care.LastMonth.Critical, Is.EqualTo(4));
         }
 
         [Test]

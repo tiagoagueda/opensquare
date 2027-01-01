@@ -302,7 +302,7 @@ namespace OpenSquare.Simulation.Services
             care?.SetExtraInpatients(DiseaseRules.InpatientSource, Epidemics.Inpatients);
             month.PeakIll = Math.Max(month.PeakIll, ill.Count);
             IllToday = ill.Count;
-            Die(deaths);
+            Die(deaths, today);
             foreach ((Entity household, ulong person, string pathogen) dead in deaths) ill.Remove(dead.person);
             for (int k = 0; k < pathogens.Count; k++) Epidemics.NoteIll(pathogens[k].Id, illBy[k]);
             DiseaseSession.SetIll(ill);
@@ -322,41 +322,20 @@ namespace OpenSquare.Simulation.Services
             }
         }
 
-        /// <summary>The cases that did not survive: their jobs given back, the statistics counted.</summary>
-        void Die(List<(Entity household, ulong person, string pathogen)> deaths)
+        /// <summary>The cases that did not survive leave their households (<see cref="HouseholdLosses.Die"/>); each counts for its disease.</summary>
+        void Die(List<(Entity household, ulong person, string pathogen)> deaths, int today)
         {
             if (deaths.Count == 0) return;
-            int n = 0;
-            foreach ((Entity e, ulong id, string pathogen) in deaths)
+            var dead = new List<PersonDeath>(deaths.Count);
+            foreach ((Entity e, ulong id, string _) in deaths)
             {
-                if (!EntityManager.Exists(e)) continue;
-                DynamicBuffer<Person> members = EntityManager.GetBuffer<Person>(e);
-                for (int i = 0; i < members.Length; i++)
-                {
-                    if (members[i].Id != id) continue;
-                    if (members[i].JobId >= 0) CityMarkets.Jobs.Release(members[i].JobId, id);
-                    members.RemoveAt(i);
-                    Epidemics.CountDeath(pathogen);
-                    n++;
-                    break;
-                }
+                float3 home = EntityManager.GetComponentData<Household>(e).HomePosition;
+                dead.Add(new PersonDeath { Household = e, PersonId = id, X = home.x, Z = home.z });
             }
 
-            Epidemics.Month.Deaths += n;
-            if (n == 0) return;
-            using (EntityQuery q = EntityManager.CreateEntityQuery(typeof(PopulationStats)))
-            {
-                if (q.CalculateEntityCount() == 1)
-                {
-                    Entity statsEntity = q.GetSingletonEntity();
-                    PopulationStats stats = EntityManager.GetComponentData<PopulationStats>(statsEntity);
-                    stats.DeathsThisMonth += n;
-                    stats.DeathsThisYear += n;
-                    EntityManager.SetComponentData(statsEntity, stats);
-                }
-            }
-
-            HouseholdOps.RemoveEmptyHouseholds(EntityManager);
+            var died = new List<int>();
+            Epidemics.Month.Deaths += HouseholdLosses.Die(EntityManager, dead, today, died: died);
+            foreach (int i in died) Epidemics.CountDeath(deaths[i].pathogen);
         }
     }
 

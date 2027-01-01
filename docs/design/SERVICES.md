@@ -270,6 +270,11 @@ and an upgrade or relocate action.
   buildings cost less; the city's share (`ServiceOwnership.CityCost`)
   applies to the whole. The workers are paid their wage, net of income
   tax, by the economy at the month's end.
+- **What the cards show** (issue #1868): a building's card and the card by
+  the cursor show what the budget books, not the type's declared upkeep: the
+  city's share of the running costs and wages, at the game's upkeep scale
+  (`ServiceUpkeep.CityMonthlyCents`). Before placing, the wages are those of
+  all the posts at today's wages (`ServiceUpkeep.PlannedMonthlyCents`).
 - **Service level per category** (issue #282): `SetServiceLevelCommand`
   sets the share of a category's staff the city pays for, 0 to 100 %
   (`ServiceLevels`, full by default, saved in `services.levels`). The
@@ -519,6 +524,10 @@ demand). The pure rules are `Core/Services/Schooling.cs`:
   than none (`Schooling.CityPlaceQuality`, #1869). A library near home adds
   its `learning` points to either.
   Distance does not change the teaching, only the trip.
+- **Private schools** (#1869): pupils of a household enrolled at one
+  (docs/ECONOMY.md, "Private services") go to that firm and take no city
+  place. While an epidemic keeps schools shut, a month counts for
+  `Schooling.ClosedQualityPercent` (50 %) of the place's quality.
 - **Outcomes**: every month a pupil counts their place's quality into a
   running mean (`Person.SchoolMonths`, `Person.SchoolQuality`, over about
   two years, restarted when basic school ends and when secondary does).
@@ -624,25 +633,47 @@ Target = buildingId, Amount = kg, ExpiresAfterTicks = 0 }, tick)` and gets a
 job id. `Category` picks the fleet; `Kind` (or the category) picks the
 handler; `Target` and `Amount` are the service's own, kept and saved.
 
+**Calls that stand for several** (issue #1862). Days go by 7 to 90 times
+quicker than vehicles drive at the faster paces, so a call may stand for
+several of its kind: `ServiceCall.Weight`, from `SimClock.TripSampleEvery`
+as for trips and ambulances (`ServiceRounds.WeightOf`), fixed when the call
+is made, so a change of pace counts nothing twice. The vehicle on it stands
+for that many: `RoomLeft` is the room of all of them, each carries its share
+of the load, and on a round its next stop may be the square root of the
+weight times as far (`ServiceRounds.Reach`). What else the weight means is the
+service's own: see "Police", "Post", "Garbage" and "Deathcare". An ordinary
+call (weight 0 or 1) is one.
+
 **Dispatch**, every movement tick after traffic (`ServiceDispatchSystem`):
 
 1. Legs that ended move on: a vehicle that reached its call works there for
    the service time (`Arrived`), then sets off back (`Completed`); one back
    at its building is free again (`Returned`).
-2. Waiting calls, emergencies first, then oldest first, take the free
-   vehicle nearest them (straight line from its building, ties by building
-   id) among the open buildings of the category whose type has vehicles.
+2. Waiting calls, emergencies first, then oldest first, take a free
+   vehicle of the open buildings of the category whose type has vehicles:
+   of the three nearest in a straight line, the one that is there first by
+   road as the traffic is now (`IServiceTravelTimes`, ties by distance, then
+   building id); three more are tried while none of them has a way (#1867).
+   A building with no way there has no vehicle for the call. When nobody has,
+   it waits and asks again every 30 s, or every 5 minutes when it is no
+   emergency (`ServiceJob.RetryTick`).
    With no such building at all, a call fails at once (`NoFleet`); otherwise
    it waits, up to `ExpiresAfterTicks` when set (`Expired`).
 3. `Cancel(job)` ends a waiting call; a vehicle already out turns back when
    it gets there (`Failed` with `Cancelled`, at once).
 
 Each leg is a traffic agent (`ServiceTrafficRoads`: the road nearest each
-end within 500 m, a few lanes tried). With no traffic, no road or no route
-the leg is timed by an estimate (1.3 times the straight line at top speed,
-at least 5 s). Across a road edit agents the rebuilt traffic kept drive on;
-legs whose agent is gone end at once, as in a loaded game whose traffic
-lacks them. A vehicle whose building was pulled down ends its run after the
+end within 500 m, a few lanes tried; `ServiceDispatcher.NoRoute` when none
+leads there). Only on a map without traffic is a leg timed by an estimate
+(1.3 times the straight line at top speed, at least 5 s;
+`ServiceDispatcher.NoTraffic`). A vehicle traffic takes off the road before it
+is there (stuck in a jam, or a road edit it could not be carried across)
+goes on from where it was (`DriveLost`, `LoseAgents`); one whose place is not
+known, as in a loaded game whose traffic lacks it, starts its leg again
+(#1867). With no way on, or the fourth time on one leg, its call goes back to
+wait for another vehicle, keeping the time it was made, and it goes home. The way home
+always ends: with no way back, or the fourth time, it is timed by the estimate.
+A vehicle whose building was pulled down ends its run after the
 call, without `Returned`; one whose building closed still comes back.
 
 **Handlers.** `ServiceJobHandler` (override `Arrived`, `Completed`,
@@ -686,8 +717,7 @@ time). The buildings are read from the ECS whenever their ids, places,
 opening or staffing change (a hash, so a loaded game resyncs on the same
 tick as the running one).
 
-**Not yet:** nearest is straight line, not travel time (#280's reach could
-pick it); rounds pick the next stop greedily, nearest first, not a planned
+**Not yet:** rounds pick the next stop greedily, nearest first, not a planned
 route; vehicles
 are not reassigned on the way to a closer emergency; no UI for the calls
 or the vehicles beyond the traffic's drawing (a ground vehicle or a helicopter, clicked, shows its building, what it is doing, why it was sent and where the call is: #744); vehicles ahead don't pull
@@ -813,17 +843,40 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   minor, 25 % serious, 5 % violent. Each is an **emergency call**
   (`police.incident`) to the nearest free patrol car; unanswered after
   240 s of the movement clock (or with no police building at all) it is
-  given up (`Unanswered`). No police building with cars: no incidents are
-  drawn. Crime or a mod may report incidents of its own with
-  `PoliceDepartment.Report`.
+  given up (`Unanswered`). At the faster paces a car is called to one
+  incident in `SimClock.TripSampleEvery` (counted, not drawn: every so-many-th),
+  which stands for those since the last: all are counted answered or not,
+  with its response time, and its arrests are the chance times how many (#1862).
+  The call keeps the place and severity of each of them (`PoliceIncident.PlaceOf`),
+  so what follows from a crime happens once, where the crime was. No police
+  building with cars: nobody is called, and every incident drawn counts as
+  unanswered at once (#1867). Crime or a mod may report incidents of its own
+  with `PoliceDepartment.Report`.
+- **What they leave behind** (#1867): each arrest lowers crime within 300 m
+  for some months, each unanswered incident raises it for one or two
+  (the `crime-arrests` and `crime-missed` layers, docs/design/LAYERS.md
+  "Crime").
+- **Victims** (#1867): each serious incident takes money from a household
+  within 150 m, or, for 40 % of them near a shop or a restaurant, from its
+  takings: 400 € and 800 € times a half to one and a half, never more than
+  they have. A violent one hurts somebody of a household near, an emergency
+  for the health service ("Health" above), in as many cases as the harm
+  below. The harm is 30 % when the car is there within a minute, rises
+  straight to 100 % at ten minutes, and is 100 % when nobody comes
+  (`PoliceRules.HarmPercent`). It is applied at the start of the next day
+  (`PoliceSystem.ApplyHarms`), each crime once.
+- **Road crashes** with people hurt call the police too, by a kind of their
+  own (`police.crash`, `PoliceDepartment.ReportCrash`, #1867): blue lights
+  and presence, but no crime, so no arrest, no victim and no missed call.
 - **Arrests.** When the car gets there the incident ends in an arrest with
   a chance of 70 % within a minute, falling straight to 10 % at ten
   minutes. Each arrest raises `PoliceDepartment.Arrested` (a
-  `PoliceArrest`: incident, place, severity, building, tick) and is filed
-  with the courts as one case (`JusticeStore.FileCases`, #286), at
+  `PoliceArrest`: incident, place, severity, building, tick, how many) and is filed
+  with the courts, a case for each of them (`JusticeStore.FileArrests`, #286), at
   the end of the tick it was made.
 - **Patrols** (`PoliceDepartment.PlanPatrols`): every 30 s of the movement
-  clock, while no police call waits for a car, each police building keeps
+  clock, while no police call waits for a car (one no road leads to aside,
+  whose spot is passed over while it waits), each police building keeps
   half its cars (rounded down) for calls and sends the rest on patrol
   (`police.patrol`, not an emergency, 45 s at the stop): to the worst cell
   of the crime layer within its range (at most 2.5 km), counting crime less
@@ -832,7 +885,8 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   one and keeps one back.
 - **Presence**: patrols (60) and answered incidents (30) mark the saved
   number layer `police-presence` (64 m cells, 0 to 100, a 200 m disc,
-  keeping the larger), which halves each game day. Patrols avoid streets
+  keeping the larger), which halves each game day (at the faster paces every
+  7, 30 or 90 days: patrols go by the movement clock, and so must it). Patrols avoid streets
   just patrolled; crime reads it as deterrence (a quarter of it adds to
   the safety points, `Crime.Safety`, #287).
 - **Who builds them.** The ruleset's `services.police` entry: generic, the
@@ -842,11 +896,18 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   and `services.level` (#282, docs/GOVERNANCE.md). The base types are one
   police for all three rulesets: a separate state-run category
   (`police.state`, built in god mode) with the municipal police only
-  allowed to keep order and not answer crime calls is left for later.
+  allowed to keep order and not answer crime calls is left for later. Until
+  then the state's police count as 30 safety points everywhere
+  (`Crime.StatePoliceSafety`, #1867), at no cost to the city, and see to
+  every incident no car of the city comes to, in some five minutes
+  (`PoliceRules.StateResponseSeconds`, counted in `StateAnswered`): no missed
+  call, part of the harm, and no arrest in the city's figures.
 - **Saved** in `services.police` (docs/SAVES.md): the totals, the hour last
-  drawn, the open incidents and the arrests not yet filed; their calls
+  drawn, the open incidents, the harm not yet applied and the arrests not
+  yet filed; their calls
   are in `services.dispatch`. Stats: `PoliceDepartment.Stats` (incidents,
-  answered, arrests, unanswered, patrols, mean response).
+  answered, arrests, unanswered, patrols, crashes, victims and their losses,
+  mean response).
 
 Code: `Core/Services/Policing.cs` (pure), `Simulation/Services/PoliceSystem.cs`.
 Tests: `PoliceTests` (pure), `PoliceServiceContentTests` (Unity).
@@ -965,9 +1026,8 @@ has, so coverage never assigns them; they have no effects on homes.
 **The path from arrest to sentence** (`JusticeLedger`, pure, monthly):
 
 1. **Filed.** Cases enter the courts' backlog through
-   `JusticeStore.FileCases(em, n)`: the police file one per arrest (#285,
-   above); crime (#287) or a mod may file offences brought to court the
-   same way. Every month the rest of the justice system (the state's police,
+   `JusticeStore.FileCases(em, n)`: crime (#287) or a mod may file offences
+   brought to court. Every month the rest of the justice system (the state's police,
    private complaints) files a baseline of 3 cases per 10 000 residents
    (remainders carried, so small towns get theirs too).
 2. **Heard.** At the start of each month (`JusticeMonthSystem`, right after
@@ -975,30 +1035,44 @@ has, so coverage never assigns them; they have no effects on homes.
    capacity: each open courthouse's capacity times its staffing. A city
    with **no** courthouse (the usual case where the state runs them) sends
    its cases to the district court elsewhere, which hears 4 a month per
-   10 000 residents (at least 1); one whose courts are closed or unstaffed
+   10 000 residents (at least 1) and never less than a third of those
+   waiting (#1867); one whose courts are closed or unstaffed
    hears none, and the backlog grows.
+   **Arrests** by the city's police come by `JusticeStore.FileArrests` (#285,
+   above) and never wait (#1867): the city's courts hear them with the room
+   the other cases leave that month, the courts elsewhere hear the rest
+   (`JusticeMonth.HeardElsewhere`).
 3. **Sentenced.** 20 % of the cases heard end in prison; the rest are
    acquittals, fines and suspended sentences. Sentences are 6, 12, 24 and
-   60 months (40, 30, 20 and 10 % of them; the rounding goes to the short).
+   60 months (40, 30, 20 and 10 % of them; what rounding leaves each length
+   short of is carried over, so a small town gives long ones too, #1867).
 4. **Imprisoned.** Prisoners whose sentence is over go free first; the new
    ones then take places up to 150 % of the prisons' places (each open
    prison's capacity times its staffing; with no prison in the city, the
-   state's elsewhere: 12 places per 10 000 residents, at least 10). Beyond
-   that their sentences are suspended.
+   state's elsewhere: 12 places per 10 000 residents, at least 10, and as
+   many more as there are prisoners, #1867). Beyond
+   that their sentences are suspended. Those of arrests take the places the
+   others leave, up to 100 %, and the state's prisons hold the rest.
 
 **Deterrence** (`JusticeStore.Deterrence(em)`, `JusticeLedger.Deterrence`),
 0 to 100, reckoned every month: 100 less
 - 6 points per month of backlog beyond three months (the backlog over the
   courts' monthly capacity), at most 50;
 - 1 point per 2 % of prison occupancy over 100 %, at most 25;
-- up to 25 points for the share of the month's prison sentences suspended.
+- up to 25 points for the share of the month's prison sentences suspended;
+- 5 points in a city without a courthouse (#1867).
+
+Arrests count in none of these: with the two reckoned apart, police that
+make more arrests never cost deterrence, whatever courts the city has.
+Before #1867 they filled courts of a fixed size, and a station raised crime
+in every street it did not cover.
 
 **For crime (#287):** read `JusticeStore.Deterrence(em)` each month; 100 is
-a justice system that works (no change to crime), lower is more crime. That
-and `FileCases` are the whole interface.
+a justice system that works (no change to crime), lower is more crime. That,
+`FileCases` and `FileArrests` are the whole interface.
 
 The courts' and prisons' `Load` is the month's cases heard and the
-prisoners held, shared between the city's buildings by their room; the
+prisoners held in the city, shared between the city's buildings by their room; the
 building inspector shows it, the backlog in months, the occupancy and the
 deterrence.
 
@@ -1039,7 +1113,8 @@ system is `Simulation/Services/PostalSystem.cs`.
   coverage is assigned): every household gets 25 items a month, every
   active firm 20 per worker (at least 30). Mail goes to the post office
   serving the place (`ServedBy(x, z, "post")`: the month's assignment for
-  homes, the nearest office in reach for firms); mail no office serves is
+  homes, the nearest office in reach for firms, never a sorting centre,
+  which has no rounds); mail no office serves is
   counted as unserved and is not the city's to deliver.
 - **Sorting**: the share of the served mail the city's open sorting
   centres can sort (capacity times staffing over the mail,
@@ -1051,23 +1126,32 @@ system is `Simulation/Services/PostalSystem.cs`.
   and 600 items a day. A round parks at its stop nearest its middle and
   stands there 120 s plus 15 s a stop (at most 30 min, movement clock)
   while it is walked.
-- **Every day** (`PostalSystem.ReleaseDay`) each round's day of mail falls
-  due and the round is one call for a van (`ServiceCall`, category `post`,
-  kind `post.round`, `Target` the round, `Amount` its items), expiring
-  after one calendar day. The van that does it (`Completed`) delivers that
-  day's mail; a round whose van from an earlier day is still out is not
-  sent again, and a call that expires or finds no van (`Failed`) is a
-  missed round. The dispatcher sends the nearest post office's free van,
+- **Every day** (`PostalSystem.ReleaseDay`, `PostalLedger.ReleaseDay`) each
+  round's day of mail is added to what waits at its office, and the office's
+  free vans share it (#1862): a van takes the walkers of up to 10 rounds
+  (`PostalRules.RoundsPerVan`), who walk them at the same time; a call
+  stands for `SimClock.TripSampleEvery` vans and takes as many times 10 (mail held
+  since a faster pace still goes by that pace's, `PostCall.Weight`, so a change
+  of pace loses none). With no
+  van free the mail is held for one, until there is a full call's worth or it
+  has waited as many days as the call stands for. Each is one call
+  (`ServiceCall`, category `post`, kind `post.round`, `Target` the round it
+  parks at, `Amount` the items), which gives up after an hour of the movement
+  clock at any pace. The van that does it (`Completed`) delivers its mail; a
+  call that expires or finds no van (`Failed`) misses its rounds. Mail counts
+  as due, and as delivered, when its van is done or gives up. The dispatcher sends the nearest post office's free van,
   not necessarily the round's own office.
 - **Reliability**: at the end of the month, per office, the items delivered
   of those due, with the mail sorted out of town counting at 60 %
-  (`PostalRules.ReliabilityBp`); calls still out are cancelled (late).
+  (`PostalRules.ReliabilityBp`). Vans out at the end of a month go on and
+  count in the next; an office none of whose vans came back in a month keeps
+  the reliability it had.
   `ServiceCityLife.QualityOfLife` adds 5 % of a home's `post` points times
   its office's reliability (`PostalRules.QualityBonus`; full reliability
   before an office has a month behind it). So a post office whose vans
   cannot keep up, or a city that sorts nothing itself, adds less.
 
-Rounds are one call each to the round's parking stop, on the generic
+A van's rounds are one call to the parking stop of one of them, on the generic
 dispatcher with one call per run; they do not use #283's multi-stop rounds
 (`ServiceVehicles.Stops`), which would mean one call per stop per day.
 
@@ -1081,8 +1165,7 @@ rounds before the first month after a post office opens; the sorting
 centre's model is a zoned warehouse's; a privately run post still books
 its upkeep on the city's budget (the framework books every category);
 no inspector line yet for an office's reliability or rounds
-(`PostalStore.Of(em)` has them); the round times do not scale with the
-calendar pace (at a month an hour a van may not finish its rounds).
+(`PostalStore.Of(em)` has them).
 
 ## Fire: stations, building fires and engines (#288)
 
@@ -1292,14 +1375,21 @@ content `core.europe-waste/services/waste.lua`. Tests:
   building. A building pulled down goes with its waste (counted lost) and
   its call is cancelled.
 - **Calls.** A building with 100 kg or more, or with waste 3 days old, and
-  no call out, calls a truck: `ServiceCall { Category = "garbage", Kind =
-  "waste.collect", Target = plot key, Amount = kg }`, which gives up after
-  an hour of the movement clock (the building calls again the next day).
+  no call out, is due. A truck's stop stands for several neighbouring
+  buildings (`WasteLedger.Stops`, #1862): the one that is due and the nearest
+  others with waste and no call, within 150 m, up to 25 buildings and 3 t; it
+  parks at the one nearest their middle. A call that stands for several stops
+  (`ServiceCall.Weight`, by the pace) covers that many times the ground
+  and the waste, and up to that many times the buildings, as many as it takes for
+  the trucks free now to get round to all. Each stop is a `ServiceCall {
+  Category = "garbage", Kind = "waste.collect", Target = plot key of the parking
+  place, Amount = kg }`, which gives up after an hour of the movement clock
+  (the buildings call again the next day).
   With no depot at all (`ServiceDispatcher.HasFleet`) no calls are made and
   the waste piles up.
 - **Collection** (`WasteCollectionHandler`). On arrival the truck takes
-  what is there now, at most its room left, and the building may call
-  again; back at the depot each stop's load is delivered.
+  what is there now at the stop's buildings, in plot order, at most its room
+  left, and they may call again; back at the depot each stop's load is delivered.
 - **Where it goes: waste sinks.** `IWasteSink.Accept(load)` takes some or
   all of a truckload and says what it costs; the ledger's `Sinks` are tried
   in order, then `ExportWasteSink` takes the rest out of the map at € 140 a
@@ -1310,7 +1400,9 @@ content `core.europe-waste/services/waste.lua`. Tests:
   book their costs on `disposal:<kind>` lines or as their buildings' upkeep.
 - **Effects.** Waste of more than 3 days' output of the building is a
   nuisance, 0 to 100 at 14 days (`WasteRules.Nuisance`, read by place with
-  `WasteLedger.NuisanceAt`): it takes up to 20 points off the home's
+  `WasteLedger.NuisanceAt`; at the faster paces the days that pass in ten minutes
+  of the movement clock, 1, 5 or 15, are allowed for the truck to come,
+  `WasteLedger.GraceDays`): it takes up to 20 points off the home's
   quality of life (satisfaction) and 15 off its healthcare (health) in
   `ServiceCityLife`, and up to 30 % off the plot's value
   (`LandValueSession.PlotPermille`: rents and assessed values).
@@ -1442,11 +1534,18 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
 - **Deaths.** `LifeCycleSystem` keeps the day's deaths with their home
   (`LifeEvent.Home`, `LifeCycleSystem.DeathsToday`); `DeathcareSystem`, right
   after it each day (and before households take stock), hands them to the
-  ledger (`Died`). A city with no cemetery or crematorium at all leaves its
+  ledger (`Died`). Deaths in hospital, of a disease, in a disaster or a crash
+  are handed over where they are counted (`HouseholdLosses.Die`, #1866), so
+  each is told once. A city with no cemetery or crematorium at all leaves its
   dead to the region's undertakers at once (`Stats.Elsewhere`), as before.
+  The city pays them € 1 200 a body, whenever they take one, on the budget line
+  `undertakers:region` (#1867).
 - **Hearses.** Each day (`DeathcareLedger.Day`, in id order) a hearse is
   called (`deathcare` / `deathcare.body`, the deceased's id as `Target`) for
-  everyone at home, while some open cemetery or crematorium has room. The
+  everyone at home, while some open cemetery or crematorium has room. At the
+  faster paces a call stands for `SimClock.TripSampleEvery` hearses and
+  collects up to as many (#1862): the deceased join a call with room, the hearse on site
+  first, then one on its way, then one waiting, before another is made. The
   dispatcher sends the nearest free hearse; on arrival they are collected;
   back at its building they are buried or cremated there, else at the
   nearest building with room, else kept in its cold room until one has. With
@@ -1460,12 +1559,18 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
   building's load (`ServiceBuilding.Load`, set daily), against its capacity
   (graves are not scaled by staffing).
 - **Uncollected.** The deceased still at home (no room anywhere, or no free
-  hearse) since before today cost every home within 300 m 5 points of
+  hearse) since before today (and the days that pass in four minutes of the
+  movement clock at the faster paces, 2 or 6 at the two fastest) cost every home within 300 m 5 points of
   quality of life each (at most 25; `Deathcare.Penalty`) and half that in
   healthcare access, so satisfaction and, over time, health fall
   (`ServiceCityLife.DeathcarePenalty`). Nobody waits more than 10 days
-  (`Deathcare.MaxWaitDays`): then the family turns to the region
-  (`Stats.Overdue`), and so do the kept ones.
+  (`Deathcare.MaxWaitDays`), a hearse called or not, the days in the hearse
+  aside (`Deceased.HearseDays`: a month at the fastest pace): then the family turns to
+  the region (`Stats.Overdue`), and so do the kept ones. The hearse still
+  comes for the others it was called for.
+- **What the city gains.** Up to 3 points of quality of life in every home, by
+  the share of last month's dead the city laid to rest itself
+  (`DeathcareLedger.CareShare`, `Deathcare.QualityBonus`).
 - **Saved** in `services.deathcare` (docs/SAVES.md): the deceased waiting
   with their hearse calls, graves taken per cemetery, this month's
   cremations, totals. The buildings are read from the ECS by a hash (as the
@@ -1488,7 +1593,7 @@ so a home has a family doctor and a hospital at once:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `health.centre` Health centre | `health` | `core.europe-city/health-centre` | 12 000 residents | | 75 / 2 | | 160 000 | 3 500 000 |
 | `health.clinic` Medical clinic | `health` | `core.europe-services/medical-clinic` | 8 000 residents | | 80 / 2 | | 190 000 | 4 500 000 |
-| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 120 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
+| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 115 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
 | `health.ambulance-station` Ambulance station (#890) | `hospitals` | `core.europe-services/ambulance-station` | 0 (no catchment of its own) | | | 4 | 110 000 | 3 000 000 |
 
 All but the ambulance station are driven to (10 and 20 minute catchments).
@@ -1535,8 +1640,12 @@ them, by cause and age, are life-threatening. Each happens at a random
 time of the day; when it is due an ambulance is called
 (`ServiceDispatchSystem.Of(world).Call(..., Emergency = true)`, category
 `hospitals`, kind `health.emergency`, handler `AmbulanceHandler`). At the
-faster paces one call in `TripSampling.SampleEvery` drives; the others take
-the month's mean response time.
+faster paces one call in `TripSampling.SampleEvery` drives; the others go as
+those did (`HealthCare.ResolveUndriven`, #1867): the same share of them is
+left to the region's ambulance after the wait (`MissedBp`: this month's calls
+that expired, or last month's), and the others take the mean response time.
+The mean and the share on time are of driven calls only; an estimate does not
+go into them.
 
 - **Response**: the time from the call to the ambulance's arrival
   (movement clock). Up to 8 minutes is full care, falling to 30 % at 30
@@ -1544,8 +1653,8 @@ the month's mean response time.
   within 15 minutes (`Expired`), the region's ambulance comes in 20
   minutes (plus the wait) and takes the patient to the region's hospital.
 - **Admission**: every life-threatening patient and 30 % of the others are
-  admitted, to the ambulance's own hospital (or the one with most beds
-  free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
+  admitted, to the ambulance's own hospital while it has a free bed (else
+  the one with most beds free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
   the care), the region's hospital gives 85 %. The rest are treated and
   sent home.
 - **Outcome**: an emergency takes 25 health points (8 when not
@@ -1557,9 +1666,12 @@ the month's mean response time.
   next morning (deaths give their job back and count in the population
   statistics).
 - **Beds**: a hospital's beds are its type's times its staffing; the
-  people of its catchment take 2.7 beds per 1 000 (planned care, chronic
-  illness, births: Portugal's 3.2 beds per 1 000 at 85 %), and the
-  emergencies admitted the rest.
+  people of its catchment take 2.7 beds per 1 000 in all (Portugal's 3.2
+  beds per 1 000 at 85 %): 2.0 for planned care, chronic illness and births,
+  and about 0.7 the emergencies admitted one by one. Each hospital's
+  capacity is set from its beds, about 3 beds per 1 000 it serves, so one
+  at full staff and rated capacity is under full.
+- **Patients** stay in hospital: they make no trips until discharged (#1869).
 
 **Hook for disease (#290).** `HealthSystem.CareOf(world)` is the
 `HealthCare`: `Report(...)` adds an emergency (`EmergencyCause.Disease`;
@@ -1696,8 +1808,7 @@ worked out each morning from saved state (`DiseaseSession.IllToday`), not
 saved. **Not yet:** no UI panel, map mode or info view for disease (the
 console only); the campaign costs nothing; the vaccine is for flu only;
 contacts at work and school mix the whole city alike, not by workplace or
-school; the homeless have no emergencies (as #289); disease deaths are not
-collected by the hearses (#291 collects the life table's); absences take
+school; the homeless have no emergencies (as #289); absences take
 the trips away but the economy does not yet lose the day's work; no
 heat-related illness beyond #289's emergencies.
 

@@ -12,8 +12,9 @@ namespace OpenSquare.Simulation.People
     /// city with the neighbours, <see cref="NeighbourMigration"/>), the
     /// neighbouring municipalities move on a month (<see cref="NeighbourSet.AdvanceMonth"/>,
     /// issue #334). The governed city takes part in the region's average
-    /// attractiveness with its residents, its unemployment and its households'
-    /// average satisfaction (standing in for its quality of life). The
+    /// attractiveness with its residents and with what its own newcomers go by
+    /// (issue #1865): its unemployment, last month's average quality of life at
+    /// its homes, its open jobs and its job seekers. The
     /// neighbours are seeded from the map's territory the first time, and
     /// installed as <see cref="CityMarkets.Neighbours"/> for migration.
     /// </summary>
@@ -38,7 +39,7 @@ namespace OpenSquare.Simulation.People
             if (SystemAPI.TryGetSingleton(out PopulationStats stats) && stats.Residents > 0)
             {
                 governedPopulation = stats.Residents;
-                governedAttractiveness = NeighbourSet.Attraction(stats.UnemploymentPermille, stats.AverageSatisfaction, 0, 0);
+                governedAttractiveness = NeighbourSet.Attraction(stats.UnemploymentPermille, stats.HomeQuality, HouseholdMonthSystem.OpenJobs(), stats.JobSeekers);
             }
 
             Advance(clock, governedAttractiveness, governedPopulation);

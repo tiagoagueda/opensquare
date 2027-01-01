@@ -356,6 +356,82 @@ namespace OpenSquare.Tests
             Assert.That(CityMarkets.Housing.VacantHomes, Is.Zero);
         }
 
+        /// <summary>A town of one household that lost someone, judged last month, with numbers that are easy to find in the bytes.</summary>
+        World AfterALoss(out uint id, out PopulationStats stats)
+        {
+            World a = NewWorld();
+            EntityManager em = a.EntityManager;
+            Settle(a, 10, 10, 1);
+            using EntityQuery q = em.CreateEntityQuery(typeof(Household), typeof(Person));
+            Entity e = q.GetSingletonEntity();
+            Household h = em.GetComponentData<Household>(e);
+            h.LostMember = true;
+            h.MortgagePaymentCents = 0x5A17C3E9;
+            em.SetComponentData(e, h);
+            id = h.Id;
+            stats = em.GetComponentData<PopulationStats>(People(em));
+            stats.AverageHomeQuality = 0x6B2D91F3;
+            stats.HomeQualityHouseholds = 0x7C3E82A5;
+            em.SetComponentData(People(em), stats);
+            return a;
+        }
+
+        /// <summary>Where a number stands in the bytes; there must be one such place.</summary>
+        static int Find(byte[] data, int value)
+        {
+            byte[] bytes = System.BitConverter.GetBytes(value);
+            int found = -1;
+            for (int i = 0; i + 4 <= data.Length; i++)
+            {
+                if (data[i] != bytes[0] || data[i + 1] != bytes[1] || data[i + 2] != bytes[2] || data[i + 3] != bytes[3]) continue;
+                Assert.That(found, Is.EqualTo(-1), "one place only");
+                found = i;
+            }
+
+            Assert.That(found, Is.GreaterThanOrEqualTo(0));
+            return found;
+        }
+
+        [Test]
+        public void ALossAndTheHomesQualityComeBack()
+        {
+            World a = AfterALoss(out uint id, out PopulationStats stats);
+            List<SaveChunk> chunks = Save(a);
+            World b = NewWorld();
+            Load(b, chunks);
+            Assert.That(Households(b.EntityManager)[id].Household.LostMember, Is.True);
+            Assert.That(b.EntityManager.GetComponentData<PopulationStats>(People(b.EntityManager)), Is.EqualTo(stats));
+            AssertSameBytes(chunks, Save(b));
+        }
+
+        [Test]
+        public void ASaveOfVersion8IsReadWithoutThem()
+        {
+            // Version 9 added a byte after the mortgage's instalment and eight at the end of the statistics (issues #1865 and #1866).
+            World a = AfterALoss(out uint id, out PopulationStats stats);
+            SaveChunk now = Save(a)[0];
+            var old = new List<byte>(now.Data);
+            int loss = Find(now.Data, 0x5A17C3E9) + 4, quality = Find(now.Data, 0x6B2D91F3);
+            Assert.That(quality, Is.LessThan(loss));
+            Assert.That(now.Data[loss], Is.EqualTo(1));
+            old.RemoveAt(loss);
+            old.RemoveRange(quality, PopulationStats.HomeQualityFieldsBytes);
+
+            World b = NewWorld();
+            Load(b, new List<SaveChunk> { new SaveChunk(now.Id, 8, old.ToArray()) });
+            Saved read = Households(b.EntityManager)[id];
+            Saved written = Households(a.EntityManager)[id];
+            Assert.That(read.Household.LostMember, Is.False);
+            Assert.That(read.Household.MortgagePaymentCents, Is.EqualTo(0x5A17C3E9));
+            Assert.That(read.Household.CashCents, Is.EqualTo(written.Household.CashCents));
+            Assert.That(read.Members.Length, Is.EqualTo(written.Members.Length));
+            for (int i = 0; i < read.Members.Length; i++) Assert.That(read.Members[i].Id, Is.EqualTo(written.Members[i].Id));
+            PopulationStats s = b.EntityManager.GetComponentData<PopulationStats>(People(b.EntityManager));
+            Assert.That(s.HomeQuality, Is.EqualTo(PopulationStats.NeutralHomeQuality), "nobody has judged the town yet");
+            stats.AverageHomeQuality = stats.HomeQualityHouseholds = 0;
+            Assert.That(s, Is.EqualTo(stats), "every other number is where it was");
+        }
+
         [Test]
         public void APanelCountAtNoonWritesNothingAndCountsAsTheDailyCount()
         {

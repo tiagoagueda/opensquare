@@ -413,14 +413,19 @@ namespace OpenSquare.Simulation.People
 
     /// <summary>
     /// The job market while the economy hires: the people model takes no
-    /// jobs itself (job seekers wait for <see cref="IHouseholdDirectory.SetEmployment"/>)
+    /// jobs itself, only sees how many are open (job seekers wait for <see cref="IHouseholdDirectory.SetEmployment"/>)
     /// and records who left a job, so the economy can free the place.
     /// </summary>
     public sealed class EconomyJobs : IJobMarket
     {
         readonly List<(long personId, int firmId)> m_Leavers = new List<(long, int)>();
 
-        public int OpenJobs(SkillLevel skill) => 0;
+        /// <summary>The vacancies of the economy's firms and public services at this skill after the last hiring (issue #1865), saved with it.</summary>
+        public int OpenJobs(SkillLevel skill)
+        {
+            SkillMarket[] labour = EconomySession.Current?.Labour;
+            return labour != null && (int)skill < labour.Length ? math.max(0, labour[(int)skill].Vacancies) : 0;
+        }
 
         public bool TryHire(SkillLevel skill, float3 home, out JobOffer job)
         {

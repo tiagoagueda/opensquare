@@ -13,10 +13,25 @@ namespace OpenSquare.Core.Services
         /// <summary>Cases reaching the courts each month per 10 000 residents from the rest of the justice system (the state's police, complaints), whatever the city's own police do.</summary>
         public const int BaselineCasesPer10k = 3;
 
-        /// <summary>Without a courthouse in the city, the district court elsewhere hears this many of the city's cases a month per 10 000 residents (at least one).</summary>
+        /// <summary>
+        /// Without a courthouse in the city, the district court elsewhere hears this many of the city's cases a month per 10 000 residents
+        /// (at least one), and more when more wait (<see cref="StandInBacklogMonths"/>, issue #1867).
+        /// </summary>
         public const int StandInCourtCasesPer10k = 4;
 
-        /// <summary>Without a prison in the city, the state's prisons elsewhere hold this many of its prisoners per 10 000 residents (at least ten).</summary>
+        /// <summary>The district court elsewhere hears at least one in this many of the cases waiting each month, so its backlog stays within the grace (issue #1867).</summary>
+        public const int StandInBacklogMonths = 3;
+
+        /// <summary>
+        /// Deterrence points a city without a courthouse lacks: justice is far away (issue #1867). The same however many
+        /// cases there are, so an arrest never costs deterrence.
+        /// </summary>
+        public const int NoCourtPenalty = 5;
+
+        /// <summary>
+        /// Without a prison in the city, the state's prisons elsewhere have this many places for it per 10 000 residents (at least ten),
+        /// and as many more as it has prisoners (issue #1867).
+        /// </summary>
         public const int StandInPrisonPlacesPer10k = 12;
 
         /// <summary>Per cent of the cases heard that end in a prison sentence; the rest are acquittals, fines and suspended sentences.</summary>
@@ -112,8 +127,14 @@ namespace OpenSquare.Core.Services
     /// <summary>What the justice system did in the last month.</summary>
     public struct JusticeMonth
     {
+        /// <summary>Cases filed, arrests among them.</summary>
         public int Filed;
+
+        /// <summary>Cases heard, those heard elsewhere among them (<see cref="HeardElsewhere"/>).</summary>
         public int Heard;
+
+        /// <summary>Of <see cref="Heard"/>, those the courts elsewhere heard: all without a courthouse, else the arrests the city's own had no room for.</summary>
+        public int HeardElsewhere;
 
         /// <summary>Prison sentences handed down.</summary>
         public int Sentenced;
@@ -130,15 +151,20 @@ namespace OpenSquare.Core.Services
 
     /// <summary>
     /// The path from arrest to sentence (issue #286), city-wide and
-    /// deterministic: cases are filed (<see cref="FileCases"/>: arrests by the
-    /// police, #285; crimes brought to court, #287; and a baseline from the
-    /// rest of the justice system) into the courts' backlog; each month the
+    /// deterministic: cases are filed (<see cref="FileCases"/>: a baseline from the
+    /// rest of the justice system, and crimes brought to court, #287) into the courts' backlog; each month the
     /// courts hear as many as their capacity allows, a share of them end in
     /// prison sentences of fixed lengths, and the prisons take the convicts
     /// up to <see cref="JusticeRules.MaxOccupancyPercent"/> of their places
     /// (beyond it the sentence is suspended). A long backlog, overcrowded
     /// prisons and suspended sentences lower <see cref="Deterrence"/>, which
     /// crime reads. Prisoners are counts, not people taken out of households.
+    ///
+    /// The arrests of the city's police (<see cref="FileArrests"/>, #285) never
+    /// wait and never lower deterrence (issue #1867): the city's courts and
+    /// prisons take them with the room the other cases leave, the state's
+    /// elsewhere take the rest. Otherwise police that do their work would
+    /// raise crime in the whole city. So the two are reckoned apart, remainders included.
     /// Integer arithmetic with carried remainders, so the same everywhere.
     /// </summary>
     public sealed class JusticeLedger
@@ -146,15 +172,15 @@ namespace OpenSquare.Core.Services
         /// <summary>Months run so far: release dates count from it.</summary>
         public int Month { get; private set; }
 
-        /// <summary>Cases waiting to be heard.</summary>
+        /// <summary>Cases waiting to be heard (not the month's arrests, which do not wait).</summary>
         public int Backlog { get; private set; }
 
-        /// <summary>Prisoners serving sentences now.</summary>
-        public int Inmates { get; private set; }
+        /// <summary>Prisoners serving sentences now, in the city and elsewhere.</summary>
+        public int Inmates => m_Cases.Inmates + m_Arrests.Inmates;
 
         /// <summary>
         /// 0 to 100: how sure and swift punishment is. 100 when cases are heard
-        /// within three months, the prisons are within their places and no
+        /// within three months in the city, the prisons are within their places and no
         /// sentence is suspended; crime (#287) treats 100 as the norm and
         /// lower values as more crime. Recomputed every month.
         /// </summary>
@@ -169,19 +195,134 @@ namespace OpenSquare.Core.Services
         public long TotalSuspended { get; private set; }
 
         int m_FiledThisMonth;
+        int m_ArrestsThisMonth;
         int m_BaselineCarry;
-        int m_CustodyCarry;
 
-        // Release month -> prisoners released then. Sorted, so saves and releases go in order.
-        readonly SortedDictionary<int, int> m_Releases = new SortedDictionary<int, int>();
+        // The convicts of the cases that wait their turn, and of the arrests: apart, so arrests change nothing for the others.
+        readonly Convicts m_Cases = new Convicts();
+        readonly Convicts m_Arrests = new Convicts();
+
+        /// <summary>Convicts on their way through the prisons, with the remainders of their sentences.</summary>
+        sealed class Convicts
+        {
+            public int Inmates;
+            public int CustodyCarry;
+
+            /// <summary>What each length of <see cref="JusticeRules.SentenceMonths"/> is owed, hundredths of a sentence; they add up to nothing.</summary>
+            public readonly int[] LengthCarry = new int[JusticeRules.SentenceMonths.Length];
+
+            // Release month -> prisoners released then. Sorted, so saves and releases go in order.
+            public readonly SortedDictionary<int, int> Releases = new SortedDictionary<int, int>();
+
+            /// <summary>Prison sentences among <paramref name="heard"/> cases, the remainder carried.</summary>
+            public int Sentence(int heard)
+            {
+                long custody = (long)heard * JusticeRules.CustodialPercent + CustodyCarry;
+                CustodyCarry = (int)(custody % 100);
+                return (int)(custody / 100);
+            }
+
+            /// <summary>Frees those whose sentence is over by <paramref name="month"/>.</summary>
+            public int Release(int month)
+            {
+                int released = 0;
+                while (Releases.Count > 0)
+                {
+                    int first = FirstKey();
+                    if (first > month) break;
+                    released += Releases[first];
+                    Releases.Remove(first);
+                }
+
+                Inmates -= released;
+                return released;
+            }
+
+            /// <summary>
+            /// Takes in <paramref name="count"/>, each length its share of them: whole hundreds at once, the rest one by one to the
+            /// length owed most (the shorter of equals), what is owed carried to the next month (issue #1867).
+            /// </summary>
+            public void Admit(int count, int month)
+            {
+                if (count <= 0) return;
+                int[] shares = JusticeRules.SentencePercent;
+                var given = new int[shares.Length];
+                for (int i = 0; i < shares.Length; i++) given[i] = count / 100 * shares[i];
+                for (int k = count % 100; k > 0; k--)
+                {
+                    int most = 0;
+                    for (int i = 0; i < shares.Length; i++)
+                    {
+                        LengthCarry[i] += shares[i];
+                        if (LengthCarry[i] > LengthCarry[most]) most = i;
+                    }
+
+                    LengthCarry[most] -= 100;
+                    given[most]++;
+                }
+
+                for (int i = 0; i < given.Length; i++)
+                {
+                    if (given[i] <= 0) continue;
+                    int release = month + JusticeRules.SentenceMonths[i];
+                    Releases[release] = (Releases.TryGetValue(release, out int had) ? had : 0) + given[i];
+                }
+
+                Inmates += count;
+            }
+
+            int FirstKey()
+            {
+                foreach (int k in Releases.Keys) return k;
+                return int.MaxValue;
+            }
+
+            public void WriteReleases(BinaryWriter w)
+            {
+                w.Write(Releases.Count);
+                foreach (KeyValuePair<int, int> kv in Releases)
+                {
+                    w.Write(kv.Key);
+                    w.Write(kv.Value);
+                }
+            }
+
+            public void ReadReleases(BinaryReader r)
+            {
+                int n = r.ReadInt32();
+                if (n < 0 || n > 1_000_000) throw new InvalidDataException("justice: bad release count");
+                for (int i = 0; i < n; i++)
+                {
+                    int month = r.ReadInt32();
+                    Releases[month] = r.ReadInt32();
+                }
+            }
+
+            public void WriteLengths(BinaryWriter w)
+            {
+                w.Write(LengthCarry.Length);
+                foreach (int c in LengthCarry) w.Write(c);
+            }
+
+            public void ReadLengths(BinaryReader r)
+            {
+                int n = r.ReadInt32();
+                if (n < 0 || n > 100) throw new InvalidDataException("justice: bad sentence count");
+                for (int i = 0; i < n; i++)
+                {
+                    int c = r.ReadInt32();
+                    if (n == LengthCarry.Length) LengthCarry[i] = Math.Max(-100, Math.Min(100, c));
+                }
+            }
+        }
 
         /// <summary>Changes whenever cases are filed or a month is run.</summary>
         public int Version { get; private set; }
 
         /// <summary>
-        /// Files <paramref name="cases"/> cases with the courts: the one way
-        /// into the justice system. The police (#285) call it for arrests, crime
-        /// (#287) for offences brought to court. Negative counts are ignored.
+        /// Files <paramref name="cases"/> cases with the courts, to wait their
+        /// turn: crime (#287) or a mod for offences brought to court. Arrests go
+        /// through <see cref="FileArrests"/>. Negative counts are ignored.
         /// </summary>
         public void FileCases(int cases)
         {
@@ -192,16 +333,35 @@ namespace OpenSquare.Core.Services
             Version++;
         }
 
+        /// <summary>
+        /// Files the cases of <paramref name="arrests"/> arrests by the city's police (#285): heard this month, in the
+        /// city's courts as far as the other cases leave room, else elsewhere (issue #1867). Negative counts are ignored.
+        /// </summary>
+        public void FileArrests(int arrests)
+        {
+            if (arrests <= 0) return;
+            m_ArrestsThisMonth = (int)Math.Min(int.MaxValue, (long)m_ArrestsThisMonth + arrests);
+            TotalFiled += arrests;
+            Version++;
+        }
+
         /// <summary>The backlog in months of the courts' capacity, in tenths (999 when the courts hear nothing).</summary>
         public int BacklogMonthsTenths => BacklogTenths(Backlog, Last.CourtCases);
 
-        /// <summary>Prisoners over places, per cent.</summary>
-        public int OccupancyPercent => Occupancy(Inmates, Last.PrisonPlaces);
+        /// <summary>
+        /// Prisoners in the city's own prisons: all but the arrested ones its places have no room for, who are held elsewhere
+        /// (as all are without a prison).
+        /// </summary>
+        public int HeldHere => Last.PrisonStandIn ? 0 : m_Cases.Inmates + Math.Min(m_Arrests.Inmates, Math.Max(0, Last.PrisonPlaces - m_Cases.Inmates));
+
+        /// <summary>Prisoners over places, per cent, in the city's prisons (without one, in those elsewhere).</summary>
+        public int OccupancyPercent => Occupancy(Last.PrisonStandIn ? Inmates : HeldHere, Last.PrisonPlaces);
 
         /// <summary>
         /// One month of justice: the baseline cases are filed, the courts hear
         /// what they can, prisoners whose sentence is over go free, the new
         /// convicts go to prison while there is room, and deterrence is reckoned.
+        /// Without a courthouse or a prison those elsewhere take whatever there is.
         /// </summary>
         public JusticeMonth RunMonth(JusticeCapacity capacity, int residents)
         {
@@ -209,71 +369,46 @@ namespace OpenSquare.Core.Services
             m_BaselineCarry = (int)(baseline % 10_000);
             FileCases((int)(baseline / 10_000));
 
+            int arrests = m_ArrestsThisMonth;
+            int court = Math.Max(0, capacity.CourtCases);
+            if (capacity.CourtStandIn) court = Math.Max(court, (int)(((long)Backlog + JusticeRules.StandInBacklogMonths - 1) / JusticeRules.StandInBacklogMonths));
             var m = new JusticeMonth
             {
-                Filed = m_FiledThisMonth,
-                CourtCases = Math.Max(0, capacity.CourtCases),
+                Filed = (int)Math.Min(int.MaxValue, (long)m_FiledThisMonth + arrests),
+                CourtCases = court,
                 PrisonPlaces = Math.Max(0, capacity.PrisonPlaces),
                 CourtStandIn = capacity.CourtStandIn,
                 PrisonStandIn = capacity.PrisonStandIn,
             };
             m_FiledThisMonth = 0;
+            m_ArrestsThisMonth = 0;
 
-            m.Heard = Math.Min(Backlog, m.CourtCases);
-            Backlog -= m.Heard;
+            int heard = Math.Min(Backlog, court);
+            Backlog -= heard;
+            m.Heard = (int)Math.Min(int.MaxValue, (long)heard + arrests);
+            m.HeardElsewhere = capacity.CourtStandIn ? m.Heard : Math.Max(0, arrests - (court - heard));
             TotalHeard += m.Heard;
 
-            long custody = (long)m.Heard * JusticeRules.CustodialPercent + m_CustodyCarry;
-            m_CustodyCarry = (int)(custody % 100);
-            m.Sentenced = (int)(custody / 100);
+            int sentenced = m_Cases.Sentence(heard), arrested = m_Arrests.Sentence(arrests);
+            m.Sentenced = sentenced + arrested;
+            m.Released = m_Cases.Release(Month) + m_Arrests.Release(Month);
 
-            while (m_Releases.Count > 0)
-            {
-                int first = FirstKey();
-                if (first > Month) break;
-                m.Released += m_Releases[first];
-                m_Releases.Remove(first);
-            }
-
-            Inmates -= m.Released;
-
-            long room = (long)m.PrisonPlaces * JusticeRules.MaxOccupancyPercent / 100 - Inmates;
-            int admitted = (int)Math.Max(0, Math.Min(m.Sentenced, room));
-            m.Suspended = m.Sentenced - admitted;
-            Admit(admitted);
-            TotalImprisoned += admitted;
+            long room = capacity.PrisonStandIn ? long.MaxValue : (long)m.PrisonPlaces * JusticeRules.MaxOccupancyPercent / 100 - m_Cases.Inmates;
+            int admitted = (int)Math.Max(0, Math.Min(sentenced, room));
+            m.Suspended = sentenced - admitted;
+            m_Cases.Admit(admitted, Month);
+            m_Arrests.Admit(arrested, Month);
+            TotalImprisoned += admitted + arrested;
             TotalSuspended += m.Suspended;
+            if (capacity.PrisonStandIn) m.PrisonPlaces = Math.Max(m.PrisonPlaces, Inmates);
 
-            Deterrence = DeterrenceOf(Backlog, m.CourtCases, Inmates, m.PrisonPlaces, m.Sentenced, m.Suspended);
+            // Of the cases that wait their turn only: an arrest costs no deterrence.
+            int deterrence = DeterrenceOf(Backlog, court, m_Cases.Inmates, m.PrisonPlaces, sentenced, m.Suspended);
+            Deterrence = Math.Max(0, deterrence - (capacity.CourtStandIn ? JusticeRules.NoCourtPenalty : 0));
             Last = m;
             Month++;
             Version++;
             return m;
-        }
-
-        void Admit(int count)
-        {
-            if (count <= 0) return;
-            int[] months = JusticeRules.SentenceMonths;
-            int[] shares = JusticeRules.SentencePercent;
-            int given = 0;
-            for (int i = months.Length - 1; i >= 0; i--)
-            {
-                // Longest first takes its floor; the shortest takes what is left, so short sentences get the rounding.
-                int n = i == 0 ? count - given : count * shares[i] / 100;
-                if (n <= 0) continue;
-                int release = Month + months[i];
-                m_Releases[release] = (m_Releases.TryGetValue(release, out int had) ? had : 0) + n;
-                given += n;
-            }
-
-            Inmates += count;
-        }
-
-        int FirstKey()
-        {
-            foreach (int k in m_Releases.Keys) return k;
-            return int.MaxValue;
         }
 
         /// <summary>The backlog in tenths of months of capacity.</summary>
@@ -330,18 +465,19 @@ namespace OpenSquare.Core.Services
             return shares;
         }
 
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 arrests apart from the cases that wait, and the remainders of the sentences' lengths (issue #1867).</summary>
+        public const int SaveVersion = 2;
 
         public void Write(BinaryWriter w)
         {
             w.Write(SaveVersion);
             w.Write(Month);
             w.Write(Backlog);
-            w.Write(Inmates);
+            w.Write(m_Cases.Inmates);
             w.Write(Deterrence);
             w.Write(m_FiledThisMonth);
             w.Write(m_BaselineCarry);
-            w.Write(m_CustodyCarry);
+            w.Write(m_Cases.CustodyCarry);
             w.Write(TotalFiled);
             w.Write(TotalHeard);
             w.Write(TotalImprisoned);
@@ -355,32 +491,34 @@ namespace OpenSquare.Core.Services
             w.Write(Last.PrisonPlaces);
             w.Write(Last.CourtStandIn);
             w.Write(Last.PrisonStandIn);
-            w.Write(m_Releases.Count);
-            foreach (KeyValuePair<int, int> kv in m_Releases)
-            {
-                w.Write(kv.Key);
-                w.Write(kv.Value);
-            }
+            m_Cases.WriteReleases(w);
+
+            // Version 2.
+            m_Cases.WriteLengths(w);
+            w.Write(Last.HeardElsewhere);
+            w.Write(m_ArrestsThisMonth);
+            w.Write(m_Arrests.Inmates);
+            w.Write(m_Arrests.CustodyCarry);
+            m_Arrests.WriteLengths(w);
+            m_Arrests.WriteReleases(w);
         }
 
         public static JusticeLedger Read(BinaryReader r)
         {
             int version = r.ReadInt32();
             if (version < 1 || version > SaveVersion) throw new InvalidDataException($"justice: unknown version {version}");
-            var j = new JusticeLedger
-            {
-                Month = r.ReadInt32(),
-                Backlog = r.ReadInt32(),
-                Inmates = r.ReadInt32(),
-                Deterrence = r.ReadInt32(),
-                m_FiledThisMonth = r.ReadInt32(),
-                m_BaselineCarry = r.ReadInt32(),
-                m_CustodyCarry = r.ReadInt32(),
-                TotalFiled = r.ReadInt64(),
-                TotalHeard = r.ReadInt64(),
-                TotalImprisoned = r.ReadInt64(),
-                TotalSuspended = r.ReadInt64(),
-            };
+            var j = new JusticeLedger();
+            j.Month = r.ReadInt32();
+            j.Backlog = r.ReadInt32();
+            j.m_Cases.Inmates = r.ReadInt32();
+            j.Deterrence = r.ReadInt32();
+            j.m_FiledThisMonth = r.ReadInt32();
+            j.m_BaselineCarry = r.ReadInt32();
+            j.m_Cases.CustodyCarry = r.ReadInt32();
+            j.TotalFiled = r.ReadInt64();
+            j.TotalHeard = r.ReadInt64();
+            j.TotalImprisoned = r.ReadInt64();
+            j.TotalSuspended = r.ReadInt64();
             j.Last = new JusticeMonth
             {
                 Filed = r.ReadInt32(),
@@ -393,14 +531,21 @@ namespace OpenSquare.Core.Services
                 CourtStandIn = r.ReadBoolean(),
                 PrisonStandIn = r.ReadBoolean(),
             };
-            int n = r.ReadInt32();
-            if (n < 0 || n > 1_000_000) throw new InvalidDataException("justice: bad release count");
-            for (int i = 0; i < n; i++)
+            j.m_Cases.ReadReleases(r);
+            if (version < 2)
             {
-                int month = r.ReadInt32();
-                j.m_Releases[month] = r.ReadInt32();
+                // Arrests and other cases were one: they all wait their turn.
+                j.Last.HeardElsewhere = j.Last.CourtStandIn ? j.Last.Heard : 0;
+                return j;
             }
 
+            j.m_Cases.ReadLengths(r);
+            j.Last.HeardElsewhere = r.ReadInt32();
+            j.m_ArrestsThisMonth = r.ReadInt32();
+            j.m_Arrests.Inmates = r.ReadInt32();
+            j.m_Arrests.CustodyCarry = r.ReadInt32();
+            j.m_Arrests.ReadLengths(r);
+            j.m_Arrests.ReadReleases(r);
             return j;
         }
     }

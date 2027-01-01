@@ -179,7 +179,7 @@ namespace OpenSquare.Simulation.Traffic
             return PickTraveller(em, households, ledger, clock, incident, seat, taken, vx, vz, out household, out h, out person);
         }
 
-        /// <summary>A crash with someone hurt calls the police to it (<see cref="PoliceDepartment.Report"/>, through the services' dispatch); the ambulances come with the hurt.</summary>
+        /// <summary>A crash with someone hurt calls the police to it (<see cref="PoliceDepartment.ReportCrash"/>, no crime: issue #1867; through the services' dispatch); the ambulances come with the hurt.</summary>
         void CallPolice(RoadIncident i, in SimClock clock)
         {
             if (i.Severity == RoadIncidentSeverity.DamageOnly)
@@ -194,7 +194,7 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            police.Report(dispatcher, i.X, i.Z, i.Severity >= RoadIncidentSeverity.Serious ? IncidentSeverity.Serious : IncidentSeverity.Minor, clock.Tick);
+            police.ReportCrash(dispatcher, i.X, i.Z, clock.Tick);
         }
 
         /// <summary>A notice of a bad or deadly crash, at most one an hour in each square kilometre (<see cref="RoadIncidentLog.NoticeDue"/>).</summary>

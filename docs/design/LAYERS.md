@@ -835,6 +835,8 @@ go. Code: `Core/People/Crime.cs` (Unity-free, tested in .NET by
 | Layer | Cells | Kind | Value |
 | --- | --- | --- | --- |
 | `crime` (`Crime.LayerName`) | 32 m | Saved, 0 to 100 | A crime index: 0 none, about 20 an ordinary European neighbourhood, 50 a troubled one, 100 as bad as it gets |
+| `crime-arrests` (`Crime.ArrestsLayer`, #1867) | 64 m | Saved, 0 to 100 | Arrests made around here in the last months: 2 each at its place, falling to none at 300 m; a quarter fades each month |
+| `crime-missed` (`Crime.MissedLayer`, #1867) | 64 m | Saved, 0 to 100 | Crimes around here the police did not come to: 2 each, over the same 300 m; three fifths fade each month |
 
 Readers get it with `Crime.Existing(map.NumberLayers)` (null until the
 first month has run) or `Crime.At(layers, x, z)` (0 without a layer), or
@@ -871,13 +873,25 @@ couple of years. The target (`Crime.Target`):
   #285, read by name; `Crime.Safety`), at most 100 points, takes up to
   70 % off. A police type only needs to declare `effects = { safety = N }`;
   nothing else is needed. Asked only where the target is above nothing, and
-  only when some open building has the effect or there is a presence.
+  only when some open building has the effect, there is a presence, or the
+  state runs the police: then a place counts at least 30 coverage points
+  (`Crime.StatePoliceSafety`, `Crime.Coverage`, #1867), whatever the city
+  builds. A building of the city's gives more where it covers.
 - **Justice** (#286): the courts' and prisons' deterrence
   (`JusticeStore.Deterrence(em)`, 0 to 100, read each month after
   `JusticeMonthSystem`) multiplies every target by
-  `Crime.ImpunityFactor`: unchanged at 100 (justice that works, and a city
-  without courts), up to 50 % higher at 0 (backlogs, full prisons,
-  suspended sentences).
+  `Crime.ImpunityFactor`: unchanged at 100 (justice that works), 2.5 %
+  higher in a city without a courthouse (95), up to 50 % higher at 0
+  (backlogs, full prisons, suspended sentences). Arrests never lower the
+  deterrence (#1867).
+- **Arrests and missed calls** (#1867): arrests made nearby take up to 30 %
+  off (at 100 of `crime-arrests`), crimes nobody came to add up to 15 % (at
+  100 of `crime-missed`). The police mark the layers where each crime was;
+  they fade once a month, after crime has read them (`Crime.FadeResponses`).
+  The loop settles: fewer crimes mean fewer arrests, both effects are
+  bounded, and crime moves 30 % of the way a month.
+  `CrimeTests.MorePoliceNeverMeanMoreCrimeAnywhereInTown` runs it at 1 000,
+  20 000 and 200 000 residents.
 
 Deterministic: households by id, places by (cause, id, x, z), cells by
 tile then cell, floats with +, -, x, / only. Cells under 0.05 go back to
@@ -908,15 +922,16 @@ from 50) and a note of last month's recorded crimes.
 Saving: the layer is written by `core.number-layers` like any saved layer;
 no section of its own and no version bump. Saves from before #287 open with
 no crime, which builds up over the first months.
+Saves from before #1867 open with no arrests and no missed calls remembered.
 `CrimeSession.LastMonth` is a report and is not saved (empty until the
 first month after a load).
 
 Events: the police (#285, docs/design/SERVICES.md) draw incidents each hour
-from this layer and send cars to them.
+from this layer and send cars to them (at the faster paces to one in 7, 30 or
+90, standing for all of them, #1862). Serious ones have a victim (#1867,
+"Police" there).
 
-Not yet: crimes at a given building (burglaries, shop thefts) and their
-victims (households robbed lose money), street lighting
-(`Darkness`), shop theft taking from firms' sales, the politics' voters
+Not yet: crimes at a given building, the politics' voters
 reading it, and statistics history.
 
 ## Land value (#109)

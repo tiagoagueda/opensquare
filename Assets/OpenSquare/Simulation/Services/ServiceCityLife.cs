@@ -83,7 +83,8 @@ namespace OpenSquare.Simulation.Services
                 + PostBonus(map, home)
                 - WasteRules.QualityPenalty(WasteNuisance(home))
                 - WasteFacilityRules.QualityPenalty(WasteFacilitySystem.NuisanceAt(EntityManager.World, home.x, home.z))
-                - DeathcarePenalty(home);
+                - DeathcarePenalty(home)
+                + Deathcare.QualityBonus(DeathcareSystem.Of(EntityManager.World)?.CareShare ?? 0);
             return math.clamp(baseline + bonus, 0, 100);
         }
 

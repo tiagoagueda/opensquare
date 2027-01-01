@@ -102,6 +102,16 @@ namespace OpenSquare.Simulation.Services
             Dispatcher.SetBuildings(points, registry);
         }
 
+        /// <summary>
+        /// Brings the dispatcher's buildings up to date now: for systems that count its
+        /// vehicles before it has run this tick, so a loaded game, whose dispatcher knows
+        /// no building until then, counts the same as the running one.
+        /// </summary>
+        public static void Sync(World world)
+        {
+            if (world != null && world.IsCreated) world.GetExistingSystemManaged<ServiceDispatchSystem>()?.SyncBuildings();
+        }
+
         /// <summary>The dispatcher of a world, or null when it has no such system.</summary>
         public static ServiceDispatcher Of(World world) => world == null || !world.IsCreated ? null : world.GetExistingSystemManaged<ServiceDispatchSystem>()?.Dispatcher;
     }
@@ -111,8 +121,8 @@ namespace OpenSquare.Simulation.Services
     /// every call not yet over and every vehicle out with the traffic agent
     /// driving it (<see cref="ServiceDispatcher.Write"/>), and whether those
     /// agents are on the saved traffic. Read after the traffic
-    /// (<see cref="TrafficSaveSection"/>, 520): legs whose agent the loaded
-    /// traffic does not have end at once, by estimate. A save without it had
+    /// (<see cref="TrafficSaveSection"/>, 520): vehicles whose agent the loaded
+    /// traffic does not have start their leg again. A save without it had
     /// no service vehicles out.
     /// </summary>
     [SaveSection]

@@ -108,7 +108,8 @@ namespace OpenSquare.UI
                     JusticeLedger justice = JusticeStore.Of(em);
                     // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is a number; {1} is a number
                     view.Row(IconKind.Clock, Translations.T("{0} cases waiting, {1} months of hearings", DisplayUnits.Number(justice.Backlog), DisplayUnits.Number(justice.BacklogMonthsTenths / 10.0, "0.0")),
-                        Translations.T("Cases filed by the police and the rest of the justice system wait to be heard by the city's courts."));
+                        // TRANSLATORS: The note under the row of cases waiting, in the panel of a courthouse or a prison
+                        Translations.T("Cases wait to be heard by the city's courts. Arrests are heard at once: elsewhere, when the courts here have no room."));
                     // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is the occupancy percent
                     view.Row(IconKind.Residents, Translations.T("Prisons {0}% full", justice.OccupancyPercent),
                         Translations.T("Prison sentences fill the prisons' places; when they are full, sentences are suspended."));
@@ -165,7 +166,7 @@ namespace OpenSquare.UI
                         // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is the rounds; {1} is a number; {2} is a number
                         view.Row(IconKind.Clock, Translations.T("{0} delivery rounds a day; {1} of {2} items delivered this month", rounds,
                                 DisplayUnits.Number(post.DeliveredThisMonth(id)), DisplayUnits.Number(post.DueThisMonth(id))),
-                            Translations.T("Each round is a van's day: it drives out, parks while the round is walked, and comes back. Rounds are planned at the start of each month."));
+                            Translations.T("A van takes out the people of several rounds, parks while they walk them, and comes back. Rounds are planned at the start of each month."));
                         // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the reliability bp
                         view.Row(IconKind.Check, Translations.T("Delivered on the day last month: {0}%", post.ReliabilityBp(id) / 100),
                             Translations.T("Mail delivered on the day, of all that was due; mail sorted out of town is often late. It decides how much the post adds to the homes' quality of life."));
@@ -201,8 +202,12 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the jobs icon. {0} is a number; {1} is a number
                 view.Row(IconKind.Jobs, Translations.T("{0} of {1} staff at work", DisplayUnits.Number(b.Staffed), DisplayUnits.Number(grown.Staff)),
                     Translations.T("The services budget pays its staff; a cut budget leaves posts empty, and the building serves fewer."));
+                // What the budget books for it: the town's share of its wages and other costs (#1868).
+                Core.Economy.EconomyWorld economy = Core.Economy.EconomySession.Current;
+                long monthly = ServiceUpkeep.CityMonthlyCents(registry, new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, Wings = b.Wings },
+                    ServiceLevelStore.Of(em), economy == null ? (System.Func<int, long>)null : economy.PublicStaff.MonthlyWagesCents);
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the expense icon. {0} is an amount of money
-                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(b.Open ? Difficulty.Upkeep(grown.UpkeepCentsPerMonth) / 100.0 : 0)),
+                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(monthly / 100.0)),
                     Translations.T("Booked to the services department each month while it is open."));
                 // TRANSLATORS: A row in a panel in the service building inspector, beside the ruler icon. {0} is a length
                 view.Row(IconKind.Ruler, Translations.T("Serves homes within {0}", DisplayUnits.Length(type.RangeMetres)),

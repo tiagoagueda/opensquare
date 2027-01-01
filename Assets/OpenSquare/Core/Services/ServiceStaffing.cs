@@ -85,6 +85,15 @@ namespace OpenSquare.Core.Services
             return (int)Math.Min(level, bp);
         }
 
+        /// <summary>The wages a month of the posts at <paramref name="staffingBp"/>, each hired at its skill's wage today.</summary>
+        public static long WagesCents(ServiceType type, int staffingBp, EconomyWorld economy)
+        {
+            int[] posts = Posts(type, staffingBp);
+            long cents = 0;
+            for (int s = 0; s < posts.Length; s++) cents += posts[s] * economy.Labour[s].WageCents;
+            return cents;
+        }
+
         /// <summary>A type's running cost a month apart from the staff's wages: its upkeep less its <see cref="ServiceType.StaffShareBp"/>.</summary>
         public static long RunningCostCents(ServiceType type) =>
             type == null ? 0 : type.UpkeepCentsPerMonth - EconomyMath.MulDiv(type.UpkeepCentsPerMonth, Math.Max(0, Math.Min(EconomyMath.BasisPoints, type.StaffShareBp)), EconomyMath.BasisPoints);

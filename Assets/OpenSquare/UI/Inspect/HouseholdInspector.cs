@@ -491,7 +491,7 @@ namespace OpenSquare.UI
             try
             {
                 DayPlanner.Plan(e, h, members.AsNativeArray(), (int)clock.DayNumber, clock.WorldSeed, 1, SchoolCalendar.Current,
-                    PublicHolidayCalendar.Current.At((int)clock.DayNumber), queue.AsParallelWriter());
+                    PublicHolidayCalendar.Current.At((int)clock.DayNumber), DrivingAge.Current, queue.AsParallelWriter());
                 trips = new List<TripRequest>(queue.Count);
                 while (queue.TryDequeue(out TripRequest t))
                 {

@@ -300,6 +300,123 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStopTakesTheNeighboursAlong()
+        {
+            var ledger = new WasteLedger();
+            var sources = new List<WasteSource>();
+            for (int i = 0; i < 10; i++) sources.Add(Home((ulong)(i + 1), 20 * i, 0, 3));
+            sources.Add(Home(50, 1000, 0, 3));
+            for (int day = 0; day < WasteRules.CallAfterDays; day++) ledger.Day(sources);
+            sources.Add(Home(60, 1010, 0, 3)); // new: not due yet, but the truck is next door
+            ledger.Day(sources);
+            List<WasteStop> stops = ledger.Stops(1, 1);
+            Assert.That(stops, Has.Count.EqualTo(3), "150 m reach: 0 to 140 m, 160 and 180 m, and the two far off");
+            Assert.That(stops[0].Sites, Has.Count.EqualTo(8));
+            Assert.That(stops[0].At.X, Is.EqualTo(60f).Or.EqualTo(80f), "it parks in the middle");
+            Assert.That(stops[2].Sites, Has.Count.EqualTo(2));
+            Assert.That(ledger.Stops(7, 1), Has.Count.EqualTo(2), "a stop that stands for seven covers more ground");
+
+            // Too much for one stop, and a building with more than that on its own.
+            var heavy = new WasteLedger();
+            heavy.Day(new[] { Home(1, 0, 0, 1500), Home(2, 10, 0, 1500), Home(3, 20, 0, 5000) });
+            Assert.That(heavy.Stops(1, 1), Has.Count.EqualTo(3));
+
+            // A call is called off only when none of its buildings is left; a failed one frees them all.
+            foreach (WasteSite s in stops[2].Sites) ledger.SetJob(s.Plot, 9);
+            sources.RemoveAll(s => s.Plot == 50);
+            Assert.That(ledger.Day(sources), Is.Empty);
+            ledger.ReleaseStop(9);
+            Assert.That(ledger.Site(60).Job, Is.Zero);
+            ledger.SetJob(60, 10);
+            sources.RemoveAll(s => s.Plot == 60);
+            Assert.That(ledger.Day(sources), Is.EqualTo(new[] { 10L }));
+        }
+
+        /// <summary>The refuse depot of the content: 6 trucks of 9 t for 20 000 households.</summary>
+        [TestCase(1, 3600)]
+        [TestCase(7, 514)]
+        [TestCase(30, 120)]
+        [TestCase(90, 40)]
+        public void AFullyStaffedDepotServesItsHouseholdsAtEveryPace(int weight, int secondsPerDay)
+        {
+            WasteLedger ledger = RunDepot(day => (weight, secondsPerDay), System.Math.Max(12, 3 * 3600 / secondsPerDay), out ServiceDispatcher d);
+            long daily = 46_000L * WasteRules.ResidentGramsPerDay;
+            int grace = ServiceRounds.DaysIn(WasteRules.TruckSeconds, weight);
+            Assert.That(ledger.WaitingGrams, Is.LessThan(daily * (WasteRules.CallAfterDays + 3 + grace)), "it keeps up");
+            long nuisance = 0;
+            foreach (WasteSite s in ledger.Sites) nuisance += s.Nuisance;
+            Assert.That(nuisance / ledger.Count, Is.LessThan(10), "no piles in the streets");
+            Assert.That(d.Stats.Expired, Is.Zero);
+        }
+
+        [Test]
+        public void ThePaceMayChangeWhileTheTrucksAreOut()
+        {
+            WasteLedger ledger = RunDepot(day => day % 80 < 40 ? (30, 120) : day % 80 < 42 ? (1, 3600) : (90, 40), 240, out _);
+            Assert.That(ledger.WaitingGrams, Is.LessThan(46_000L * WasteRules.ResidentGramsPerDay * 25));
+        }
+
+        static WasteLedger RunDepot(System.Func<int, (int weight, int seconds)> pace, int days, out ServiceDispatcher d)
+        {
+            var r = new ServiceRegistry();
+            r.Register(new ServiceCategory(WasteRules.Category, "Waste collection"));
+            r.Register(new ServiceType
+            {
+                Id = "garbage.depot", CategoryId = WasteRules.Category, Capacity = 20_000, RangeMetres = 4000,
+                Vehicles = new ServiceVehicles { Count = 6, Kind = "refuse", SpeedKmh = 60f, ServiceSeconds = 40, Stops = 30, Capacity = 9000, RoundMetres = 500f },
+            });
+            d = new ServiceDispatcher();
+            var ledger = new WasteLedger();
+            d.Handle(WasteRules.CallKind, new WasteCollectionHandler(ledger, null));
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            var sources = new List<WasteSource>();
+            for (int i = 0; i < 2000; i++) sources.Add(Home((ulong)(i + 1), 50 * (i % 50), 50 * (i / 50), residents: 23)); // ten households each
+            ulong tick = 0;
+            for (int day = 0; day < days; day++)
+            {
+                (int weight, int seconds) = pace(day);
+                ledger.GraceDays = ServiceRounds.DaysIn(WasteRules.TruckSeconds, weight);
+                foreach (long job in ledger.Day(sources)) d.Cancel(job, tick);
+                foreach (WasteStop stop in ledger.Stops(weight, d.FreeFor(WasteRules.Category)))
+                {
+                    ServiceCall c = Call(stop.At.X, stop.At.Z, (int)((stop.Grams + 999) / 1000), (long)stop.At.Plot);
+                    c.Weight = weight;
+                    c.ExpiresAfterTicks = WasteRules.CallExpiresTicks;
+                    long job = d.Call(c, tick);
+                    foreach (WasteSite s in stop.Sites) ledger.SetJob(s.Plot, job);
+                }
+
+                for (ulong end = tick + (ulong)seconds * Second; tick < end; tick += Second) d.Update(tick, null);
+            }
+
+            Assert.That(ledger.Stats.CollectedGrams + ledger.WaitingGrams, Is.EqualTo(ledger.Stats.GeneratedGrams), "nothing counted twice or lost");
+            return ledger;
+        }
+
+        [Test]
+        public void AnOldSaveReadsWithItsCalls()
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            for (int i = 0; i < 5; i++) w.Write(100L * i); // totals
+            w.Write(1);
+            w.Write(9UL); // plot
+            w.Write(10f);
+            w.Write(20f);
+            w.Write(5000L); // grams
+            w.Write(1300); // daily
+            w.Write(4); // days
+            w.Write(12L); // job
+            ms.Position = 0;
+            var ledger = new WasteLedger();
+            ledger.Read(new BinaryReader(ms), 1);
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            Assert.That(ledger.PlotsOf(12), Is.EqualTo(new[] { 9UL }));
+            Assert.That(ledger.CollectStop(12, 4000), Is.EqualTo(4000));
+            Assert.That(ledger.Site(9).Job, Is.Zero);
+        }
+
+        [Test]
         public void WithoutTrucksWastePilesUp()
         {
             var d = new ServiceDispatcher();

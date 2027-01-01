@@ -944,6 +944,20 @@ namespace OpenSquare.Core.Economy
         }
 
         /// <summary>
+        /// A robbery or burglary at a firm (issue #1867) takes up to <paramref name="cents"/> of its takings, never more than it
+        /// has, counted with its inputs for the month as flood repairs are. Returns what was taken.
+        /// </summary>
+        public long RobFirm(int firmId, long cents)
+        {
+            Firm f = FirmById(firmId);
+            if (f == null || f.State != FirmState.Active) return 0;
+            long taken = Math.Max(0L, Math.Min(cents, f.Cash));
+            f.Cash -= taken;
+            f.ThisMonth.Inputs += taken;
+            return taken;
+        }
+
+        /// <summary>
         /// The state pays a firm part of the repairs it paid after a disaster (issue #1817), in cash. False when the firm is
         /// gone: nobody is left to pay.
         /// </summary>

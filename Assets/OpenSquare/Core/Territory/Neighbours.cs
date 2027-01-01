@@ -381,11 +381,14 @@ namespace OpenSquare.Core.Territory
         /// municipality other than the governed one. The same territory and
         /// seed always give the same neighbours.
         /// </summary>
-        public static NeighbourSet Seed(TerritorySet territory, uint worldSeed)
+        /// <param name="latitude">The map's centre: a map that names no country has Portugal's census figures only when it lies there (issue #1865), as <see cref="CensusCatalog.ForPlace"/> says; NaN for an invented map.</param>
+        public static NeighbourSet Seed(TerritorySet territory, uint worldSeed, double latitude = double.NaN, double longitude = double.NaN)
         {
             var set = new NeighbourSet();
             if (territory == null) return set;
-            bool portugal = string.IsNullOrEmpty(territory.Country) || string.Equals(territory.Country, "PT", StringComparison.OrdinalIgnoreCase);
+            bool portugal = string.IsNullOrEmpty(territory.Country)
+                ? CensusCatalog.InPortugal(latitude, longitude)
+                : string.Equals(territory.Country, "PT", StringComparison.OrdinalIgnoreCase);
             // A neighbour the map has no name for (an invented map's) gets a generated one, in the style of the
             // map's country or else the ruleset's (issue #626): none twice, and none the city's own first name.
             Naming.CityNameCatalog names = Naming.CityNameCatalog.Current;
@@ -601,6 +604,14 @@ namespace OpenSquare.Core.Territory
         }
     }
 
+    /// <summary>A map that knows where on Earth it lies: what <see cref="NeighbourSession.For"/> seeds the neighbours with.</summary>
+    public interface IPlacedMap
+    {
+        /// <summary>The centre, degrees; NaN for an invented map.</summary>
+        double CentreLatitude { get; }
+        double CentreLongitude { get; }
+    }
+
     /// <summary>
     /// The neighbours of the game being played. <see cref="For"/> seeds them
     /// from the open map's territory the first time they are asked for, so a
@@ -622,7 +633,8 @@ namespace OpenSquare.Core.Territory
         {
             if (Current == null || !ReferenceEquals(s_Owner, owner))
             {
-                Set(owner, NeighbourSet.Seed(territory, worldSeed));
+                var place = owner as IPlacedMap;
+                Set(owner, NeighbourSet.Seed(territory, worldSeed, place?.CentreLatitude ?? double.NaN, place?.CentreLongitude ?? double.NaN));
             }
 
             return Current;

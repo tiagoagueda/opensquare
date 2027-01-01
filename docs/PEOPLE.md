@@ -28,7 +28,10 @@ person it draws from their own random stream
   78.6 for men and 84.0 for women as simulated), raised or lowered by health.
 - **Birth** for women aged 15 to 49 from fertility by age (Portugal 2022,
   1.43 children per woman), more with a partner at home, less with two
-  children already.
+  children already. A household has no other birth within 300 days of its
+  youngest child's birthday; the daily chance makes up for that pause
+  (`Demography.SpacedBirthThreshold`), so a year brings as many children
+  (issue #1866).
 - **Birthdays** move people on: school at 6, basic school done at 15,
   secondary at 18 (then university for about half, or work), a degree at
   22, retirement at the ruleset's age (66 by default). Health drifts towards
@@ -44,6 +47,21 @@ person it draws from their own random stream
 Every person draws every day, so births and deaths never come in waves. The
 tables are integer thresholds out of 2^32, built by `Tools/people/tables.py`,
 so results are the same on every machine.
+
+**After a death** (issue #1866; `Simulation/People/HouseholdLosses.cs`) the
+same routine puts the household in order, whoever reports the death: the life
+table, the hospitals, a disease, a disaster or a crash. It runs on the main
+thread after the parallel jobs, in household id order, with no random draw.
+The partner becomes the head, else the oldest other adult, else the oldest
+grown-up child. Children left without a grown-up are taken in by a household
+of the city. Family comes first: a parent who had moved out or a grown-up
+brother or sister, known by the household they were first counted in
+(`PersonIds.FirstHousehold`). Otherwise it is the nearest household with a
+head of 25 to 64, beds and money for all of them, and no debt. What their
+parents owned goes with them: savings or debt, cars, and a home that is sold
+less its mortgage (`HouseholdSavings.Join`). With nobody here they go to
+relatives outside and count as departures. Deathcare hears of every death
+once.
 
 ## Every month
 
@@ -74,13 +92,21 @@ so results are the same on every machine.
    they are behind, between half and double (`NeighbourMigration`, issue #271).
 5. **Moving out.** Grown-up children with work leave home, about 1% of
    couples a year separate, and people living alone pair up; each needs a
-   vacant home it can afford.
+   vacant home it can afford. The last grown-up never leaves, so no child is
+   left alone. Who separates takes half of the savings, or of the debt; who
+   stays keeps the home with its mortgage and the cars. Nobody pairs up in the
+   month their household lost someone (`Household.LostMember`, issue #1866).
 6. **Moving within the city.** Homeless households look for a home, and
    households with a reason move to a better one (see below), before
    newcomers get the vacant homes.
 7. **Newcomers.** If homes are vacant, households arrive in proportion to the
    city's attraction: unemployment and quality of life here against outside
-   (`PeopleSettings`), and whether jobs are open. With neighbouring
+   (`PeopleSettings`), and whether jobs are open. The quality of life is the
+   average at the households' homes at this month's step
+   (`PopulationStats.HomeQuality`, saved; 50, an ordinary town, until there is
+   one), and with the economy connected the open jobs are its firms' and public
+   services' vacancies (`EconomyJobs.OpenJobs`). The demand for homes and the
+   region's comparison use the same two figures (issue #1865). With neighbouring
    municipalities, "outside" is half the settings and half the neighbours,
    weighted by population.
    **A small town's newcomers arrive daily** (issue #975, `Core/People/EarlyNewcomers.cs`,
@@ -93,7 +119,7 @@ so results are the same on every machine.
    takes at least one household a day while it has a vacant home, so the first street fills as it is built.
    Meanwhile the monthly step leaves newcomers out, so a share is never counted twice; from 500 residents
    on it does it as before, so grown cities and their saves keep their monthly arrivals. The daily phase judges
-   the town by a neutral quality of life (50). Nothing new is saved. The alpha bar's run
+   the town by last month's average quality of life at its homes, like the monthly step. The alpha bar's run
    ([CI.md](CI.md), "Alpha bar run") checks it: residents after ten minutes at normal speed.
 
 **Neighbours** (`Core/People/NeighbourMigration.cs`, issue #271). Migration
@@ -114,6 +140,8 @@ attractiveness and its yearly growth, whole numbers only. Seeding
 and seed always give the same region): a neighbour named like a municipality
 in the shipped census figures (`CensusCatalog`, Portugal) starts with its
 census population; others with 8 000 to 60 000 residents drawn from the seed.
+A map that names no country has Portugal's figures only when its centre lies
+there (issue #1865).
 Each gets 360 to 460 jobs per thousand residents and a quality of life within
 8 points of 50. Every calendar month, before the households decide
 (`NeighbourSet.AdvanceMonth`):
@@ -129,8 +157,8 @@ Each gets 360 to 460 jobs per thousand residents and a quality of life within
 - residents change by natural change (-2 per thousand a year) plus migration
   towards the more attractive places of the region: a thousandth a year per
   point above the region's average (population weighted, the governed city
-  counting with its residents, unemployment and households' average
-  satisfaction), at most 3 % a year either way; fractions of a person are
+  counting with its residents, unemployment, open jobs and the average
+  quality of life at its homes), at most 3 % a year either way; fractions of a person are
   carried over so small towns change too;
 - jobs move a twenty-fourth of the way to what the residents carry, with a
   0.2 % shock either way.
@@ -1022,7 +1050,10 @@ flats, so their homes load as they were. Version 3 saves each household's
 cars and electric cars (and the car counts in the statistics); a version 2
 save only knew whether a household had a car, so one that had gets the cars
 it would want now (at least one), electric at the fleet's share, from its
-own seed. See [SAVES.md](SAVES.md).
+own seed. Version 9 adds whether a household lost a member this month and the
+last month's average home quality (issues #1865 and #1866); an older save has
+neither, and a household it left without a head is put right at the next
+monthly step. See [SAVES.md](SAVES.md).
 
 ## Code
 
@@ -1031,6 +1062,7 @@ own seed. See [SAVES.md](SAVES.md).
 | `Core/People/PeopleComponents.cs` | `Person`, `Household`, `PeopleSettings`, enums |
 | `Core/People/Demography.cs` | Life tables, `LifeCycle.StepDay` |
 | `Core/People/Households.cs` | `HouseholdRules` (kind, rooms, income, satisfaction), `HouseholdGenerator` |
+| `Simulation/People/HouseholdLosses.cs`, `Simulation/People/HouseholdSavings.cs` | After a death: a new head, a home for children; savings, cars and a sold home when people join or part (#1866) |
 | `Core/People/Trips.cs` | `TripRequest`, `TripOutcome`, `TripExchange`, `DayPlanner` |
 | `Core/People/TripDestinations.cs`, `Core/Economy/TripVenues.cs` | Shopping and going out to real, open shops, restaurants and bars (#297); households buy at the shop their trip goes to (#303) |
 | `Core/People/OutsideVisitors.cs`, `Core/Economy/InCommuterPlaces.cs`, `Simulation/People/OutsideVisitorSystem.cs` | In-commuters, day visitors and fans from outside travelling in town (#212) |
