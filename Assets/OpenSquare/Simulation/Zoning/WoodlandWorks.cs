@@ -136,6 +136,15 @@ namespace OpenSquare.Simulation.Zoning
                 for (int i = 0; i < buildings.Length; i++) AddBuilding(buildings[i], into);
             }
 
+            AddStanding(em, into, plants);
+            FreightQueries.Clear(em, into, BuildingMargin); // goods terminals (#1749)
+            AddAirfields(em, into);
+        }
+
+        /// <summary>Of <see cref="AddEverything"/>, what stands on the map but the buildings and the goods terminals: services, placed things, facilities and stations.</summary>
+        /// <param name="but">Transport facilities left out, if any: old yards that are goods terminals now and have no building.</param>
+        internal static void AddStanding(EntityManager em, GroundClearing into, bool plants, HashSet<Entity> but = null)
+        {
             AssetCatalog catalog = AssetCatalog.Current;
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<ServiceBuilding>()))
             using (NativeArray<ServiceBuilding> services = q.ToComponentDataArray<ServiceBuilding>(Allocator.Temp))
@@ -150,8 +159,12 @@ namespace OpenSquare.Simulation.Zoning
                 AddAsset(definition, a.Position, a.Yaw, a.SizeFactor, 25f, into);
             }
 
-            AddFacilities(em, into);
-            FreightQueries.Clear(em, into, BuildingMargin); // goods terminals (#1749)
+            AddFacilities(em, into, but);
+        }
+
+        /// <summary>Of <see cref="AddEverything"/>, the heliports, seaplane bases and airports.</summary>
+        internal static void AddAirfields(EntityManager em, GroundClearing into)
+        {
             HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
             if (helicopters != null)
             {

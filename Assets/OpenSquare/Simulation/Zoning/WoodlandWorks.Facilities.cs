@@ -63,7 +63,7 @@ namespace OpenSquare.Simulation.Zoning
             if (p.Level >= 0) AddBox(p.Position.xz, p.Yaw, p.Width, p.Length, into);
         }
 
-        static void AddFacilities(EntityManager em, GroundClearing into)
+        static void AddFacilities(EntityManager em, GroundClearing into, HashSet<Entity> but)
         {
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityFacility>()))
             using (NativeArray<UtilityFacility> all = q.ToComponentDataArray<UtilityFacility>(Allocator.Temp))
@@ -72,9 +72,14 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<TransportFacility>()))
+            using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
             using (NativeArray<TransportFacility> all = q.ToComponentDataArray<TransportFacility>(Allocator.Temp))
             {
-                foreach (TransportFacility f in all) AddTransport(TransportCatalog.Type(f.Type.ToString()), f.Position.xz, f.Yaw, into);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    TransportFacility f = all[i];
+                    if (but == null || !but.Contains(entities[i])) AddTransport(TransportCatalog.Type(f.Type.ToString()), f.Position.xz, f.Yaw, into);
+                }
             }
 
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<StationPart>()))

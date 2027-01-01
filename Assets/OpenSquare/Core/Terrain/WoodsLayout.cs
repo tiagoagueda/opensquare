@@ -232,6 +232,15 @@ namespace OpenSquare.Core.Terrain
             ez = Math.Abs(r.DirZ) * r.HalfLength + Math.Abs(r.DirX) * r.HalfWidth;
         }
 
+        /// <summary>Adds what is cleared, as rectangles on the ground.</summary>
+        public void CopyTo(List<Zoning.Rect2> into)
+        {
+            foreach (Rect r in m_Rects)
+            {
+                into.Add(new Zoning.Rect2(new Unity.Mathematics.float2(r.X, r.Z), new Unity.Mathematics.float2(r.DirX, r.DirZ), new Unity.Mathematics.float2(r.HalfWidth, r.HalfLength)));
+            }
+        }
+
         /// <summary>Sorts the rectangles added since the last time into the buckets.</summary>
         void Index()
         {
