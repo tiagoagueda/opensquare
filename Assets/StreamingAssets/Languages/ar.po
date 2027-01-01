@@ -2075,6 +2075,18 @@ msgstr "مقترح: تُطبَّق الأجرة الجديدة بمجرد الم
 msgid "The approved fares could not be set"
 msgstr "تعذّر تطبيق الأجرة المعتمدة"
 
+#: Assets/OpenSquare/Commands/FellingPermit.cs
+msgid "It would fell more than a hectare of wood: that needs a permit from the state."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/FellingPermit.cs
+msgid "A permit to fell wood for the city's works"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/FellingPermit.cs
+msgid "the permit to fell wood"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/FreePathCommand.cs
 msgid "The city cannot afford this path."
 msgstr "لا تستطيع المدينة تحمّل تكلفة هذا الممر."
@@ -2551,6 +2563,7 @@ msgstr "عقد البلدة يطلب مركبات أكثر على هذا الخ�
 #: Assets/OpenSquare/Simulation/Transport/MoverFares.cs
 #: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -5899,6 +5912,7 @@ msgstr "التحقق من الوحدات التي صُدّر بها."
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #: Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs
 #: Assets/OpenSquare/Simulation/Utilities/DamSession.cs
+#: Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs
 #: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
 #: Assets/OpenSquare/UI/Hud/ChallengeViews.cs
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
@@ -7085,6 +7099,106 @@ msgstr "لودومار"
 msgid "Giant monster"
 msgstr "وحش عملاق"
 
+#. A kind of natural hazards an invented map may have. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "A bit of each"
+msgstr ""
+
+#. What the hazards "A bit of each" are like, on the new-game page
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "A strong earthquake once in many years, few tornadoes, modest storm surges."
+msgstr ""
+
+#. A kind of natural hazards an invented map may have. Short text: keep the translation short too
+#. A name or label in the why builders. Short text: keep the translation short too
+#. "{0} dB": A text in the noise overlay. {0} is the round to int | "Quiet": A text in the noise overlay. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
+#: Assets/OpenSquare/UI/Hud/NoiseOverlay.cs
+msgid "Quiet"
+msgstr "الهدوء"
+
+#. What the hazards "Quiet" are like, on the new-game page
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Hardly any earthquakes, tornadoes or storm surges."
+msgstr ""
+
+#. A kind of natural hazards an invented map may have. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Earthquakes"
+msgstr ""
+
+#. What the hazards "Earthquakes" are like, on the new-game page. Tokyo is an example of such a place
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Earthquakes are common and some are very strong, as in Tokyo."
+msgstr ""
+
+#. A kind of natural hazards an invented map may have. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Tornadoes"
+msgstr ""
+
+#. What the hazards "Tornadoes" are like, on the new-game page. Oklahoma is an example of such a place
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Many storms bring tornadoes, as in Oklahoma."
+msgstr ""
+
+#. A kind of natural hazards an invented map may have. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Storm surges"
+msgstr ""
+
+#. What the hazards "Storm surges" are like, on the new-game page. The North Sea coast is an example of such a place
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Winter storms push the sea metres above its tide, as on the North Sea."
+msgstr ""
+
+#. On the new-game page, when the player chose the natural hazards "Storm surges" for a generated map without any sea
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "This map has no sea, so no storm surge can come. Give it a side with sea, or choose other hazards."
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "strong earthquakes"
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "earthquakes now and then"
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "tornadoes"
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "a rare tornado"
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "high storm surges"
+msgstr ""
+
+#. One of the natural hazards of a place, in a list after "Here:"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "small storm surges"
+msgstr ""
+
+#. On the new-game page, for a real place with hardly any natural hazards
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+msgid "Here: hardly any earthquakes, tornadoes or storm surges."
+msgstr ""
+
+#. On the new-game page. {0} is a list of the place's natural hazards, such as "strong earthquakes, small storm surges"
+#: Assets/OpenSquare/Core/Disasters/PlaceHazards.cs
+#, csharp-format
+msgid "Here: {0}."
+msgstr ""
+
 #. A name or label in the storm kind. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Disasters/Storms.cs
 msgid "Storm"
@@ -7817,11 +7931,10 @@ msgid "Disasters"
 msgstr "الكوارث"
 
 #. A text in the dock defaults. Short text: keep the translation short too
-#. A name or label in the key map. Short text: keep the translation short too
 #. A text in the main menu. Short text: keep the translation short too
 #. "Scenario editor": A label in the new game page (element os-h2). Short text: keep the translation short too | "New game": A label in the new game page (element os-h2). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
-#: Assets/OpenSquare/Core/Keys/KeyMap.cs Assets/OpenSquare/UI/Menu/MainMenu.cs
+#: Assets/OpenSquare/UI/Menu/MainMenu.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Scenario editor"
 msgstr "محرر السيناريوهات"
@@ -8384,13 +8497,6 @@ msgstr "الخدمات القريبة"
 #: Assets/OpenSquare/UI/Hud/AirPollutionOverlay.cs
 msgid "Clean air"
 msgstr "هواء نقي"
-
-#. A name or label in the why builders. Short text: keep the translation short too
-#. "{0} dB": A text in the noise overlay. {0} is the round to int | "Quiet": A text in the noise overlay. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
-#: Assets/OpenSquare/UI/Hud/NoiseOverlay.cs
-msgid "Quiet"
-msgstr "الهدوء"
 
 #. A name or label in the why builders. Short text: keep the translation short too
 #. A name or label in the wellbeing. Short text: keep the translation short too
@@ -9540,6 +9646,14 @@ msgstr "ملح صخري"
 #: Assets/OpenSquare/Core/Geology/OpenPits.cs
 msgid "There is no pit here."
 msgstr "لا توجد حفرة هنا."
+
+#: Assets/OpenSquare/Core/Geology/OpenPits.cs
+msgid "Something stands on all of this pit, so it cannot be restored."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Geology/OpenPits.cs
+msgid "Something stands in the pit: it cannot be flooded."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Geology/OpenPits.cs
 msgid "The pit's floor is above the water table: it would not hold a lake."
@@ -14930,6 +15044,11 @@ msgstr "الدولة تؤجل {0}: لا أموال له"
 msgid "The state grants {0}"
 msgstr "الدولة توافق على {0}"
 
+#. Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "a permit to fell wood for the city's works"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/NationalAssets.cs
 msgid "Ports and airports are not traded as national assets."
 msgstr ""
@@ -15915,6 +16034,12 @@ msgstr "تحديد أجرة النقل العام: التذكرة الواحدة
 #, csharp-format
 msgid "Open a transit line with {0} stops"
 msgstr "افتتاح خط نقل عام بعدد مواقف يبلغ {0}"
+
+#. "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+#, csharp-format
+msgid "Change {1} of the land-use plan to {0}, {2} of it woods"
+msgstr ""
 
 #. "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
 #: Assets/OpenSquare/Core/Politics/Proposal.cs
@@ -17591,6 +17716,12 @@ msgstr "{0} ينتظر {1}، الذي لا يقفله السيناريو أبد�
 msgid "{0}: {1} is not a day of the calendar."
 msgstr "{0}: {1} ليس يوماً في التقويم."
 
+#. Why a player cannot join a multiplayer game. {0} is the name of the map. The host is the player whose game it is; the maps folder is where the game keeps its maps on disk.
+#: Assets/OpenSquare/Core/Saving/CoreSections.cs
+#, csharp-format
+msgid "Your copy of the map {0} is not the same as the host's: its rivers, land use, boundaries or climate differ, because it was built on another day or by another version of the game. Ask the host for their map's folder and put it in your maps folder in place of yours."
+msgstr ""
+
 #. A name or label in the pathogen. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Services/Disease.cs
 msgid "Influenza"
@@ -18658,10 +18789,12 @@ msgid "No type of dam suits this site."
 msgstr "لا يناسب أي نوع من السدود هذا الموقع."
 
 #: Assets/OpenSquare/Core/Terrain/Dams.cs
+#: Assets/OpenSquare/Core/Terrain/Import/MapLakeHold.cs
 msgid "No valley to hold water behind this wall."
 msgstr "لا يوجد وادٍ يحتجز الماء خلف هذا الجدار."
 
 #: Assets/OpenSquare/Core/Terrain/Dams.cs
+#: Assets/OpenSquare/Core/Terrain/Import/MapLakeHold.cs
 msgid "Water would run round the ends of the wall: draw it from bank to bank, higher up the valley sides."
 msgstr "سيلتف الماء حول طرفي الجدار: يجب رسمه من ضفة إلى ضفة، أعلى على جانبي الوادي."
 
@@ -18776,6 +18909,51 @@ msgstr "انخفض تدفق النهر في الأسفل عن حده الأدن�
 #, csharp-format
 msgid "The past year, a month apart: {0}."
 msgstr "العام الماضي، بفاصل شهر: {0}."
+
+#. Why earthworks are refused. Short and kind
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "A road or railway crosses there: build it a bridge first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "A road or railway runs there: draw the line beside it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "The road or railway there would be too steep."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "The road or railway there leads to a bridge, a tunnel or a platform, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "The ground beside a building can be no steeper here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
+msgid "A bridge crosses there: the ground cannot rise into it."
+msgstr ""
+
+#. On the card by the cursor, under the price of one click of the tool that shapes the ground. {0} is an amount of money. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs
+#, csharp-format
+msgid "{0} a second while held"
+msgstr ""
+
+#. On the card by the cursor: what shaping the ground has cost since the mouse button went down. {0} is an amount of money. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs
+#, csharp-format
+msgid "This stroke: {0}"
+msgstr ""
+
+#. After the price of works that move the ground. {0} is an amount of money
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs
+#: Assets/OpenSquare/UI/Hud/GroundHud.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.InTheWay.cs
+#, csharp-format
+msgid "{0} of it relays roads, tracks and poles."
+msgstr ""
 
 #. A name or label in the map dam readout. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Terrain/Import/OsmDams.cs
@@ -19005,6 +19183,10 @@ msgid "That wall is too long."
 msgstr "هذا الجدار طويل جداً."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.cs
+msgid "That wall would move too much ground at once: build it in shorter pieces."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Terrain/Waterworks.cs
 msgid "Unknown kind of wall."
 msgstr "نوع جدار غير معروف."
 
@@ -19058,6 +19240,10 @@ msgstr "هذه القناة طويلة جداً."
 #, csharp-format
 msgid "Too narrow or too shallow for boats: make it at least {0} wide and {1} deep."
 msgstr "ضيقة جداً أو ضحلة جداً للقوارب: يجب ألا يقل عرضها عن {0} وعمقها عن {1}."
+
+#: Assets/OpenSquare/Core/Terrain/Waterworks.cs
+msgid "That canal would move too much ground at once: dig it in shorter pieces."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.cs
 msgid "Draw a line of at least two points."
@@ -20238,8 +20424,10 @@ msgstr "قطار شحن حاويات"
 
 #. A text in the real lines. {0} is a list of names, joined with commas; {1} is the most named
 #. A text in the multiplayer desync. {0} is the named; {1} is the more
+#. The end of a list of names. {0} is the list so far, {1} how many more there are
 #: Assets/OpenSquare/Core/Transit/RealLines.cs
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
 #, csharp-format
 msgid "{0} and {1} more"
 msgstr "{0} و{1} أخرى"
@@ -22335,6 +22523,18 @@ msgstr "لا يُعرف وجود غاز طبيعي هنا: يجب مسح الأ�
 msgid "Needs an environmental permit for oil and gas here."
 msgstr "يحتاج إلى تصريح بيئي للنفط والغاز هنا."
 
+#: Assets/OpenSquare/Core/Utilities/GeothermalWells.cs
+msgid "Not enough heat close to the surface is known here: it takes volcanic ground, and a survey of it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/GeothermalWells.cs
+msgid "Not enough underground heat is known here: survey the ground for it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/GeothermalWells.cs
+msgid "Needs an environmental permit for geothermal heat here."
+msgstr ""
+
 #. A name or label in the hydro power. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Utilities/HydroPower.cs
 msgid "Kaplan"
@@ -22785,6 +22985,10 @@ msgid "Oil-fired power plant, 40 MW"
 msgstr "محطة كهرباء تعمل بالنفط، 40 ميغاواط"
 
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Geothermal power plant, 5 MW"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
 msgid "Hydroelectric power station, 40 MW"
 msgstr "محطة كهرومائية، 40 ميغاواط"
 
@@ -22972,6 +23176,10 @@ msgstr "محطة غلايات للتدفئة المركزية، 30 ميغاوا�
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
 msgid "Biomass heating plant, 10 MW"
 msgstr "محطة تدفئة بالكتلة الحيوية، 10 ميغاواط"
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Geothermal heating plant, 10 MW"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
 msgid "Waste heat exchanger, 20 MW"
@@ -23801,11 +24009,11 @@ msgstr[3] "تبقى {0} رقع من الغابات الطبيعية: إزالت�
 msgstr[4] "تبقى {0} رقعة من الغابات الطبيعية: إزالتها تحتاج إلى تصريح من الدولة."
 msgstr[5] "تبقى {0} رقعة من الغابات الطبيعية: إزالتها تحتاج إلى تصريح من الدولة."
 
-#. A text in the area bulldoze tool. {0} is an amount of money
+#. A text in the area bulldoze tool. {0} is an amount of money the city pays; {1} is one it gets for the logs
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 #, csharp-format
-msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."
-msgstr "الطلب من الدولة يكلّف {0} لإعادة التشجير، والمساكن القريبة تنزعج من الأرض الجرداء حتى تنمو من جديد."
+msgid "Asking the state costs {0} in replanting, the timber brings {1}, and homes nearby mind the bare ground while it regrows."
+msgstr ""
 
 #. A text in the area bulldoze tool. {0} is the count
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
@@ -23854,6 +24062,12 @@ msgstr[2] ""
 msgstr[3] ""
 msgstr[4] ""
 msgstr[5] ""
+
+#. A text in the area bulldoze tool: walls and canals go, and the roads on their ground are laid again. {0} is an amount of money
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Relaying roads, tracks and poles costs {0}"
+msgstr ""
 
 #. A text in the area bulldoze tool. {0} is the count; {1} is a number
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
@@ -24993,6 +25207,10 @@ msgstr "تقاطع هنا يترك فجوة في السكة الثالثة أط�
 #, csharp-format
 msgid "Tight curve ({0} radius): traffic slows to {1}."
 msgstr "منعطف حاد (نصف قطره {0}): تتباطأ حركة المرور إلى {1}."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Click to draw it, then ask the state for the permit."
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "A state railway: the state pays."
@@ -26550,6 +26768,12 @@ msgstr "تم استلام أموال التعافي"
 msgid "The state refunded {0} of the city's disaster repairs."
 msgstr "أعادت الدولة {0} من تكاليف إصلاح المدينة بعد الكارثة."
 
+#. Ends the notice that everything a disaster damaged is repaired. {0} is an amount of money
+#: Assets/OpenSquare/Simulation/Disasters/DisasterDamage.cs
+#, csharp-format
+msgid "The state gave owners {0} towards theirs."
+msgstr ""
+
 #. A text in the damage system. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Disasters/DisasterDamage.cs
 msgid "Rebuilding done"
@@ -26891,6 +27115,12 @@ msgstr "اصطدام النيزك: الحصيلة"
 #, csharp-format
 msgid "The meteor strike is over: {0} buildings damaged, {1} destroyed, {2} dead, {3} hurt; damage {4}."
 msgstr "انتهى اصطدام النيزك: {0} مبنى متضرر، و{1} مدمّر، و{2} قتيل، و{3} جريح؛ والأضرار {4}."
+
+#. Ends a notice on a storm, a landslide, a wildfire or a volcano. {0} is how many people died; {1} is how many were hurt
+#: Assets/OpenSquare/Simulation/Disasters/NaturalCasualties.cs
+#, csharp-format
+msgid "People killed: {0}; hurt: {1}."
+msgstr ""
 
 #. "thunderstorm": A text in the storm system. Short text: keep the translation short too | "windstorm": A text in the storm system. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Disasters/StormSystem.cs
@@ -28516,6 +28746,31 @@ msgstr "يجب أن تكون كل نقطة في الخط موقف حافلات."
 msgid "This line has stops on both sides of the vehicle: it needs doors on both sides."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "This line runs from another depot already, until its way is open."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "This line is split in two already."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "There is no way to split this line."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "This line's way is open: there is nothing to split."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "The line has too few stops to split it in two: it waits for its way to open."
+msgstr ""
+
+#. Why a line cannot be split in two where its road or track is cut
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.SplitLines.cs
+msgid "No depot reaches both sides of the cut: the line waits for the repair."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 msgid "The national operator runs this line: ask the state for a change."
 msgstr "يشغّل المشغّل الوطني هذا الخط: يمكن طلب التغيير من الدولة."
@@ -28849,6 +29104,7 @@ msgstr "رسم خط كهرباء"
 
 #. A button in a notice: opens the lines panel on the line. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Standing.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
 msgid "Open the line"
 msgstr "فتح الخط"
 
@@ -28862,6 +29118,109 @@ msgstr "خطوط أوقفها شارع شديد الانحدار"
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Open the first line"
 msgstr "افتتاح الخط الأول"
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "Stops, depots or car parks out of use"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "Stops, depots or car parks repaired"
+msgstr ""
+
+#. Part of a notice after a disaster. {0} is a list of line numbers, such as "2, 5"
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Stops are wrecked: until they are repaired these lines pass them by: {0}."
+msgstr ""
+
+#. Part of a notice when repairs are done. {0} is a list of line numbers, such as "2, 5"
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Lines that call at their repaired stops again: {0}."
+msgstr ""
+
+#. Part of a notice after a disaster. {0} is a list of line numbers, such as "2, 5"
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Depots are wrecked: until they are repaired no vehicle leaves them for these lines: {0}."
+msgstr ""
+
+#. Part of a notice when repairs are done. {0} is a list of line numbers, such as "2, 5"
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Lines whose depot sends vehicles out again: {0}."
+msgstr ""
+
+#. Part of a notice after a disaster. {0} is how many car parks
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "{0} car park is closed until it is repaired."
+msgid_plural "{0} car parks are closed until they are repaired."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. Part of a notice when repairs are done. {0} is how many car parks
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "{0} car park is open again."
+msgid_plural "{0} car parks are open again."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "The way is damaged. The line stays suspended until the repair."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "The way to its depot is damaged. The line stays suspended until the repair, unless you let it run from another depot: it goes back to its own by itself."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "The way is damaged. The line stays suspended until the repair, unless you split it in two: each part runs from a depot on its side, and they join again by themselves."
+msgstr ""
+
+#. A text in the transport system. {0} is the line
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "Line {0} suspended"
+msgstr "تعليق الخط {0}"
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "Run the line from another depot until its way is open again"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "Split the line in two until its way is open again"
+msgstr ""
+
+#. A notice. {0} is a line's number
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Line {0} runs from its own depot again"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "The way to its depot is open again."
+msgstr ""
+
+#. A notice. {0} is a line's number
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+#, csharp-format
+msgid "Line {0} is one line again"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Wrecked.cs
+msgid "Its way is open again: the two parts it was split into are joined."
+msgstr ""
 
 #. Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -28912,12 +29271,6 @@ msgstr "مواقف الحافلات الواقعة تحت سطح لا يقبل �
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Lines stopped by their power system"
 msgstr "خطوط أوقفها نظام تغذيتها الكهربائية"
-
-#. A text in the transport system. {0} is the line
-#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-#, csharp-format
-msgid "Line {0} suspended"
-msgstr "تعليق الخط {0}"
 
 #. A text in the transport system. {0} is the line
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -29818,6 +30171,17 @@ msgstr "الكهرباء: {0} ميغاواط حاليًا من ارتفاع ما
 msgid "Pumping: {0} MW now lifting {1}; {2} MWh taken this year."
 msgstr "الضخ: {0} ميغاواط حاليًا لرفع {1}؛ واستُهلك {2} ميغاواط·س هذا العام."
 
+#. Title of a notice: a dam that came with a real map is taken out of the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs
+msgid "Dam taken away"
+msgstr ""
+
+#. A notice's text. {0} is the dam's name
+#: Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs
+#, csharp-format
+msgid "{0} did not hold its water back: it ran round the wall over dry land. The dam is gone, and the land is dry again."
+msgstr ""
+
 #. A text in the reservoir water session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is the elevation; {4} is the is na n
 #: Assets/OpenSquare/Simulation/Utilities/ReservoirWaterSession.cs
 #, csharp-format
@@ -29834,16 +30198,6 @@ msgstr "لا شيء (تحت المأخذ)"
 msgid "It can keep up {0} through a dry year. Restrictions: {1} ({2})."
 msgstr "يمكنه الحفاظ على {0} طوال عام جاف. القيود: {1} ({2})."
 
-#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-msgid "Flood coming down the river"
-msgstr "فيضان قادم عبر النهر"
-
-#. A text in the river flood session. {0} is the hours
-#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-#, csharp-format
-msgid "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."
-msgstr "أمطار غزيرة في أعلى النهر ترسل فيضانًا نحو المصب: يبلغ حافة الخريطة ويصل إلى ذروته خلال نحو {0} ساعة."
-
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flash flood warning"
@@ -29852,8 +30206,14 @@ msgstr "إنذار سيل مفاجئ"
 #. A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is the hours
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
-msgstr "تملأ عاصفة مجرى نهر جافاً: يُتوقع أن يجري خلال نحو {0} ساعة. يجب الابتعاد عنه؛ وستُغلق الطرق المغمورة بالمياه."
+msgid "A storm is filling a dry river bed: it is expected to run in about {0} hour. Keep out of it; roads under water will close."
+msgid_plural "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -29863,8 +30223,14 @@ msgstr "إنذار فيضان"
 #. A text in the river flood session. {0} is the hours
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."
-msgstr "النهر يرتفع ويُتوقع أن يفيض عن ضفافه خلال نحو {0} ساعة. يُرجى الابتعاد عن ضفة النهر؛ وستُغلق الطرق المغمورة بالمياه."
+msgid "The river is rising and is expected to burst its banks in about {0} hour. Keep away from the riverside; roads under water will close."
+msgid_plural "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -29883,19 +30249,63 @@ msgstr "يجري مجرى نهر جاف بعد العاصفة، بعمق {0}. ا
 msgid "The river has burst its banks and is flooding the plain, {0} above them. Roads under water are closed; buildings in the water are damaged."
 msgstr "فاض النهر عن ضفافه ويغمر السهل، بارتفاع {0} فوقها. الطرق المغمورة مغلقة؛ والمباني الواقعة في المياه متضررة."
 
+#. A title in the news: a river has risen over its banks, but its water is at no building. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-msgid "The river flood is over"
-msgstr "انتهاء الفيضان النهري"
+msgid "River over its banks"
+msgstr ""
+
+#. A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "The water stands {0} above the banks. It has reached no building so far. Roads under water are closed."
+msgstr ""
+
+#. A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "The water stands {0} above the banks, where there are no buildings and no roads. Keep away from it."
+msgstr ""
 
 #. A text in the river flood session. {0} is a number; {1} is a height
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them."
-msgstr "عادت الأنهار إلى مجاريها. فاضت المياه في {0} من المقاطع، وبلغت {1} فوق الضفاف على الأكثر."
+msgid "The rivers are back within their banks. {0} stretch went over them, the water at most {1} above them."
+msgid_plural "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "The rivers stayed within their banks; the warning is lifted."
 msgstr "بقيت الأنهار في مجاريها؛ ورُفع الإنذار."
+
+#. A sentence added when a river flood is over, or did not come, but there is still water in the streets
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "The water still in the streets is rain that the drains could not take."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "The river flood is over"
+msgstr "انتهاء الفيضان النهري"
+
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "Flood coming down the river"
+msgstr "فيضان قادم عبر النهر"
+
+#. A text in the river flood session. {0} is the hours
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hour."
+msgid_plural "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flood gates closed"
@@ -29904,8 +30314,14 @@ msgstr "إغلاق بوابات الفيضان"
 #. A text in the river flood session. {0} is a number
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "{0} flood gates in the flood walls and levees were closed against the coming flood."
-msgstr "أُغلقت {0} من بوابات الفيضان في جدران الحماية والسدود الترابية تحسبًا للفيضان القادم."
+msgid "{0} flood gate in the flood walls and levees was closed against the coming flood."
+msgid_plural "{0} flood gates in the flood walls and levees were closed against the coming flood."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flood gates opened"
@@ -29914,8 +30330,14 @@ msgstr "فتح بوابات الفيضان"
 #. A text in the river flood session. {0} is a number
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The flood is over: {0} flood gates were opened again."
-msgstr "انتهى الفيضان: أُعيد فتح {0} من بوابات الفيضان."
+msgid "The flood is over: {0} flood gate was opened again."
+msgid_plural "The flood is over: {0} flood gates were opened again."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
@@ -29979,6 +30401,84 @@ msgstr "لا يمكن البناء في منطقة محمية."
 #: Assets/OpenSquare/Simulation/Utilities/SolarPlants.cs
 msgid "No room for panels here: the ground is built on, too steep or faces away from the sun."
 msgstr "لا مكان للألواح هنا: الأرض مبنية أو شديدة الانحدار أو لا تواجه الشمس."
+
+#. Why the ground may not be dug at a place. Short and kind
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.Lines.cs
+msgid "A power line, pipe or cable runs there."
+msgstr ""
+
+#. Why the ground may not be dug or raised at a place. Short and kind
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A building stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A station, stop or depot stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "An airport is there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A plant or substation stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A goods yard is there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A cable car, lift or ferry stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A dam stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A wall or levee stands there, so its ground cannot move."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A canal runs there: change it with the canal tool."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A landmark reaches below the ground there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A monorail has its foundations there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A bridge has its foundations there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A building has its cellar just below there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "An underground car park lies just below there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A tunnel lies just below there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A station lies just below there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "A utility gallery lies just below there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/StandingOnGround.cs
+msgid "Something lies just below the ground there."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
 msgid "A telecom company builds phone masts, fibre cables and their exchanges."
@@ -30058,6 +30558,10 @@ msgid "Unknown line type."
 msgstr "نوع خط غير معروف."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Too far from a dam: it runs on the water a dam holds back."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "This map has no sea."
 msgstr "لا بحر في هذه الخريطة."
 
@@ -30086,16 +30590,16 @@ msgid "Must stand at a dam's reservoir."
 msgstr "يجب أن يقع عند خزان سد."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Must stand by a river."
+msgstr "يجب أن يقع بجوار نهر."
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Must stand by the sea."
 msgstr "يجب أن يقع بجوار البحر."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Must stand by a river, lake or the sea."
 msgstr "يجب أن يقع بجوار نهر أو بحيرة أو البحر."
-
-#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
-msgid "Must stand by a river."
-msgstr "يجب أن يقع بجوار نهر."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Must stand by a lake or reservoir, away from any river."
@@ -30232,14 +30736,93 @@ msgid "Water is getting into buildings and damaging streets. Owners, firms and t
 msgstr "تتسرب المياه إلى المباني وتُتلف الشوارع. يدفع المالكون والشركات والمدينة تكاليف الإصلاح؛ وتعمل الشركات في المباني المغمورة بوتيرة أقل حتى ينتهي الإصلاح."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodDamage.cs
-msgid "The flood has gone down"
-msgstr "انحسر الفيضان"
+msgid "Fields are under water. The longer it stands on them, the more of the harvest is lost."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodDamage.cs
+msgid "The water has gone down"
+msgstr ""
 
 #. A text in the utility system. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is an amount of money; {4} is an amount of money
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodDamage.cs
 #, csharp-format
 msgid "It damaged {0} buildings, {1} streets and {2} cars: {3} of repairs, {4} of them paid by the city."
 msgstr "ألحق الضرر بـ{0} من المباني و{1} من الشوارع و{2} من السيارات: إصلاحات بقيمة {3}، تدفع المدينة {4} منها."
+
+#. The title of a notice. {0} is how many power stations, substations or waterworks a flood stopped
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
+#, csharp-format
+msgid "Flood water stopped {0} utility site"
+msgid_plural "Flood water stopped {0} utility sites"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. The text of a notice. {0} is a list of names, such as "Substation, Water treatment works"
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
+#, csharp-format
+msgid "Off, because flood water stands in it: {0}. It runs again some days after the water has gone, once it is dried, cleaned and tested. Flood walls or higher ground keep a site dry."
+msgstr ""
+
+#. The title of a notice. {0} is how many power stations, substations or waterworks run again after a flood
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
+#, csharp-format
+msgid "{0} utility site runs again after the flood"
+msgid_plural "{0} utility sites run again after the flood"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. A sentence in a flood's report. {0} is how many power stations, substations or waterworks it stopped
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
+#, csharp-format
+msgid "It stopped {0} utility site."
+msgid_plural "It stopped {0} utility sites."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. A sentence in a flood's report. {0} is how many farm fields lost crops
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodSpares.cs
+#, csharp-format
+msgid "Crops were lost on {0} field."
+msgid_plural "Crops were lost on {0} fields."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. The text of a notice. {0} is a distance, such as "800 m"
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Hydro.cs
+#, csharp-format
+msgid "No dam stands near it, so it has no water to make electricity from. Build a dam within {0} of it, or pull it down."
+msgstr ""
+
+#. The text of a notice about a small hydroelectric plant
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Hydro.cs
+msgid "No river runs by it, so no water falls to its turbines. Pull it down, and build one by a river or at a dam."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Hydro.cs
+msgid "It stands on sea water, which it cannot make fit to drink. Build a desalination plant here, or river works by a river or lake."
+msgstr ""
+
+#. The title of a notice. {0} is the name of a power station or waterworks, such as "Hydroelectric power station, 40 MW"
+#: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Hydro.cs
+#, csharp-format
+msgid "Stopped: {0}"
+msgstr ""
 
 #. A name or label in the utility system. {0} is a value
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Redundancy.cs
@@ -30519,6 +31102,12 @@ msgstr "من مأخذ نهري"
 #, csharp-format
 msgid "Irrigation {0} {1}: canal {2}, {3} fields on {4}; asks {5} a day, got {6}; {7} delivered in all."
 msgstr "الري {0} {1}: قناة بطول {2}، والحقول {3} على {4}؛ يطلب {5} يوميًا، وحصل على {6}؛ والمجموع المسلَّم {7}."
+
+#. A text on the price card of a road, a building or a dam that stands on woodland. {0} is an area; {1} is an amount of money, part of the price
+#: Assets/OpenSquare/Simulation/Zoning/WoodlandWorks.cs
+#, csharp-format
+msgid "Fells {0} of wood: {1} of the price."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Camera/CameraHud.cs
 msgid "Follow a vehicle, a person or a building"
@@ -34526,8 +35115,8 @@ msgid "Network {0}: {1} segments, {2} m, up to {3} t a day"
 msgstr "الشبكة {0}: {1} أجزاء، {2} م، حتى {3} طن في اليوم"
 
 #: Assets/OpenSquare/UI/Console/OpenPitConsole.cs
-msgid "Shows what restoring the worked-out quarry or clay pit within a radius (metres, 150 by default) of a map point would cost: backfilled, landscaped or flooded as a lake; or restores it."
-msgstr "يعرض تكلفة استصلاح المحجر أو حفرة الطين المستنفدة ضمن نصف قطر (بالأمتار، 150 افتراضياً) من نقطة على الخريطة: بالردم أو التنسيق أو الغمر كبحيرة؛ أو يستصلحها."
+msgid "Shows what restoring the worked-out quarry or clay pit nearest a map point (looked for within a radius in metres, 150 by default) would cost: backfilled, landscaped or flooded as a lake; or restores it."
+msgstr ""
 
 #. Console output in the open pit console. {0} is a number
 #: Assets/OpenSquare/UI/Console/OpenPitConsole.cs
@@ -36674,6 +37263,22 @@ msgstr[4] "سيتوقف الخط {0} في {1} موقفاً."
 msgstr[5] "سيتوقف الخط {0} في {1} موقف."
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "Use: bus split <line>."
+msgstr ""
+
+#. Console output in the transport console commands. {0} is a line's number
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} will run from another depot until its way is open again."
+msgstr ""
+
+#. Console output in the transport console commands. {0} is a line's number
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} will run as two lines until its way is open again."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "No bus lines yet."
 msgstr "لا توجد خطوط حافلات بعد."
 
@@ -37701,6 +38306,12 @@ msgstr "كل الفيضانات منذ بدء اللعبة: {0}"
 #, csharp-format
 msgid "Being repaired: {0} buildings and {1} streets."
 msgstr "قيد الإصلاح: {0} مبنى و{1} شارع."
+
+#. Console output in the utility console. {0} and {1} are numbers of power stations and waterworks; {2} is a number of farm fields
+#: Assets/OpenSquare/UI/Console/UtilityConsole.cs
+#, csharp-format
+msgid "Utility sites stopped by floods: {0} so far, {1} now. Fields that lost crops: {2}."
+msgstr ""
 
 #. Console output in the utility console. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money; {3} is an amount of money; {4} is an amount of money
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
@@ -40177,8 +40788,8 @@ msgid "Welcome to {0}"
 msgstr "مرحباً بك في {0}"
 
 #: Assets/OpenSquare/UI/GameFlow.cs
-msgid "Scenario editor: terraforming and building are free. F9 switches to game prices."
-msgstr "محرر السيناريوهات: تشكيل التضاريس والبناء مجانيان. يبدّل F9 إلى أسعار اللعبة."
+msgid "Scenario editor: terraforming and building are free."
+msgstr ""
 
 #. A text in the game flow. {0} is the pace name
 #: Assets/OpenSquare/UI/GameFlow.cs
@@ -43641,11 +44252,11 @@ msgstr "طويل جداً: {0} على الأكثر."
 msgid "{0} long, {1} wide, from {2} to {3}: a grade of {4}%."
 msgstr "الطول {0}، العرض {1}، من {2} إلى {3}: انحدار {4}%."
 
-#. A text in the ground hud. {0} is a volume; {1} is an amount of money
+#. A text in the ground hud. {0} is a volume of earth; {1} is a volume of earth; {2} is an amount of money
 #: Assets/OpenSquare/UI/Hud/GroundHud.cs
 #, csharp-format
-msgid "Moves {0} for {1}."
-msgstr "ينقل {0} مقابل {1}."
+msgid "Digs {0} and fills {1} for {2}."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/GroundHud.cs
 msgid "Type the height to level to."
@@ -43659,12 +44270,22 @@ msgstr "الضغط مع الاستمرار على الزر الأيسر على �
 msgid "Hold the left button on the ground. [ and ] change the brush. Moving earth costs money in a game."
 msgstr "الضغط مع الاستمرار على الزر الأيسر على الأرض. يغيّر [ و ] الفرشاة. نقل التربة يكلّف مالاً في اللعبة."
 
-#. A text in the ground hud. {0} is a length; {1} is a volume; {2} is an amount of money
-#. A text in the hud. {0} is a length; {1} is a volume; {2} is an amount of money
-#: Assets/OpenSquare/UI/Hud/GroundHud.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+#. A text in the ground hud, for a tool that works in steps while the mouse button is held. {0} is a length; {1} and {2} are volumes of earth; {3} and {4} are amounts of money
+#: Assets/OpenSquare/UI/Hud/GroundHud.cs
 #, csharp-format
-msgid "Brush {0}: each step moves {1} for {2}."
-msgstr "الفرشاة {0}: كل خطوة تنقل {1} مقابل {2}."
+msgid "Brush {0}: a step digs {1} and fills {2} for {3}, a second costs {4}."
+msgstr ""
+
+#. A text in the ground hud: the earth moved since the mouse button went down. {0} and {1} are volumes of earth; {2} is an amount of money
+#: Assets/OpenSquare/UI/Hud/GroundHud.cs
+#, csharp-format
+msgid "This stroke: {0} dug, {1} filled, {2}."
+msgstr ""
+
+#. A text in the ground hud, while the ground around buildings is shaped. Short
+#: Assets/OpenSquare/UI/Hud/GroundHud.cs
+msgid "The plots here keep their ground."
+msgstr ""
 
 #. A text in the ground hud. {0} is the elevation
 #: Assets/OpenSquare/UI/Hud/GroundHud.cs
@@ -45350,6 +45971,12 @@ msgstr "يجب اختيار فئة، ثم الرسم على الخريطة؛ ي�
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
 msgid "Pick a class and paint the change you want: each stroke is a proposal, decided as the ruleset says."
 msgstr "يجب اختيار فئة ورسم التغيير المطلوب: كل ضربة مقترح يُبتّ فيه وفق مجموعة القواعد."
+
+#. A text in the land use legend, while the brush is over woods. {0} is an area
+#: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
+#, csharp-format
+msgid "{0} of woods here could be built on. They stand until something is built."
+msgstr ""
 
 #. A text in the land use legend. {0} is the count
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -48234,6 +48861,12 @@ msgstr "البدء على مطار."
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 msgid "Built."
 msgstr "تم البناء."
+
+#. Added to the price of an airport or a part of one that stands on woodland. {0} is an amount of money, part of the price
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs
+#, csharp-format
+msgid "{0} of it for felling the wood."
+msgstr ""
 
 #. On the card by the cursor of the airport tool, under its warnings: how many more there are. {0} is the count
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs
@@ -51188,6 +51821,11 @@ msgstr "منخفض: أقل من نصف متوسطه"
 msgid "Very low: under a quarter of its mean"
 msgstr "منخفض جدًا: أقل من ربع متوسطه"
 
+#. A class of the river flow map's key: a wadi, a river bed with no water but after storms, drawn as a dashed line
+#: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
+msgid "Dry bed (dashed): water only after hard rain"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
 msgid "Through a reservoir"
 msgstr "عبر خزان"
@@ -51681,6 +52319,11 @@ msgstr "{0}: النتيجة +{1} %"
 #: Assets/OpenSquare/UI/Hud/ScoreView.cs
 msgid "Cheats or console tools were used, so the score is marked."
 msgstr "استُخدم الغش أو أدوات وحدة الأوامر، لذلك وُضعت علامة على النتيجة."
+
+#. A tooltip on a small mark beside the city's score. The scenario editor is where building is free
+#: Assets/OpenSquare/UI/Hud/ScoreView.cs
+msgid "Partly built in the scenario editor. The score still counts, achievements do not."
+msgstr ""
 
 #. A text under a city's final score. {0} is a date; {1} is the score now, a number of points
 #: Assets/OpenSquare/UI/Hud/ScoreView.cs
@@ -54921,6 +55564,10 @@ msgid "Held back today: slow broadband"
 msgstr "متعثر اليوم: النطاق العريض بطيء"
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Shut today: the premises are being repaired"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Held back today: no premises"
 msgstr ""
 
@@ -55790,11 +56437,10 @@ msgstr "طلب ترخيص لـ{0} (في محيط {1})"
 msgid "Survey the ground to learn what could be dug here, or ask from the geology map's legend."
 msgstr "يمكنك مسح الأرض لمعرفة ما يمكن استخراجه هنا، أو الطلب من مفتاح خريطة الجيولوجيا."
 
-#. A text in the deposit inspector, beside the restore icon. {0} is a length
+#. A heading in the deposit inspector, beside the restore icon: the open pit of a quarry or clay pit at this spot
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
-#, csharp-format
-msgid "Dug ground within {0}"
-msgstr "أرض محفورة ضمن {0}"
+msgid "Open pit"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
 msgid "Backfill the pit"
@@ -60176,6 +60822,10 @@ msgid "A reserve: it is never felled"
 msgstr "محمية: لا تُقطع أبداً"
 
 #: Assets/OpenSquare/UI/Inspect/StandInspector.cs
+msgid "On land planned for something else: it stands until something is built there"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StandInspector.cs
 msgid "Managed: felled once it is old enough"
 msgstr "مُدارة: تُقطع حين تبلغ العمر الكافي"
 
@@ -60222,8 +60872,18 @@ msgstr "الخشب القائم هنا: {0}"
 #. A row in a panel in the stand inspector, beside the resources icon. {0} is a volume; {1} is an area
 #: Assets/OpenSquare/UI/Inspect/StandInspector.cs
 #, csharp-format
-msgid "{0} a hectare, in a cell of {1}"
-msgstr "{0} للهكتار، في خلية مساحتها {1}"
+msgid "{0} a hectare, on {1}"
+msgstr ""
+
+#. A row in a panel in the stand inspector, beside the route icon. {0} is a percentage
+#: Assets/OpenSquare/UI/Inspect/StandInspector.cs
+#, csharp-format
+msgid "{0} built over"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/StandInspector.cs
+msgid "Roads, buildings and other works took this part of it. Trees grow back where they are removed from natural land."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/StandInspector.cs
 msgid "Nothing is standing: it was felled or burnt, and the trees are growing back."
@@ -60573,6 +61233,68 @@ msgstr "مفصول: مرّ عبره أكثر مما يستطيع حمله."
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 msgid "Pumps in a circle: its drains end at an outfall into the same pond, so it takes nothing out. Lead them to another outfall."
 msgstr "مضخات في حلقة مغلقة: تنتهي مصارفه عند مخرج في البركة نفسها، فلا يُخرج شيئاً. يلزم توجيهها إلى مخرج آخر."
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Stopped: deep flood water stands in it."
+msgstr ""
+
+#. A row in a power station's or waterworks' panel. {0} is a number of days
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "Stopped by a flood: drying out, {0} day left."
+msgid_plural "Stopped by a flood: drying out, {0} days left."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Stopped: no dam stands near it, so it has no water to make electricity from."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Stopped: no river runs by it, so no water falls to its turbines."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Stopped: it stands on sea water, which it cannot make fit to drink."
+msgstr ""
+
+#. A row in a power station's panel. {0} is a height, such as "3.5 m": how far the water falls to its turbines
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "The river falls {0} to it"
+msgstr ""
+
+#. A row in a power station's panel. {0} is how many other small hydro plants use the same stretch of river
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "Shares its river with {0} other plant"
+msgid_plural "Shares its river with {0} other plants"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#. A row in a water intake's panel. {0} is how many other water intakes draw on the same stretch of river
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "Shares its river with {0} other intake"
+msgid_plural "Shares its river with {0} other intakes"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Together they may use only part of what the river carries here."
+msgstr ""
 
 #. A text in the utility facility inspector. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
@@ -62680,6 +63402,7 @@ msgstr "لصق رمز تحدٍّ"
 
 #. A button label in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.Goals.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
 msgid "Paste"
 msgstr "لصق"
 
@@ -62738,6 +63461,114 @@ msgstr "القواعد {0} غير مثبّتة."
 #, csharp-format
 msgid "Generated map {0}"
 msgstr "خريطة مولّدة {0}"
+
+#. mouse-over of the dice button on the new-game page: rolls another number for the map, so another map is made.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Another seed"
+msgstr "بذرة أخرى"
+
+#. mouse-over of a button beside the dice on the new-game page: goes back to the seed the map had before.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "The seed before"
+msgstr ""
+
+#. mouse-over of a button on the new-game page: puts a short text on the clipboard that makes the same generated map on another computer.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Copy the code of this map"
+msgstr ""
+
+#. mouse-over of the Paste button beside a generated map's seed: the code is a short text copied from another player's or an earlier map.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Makes the map of a code you copied."
+msgstr ""
+
+#. mouse-over of a button on the new-game page: puts a generated map's size, climate, water, hills and other choices back to the usual ones. The seed stays.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Back to the usual size, climate and land"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "The copied text is not the code of a map."
+msgstr ""
+
+#. Beside Start on the new-game page, after a map's code was pasted. {0} is the name of a challenge rule, "Island without bridges".
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+#, csharp-format
+msgid "{0} is switched off: the copied map is no island."
+msgstr ""
+
+#. mouse-over of a percentage under the picture of a generated map: how much of the map is not water.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Dry land"
+msgstr ""
+
+#. mouse-over of a percentage under the picture of a generated map: how much of the map is land that is flat enough to build anything on.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Land level enough for every kind of building"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "A main road leads out of the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "No road can lead out of the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "This map is nearly all water."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "There is little dry land near the middle of this map for a town."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "No road can lead out of this map."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "You can start on it all the same, or roll the dice for another map."
+msgstr ""
+
+#. mouse-over of a colour in the key of a generated map's picture: what is drawn in that colour. So are the seven after it.
+#. label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Woods"
+msgstr "الأحراج"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Heath and scrub"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Marsh and bog"
+msgstr ""
+
+#. mouse-over of a colour in the key of a generated map's picture: ground of rock where nothing grows.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Bare rock"
+msgstr ""
+
+#. label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Nature reserves"
+msgstr "المحميات الطبيعية"
+
+#. mouse-over of a colour in the key of a generated map's picture: rivers with water in them.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Rivers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "Dry river beds"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.Map.cs
+msgid "The main road out of the map"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Pick a map to make a new scenario on, or choose Scenario to start from an installed one's rules, date and money. The city opens in the editor, where terraforming and building are free. Saving writes a save game; the pause menu's Export scenario writes a package with the map and the city."
@@ -62884,20 +63715,24 @@ msgstr "مشهد طبيعي مُبتكر من التلال والوديان وا
 msgid "It opens at once, with a main road to the outside world. For a real place, open its tab; the first time, its data takes a few minutes to download."
 msgstr "تُفتح فورًا، مع طريق رئيسي إلى العالم الخارجي. للمكان الحقيقي يلزم فتح تبويبه؛ وفي المرة الأولى يستغرق تنزيل بياناته بضع دقائق."
 
-#. "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
+#. "Seed": A label in the new game page, beside the dice icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Seed"
 msgstr "البذرة"
-
-#. "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Another seed"
-msgstr "بذرة أخرى"
 
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Climate"
 msgstr "المناخ"
+
+#. The natural hazards (earthquakes, tornadoes, storm surges) of a generated map, on the new-game page. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Natural hazards"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Click to enlarge"
+msgstr ""
 
 #. A name or label in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -63029,11 +63864,6 @@ msgstr "معتدلة"
 msgid "Much"
 msgstr "كثيرة"
 
-#. label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Woods"
-msgstr "الأحراج"
-
 #. a choice on the new-game page for how many nature reserves the generated map has: a few, out of town.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "A few"
@@ -63043,11 +63873,6 @@ msgstr "قليلة"
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Many"
 msgstr "كثيرة"
-
-#. label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Nature reserves"
-msgstr "المحميات الطبيعية"
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "The climate and the rock shape the land: dunes and dry river beds, glacial valleys, sinkholes, volcanoes, winding rivers."
@@ -99601,6 +100426,59 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."
+#~ msgstr "الطلب من الدولة يكلّف {0} لإعادة التشجير، والمساكن القريبة تنزعج من الأرض الجرداء حتى تنمو من جديد."
+
+#, csharp-format
+#~ msgid "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."
+#~ msgstr "أمطار غزيرة في أعلى النهر ترسل فيضانًا نحو المصب: يبلغ حافة الخريطة ويصل إلى ذروته خلال نحو {0} ساعة."
+
+#, csharp-format
+#~ msgid "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
+#~ msgstr "تملأ عاصفة مجرى نهر جافاً: يُتوقع أن يجري خلال نحو {0} ساعة. يجب الابتعاد عنه؛ وستُغلق الطرق المغمورة بالمياه."
+
+#, csharp-format
+#~ msgid "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."
+#~ msgstr "النهر يرتفع ويُتوقع أن يفيض عن ضفافه خلال نحو {0} ساعة. يُرجى الابتعاد عن ضفة النهر؛ وستُغلق الطرق المغمورة بالمياه."
+
+#, csharp-format
+#~ msgid "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them."
+#~ msgstr "عادت الأنهار إلى مجاريها. فاضت المياه في {0} من المقاطع، وبلغت {1} فوق الضفاف على الأكثر."
+
+#, csharp-format
+#~ msgid "{0} flood gates in the flood walls and levees were closed against the coming flood."
+#~ msgstr "أُغلقت {0} من بوابات الفيضان في جدران الحماية والسدود الترابية تحسبًا للفيضان القادم."
+
+#, csharp-format
+#~ msgid "The flood is over: {0} flood gates were opened again."
+#~ msgstr "انتهى الفيضان: أُعيد فتح {0} من بوابات الفيضان."
+
+#~ msgid "The flood has gone down"
+#~ msgstr "انحسر الفيضان"
+
+#~ msgid "Shows what restoring the worked-out quarry or clay pit within a radius (metres, 150 by default) of a map point would cost: backfilled, landscaped or flooded as a lake; or restores it."
+#~ msgstr "يعرض تكلفة استصلاح المحجر أو حفرة الطين المستنفدة ضمن نصف قطر (بالأمتار، 150 افتراضياً) من نقطة على الخريطة: بالردم أو التنسيق أو الغمر كبحيرة؛ أو يستصلحها."
+
+#~ msgid "Scenario editor: terraforming and building are free. F9 switches to game prices."
+#~ msgstr "محرر السيناريوهات: تشكيل التضاريس والبناء مجانيان. يبدّل F9 إلى أسعار اللعبة."
+
+#, csharp-format
+#~ msgid "Moves {0} for {1}."
+#~ msgstr "ينقل {0} مقابل {1}."
+
+#, csharp-format
+#~ msgid "Brush {0}: each step moves {1} for {2}."
+#~ msgstr "الفرشاة {0}: كل خطوة تنقل {1} مقابل {2}."
+
+#, csharp-format
+#~ msgid "Dug ground within {0}"
+#~ msgstr "أرض محفورة ضمن {0}"
+
+#, csharp-format
+#~ msgid "{0} a hectare, in a cell of {1}"
+#~ msgstr "{0} للهكتار، في خلية مساحتها {1}"
 
 #~ msgid "Trust in the mayor's party"
 #~ msgstr "الثقة بحزب رئيس البلدية"
