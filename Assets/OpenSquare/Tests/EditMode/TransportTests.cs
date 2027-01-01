@@ -108,6 +108,34 @@ namespace OpenSquare.Tests
             Assert.That(parking.Stats.FeesCents, Is.EqualTo(0), "kerbs are free by default");
         }
 
+        [Test]
+        public void CarsOnTheirWayKeepTheirBaysInASavedGame()
+        {
+            var sim = new TrafficSim(Street());
+            var parking = new ParkingTraffic();
+            parking.Rebuild(sim, NoCarParks, TransportRules.Default());
+            for (int i = 0; i < 12; i++) parking.AddCarTrip(new float2(-180, 0), new float2(20 + i * 12, 15), 0, Minutes(30));
+            ulong tick = Run(sim, parking, 0, 60);
+            Assert.That((parking.Supply.Reserved, parking.Supply.Parked), Is.EqualTo((12, 0)), "all still driving");
+
+            using var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+            {
+                sim.WriteState(w);
+                parking.WriteState(w);
+            }
+
+            ms.Position = 0;
+            using var r = new System.IO.BinaryReader(ms);
+            TrafficSim back = TrafficSim.ReadState(r, sim.Network);
+            var loaded = new ParkingTraffic();
+            loaded.ReadState(r);
+            loaded.Rebuild(back, NoCarParks, TransportRules.Default());
+            Assert.That(loaded.Supply.Reserved, Is.EqualTo(12), "each trip still holds its bay");
+            Run(back, loaded, tick, (int)Minutes(5));
+            Assert.That((loaded.Supply.Parked, loaded.Stats.BayLost), Is.EqualTo((12, 0)));
+        }
+
         [TearDown]
         public void NoRiders() => MotorcycleRules.Clear();
 

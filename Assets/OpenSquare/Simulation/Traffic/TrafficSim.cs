@@ -422,6 +422,12 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         public bool Follows(TrafficSim other) => other != null && m_Edit != null && other.m_NextEdit == m_Edit;
 
+        /// <summary>
+        /// Whether the agents known from <paramref name="last"/> are the same in this traffic: it is that one, or follows it. After a
+        /// load there is no last one (null), and what was read from the save is of this traffic.
+        /// </summary>
+        public bool Continues(TrafficSim last) => last == null ? Predecessor == null : this == last || Follows(last);
+
         public ulong Tick { get; private set; }
         public DetailMode Detail { get; private set; }
 
