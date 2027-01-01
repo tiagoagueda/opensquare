@@ -355,7 +355,9 @@ namespace OpenSquare.Presentation.Audio
 
             for (int i = System.Math.Max(m_CommandsSeen, CommandQueue.HistoryStart); i < history.Count; i++)
             {
-                if (Catalog.CommandSounds.TryGetValue(history[i].Command.GetType().Name, out string id))
+                // A refused command is in the history too: it must not sound like a finished one (#1931).
+                if (Catalog.CommandSounds.TryGetValue(history[i].Command.GetType().Name, out string id)
+                    && RefusalSoundRules.CommandSounds(history[i].Command))
                 {
                     // Brushes send a command every few frames: one sound per stroke is enough.
                     Play(id, minGap: CommandGap);
