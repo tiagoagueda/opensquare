@@ -3,6 +3,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Services;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Economy;
 using Unity.Entities;
 using Unity.Mathematics;
