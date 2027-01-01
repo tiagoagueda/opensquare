@@ -46,7 +46,8 @@ namespace OpenSquare.Core.Shipping
 
         /// <summary>
         /// The place of berth <paramref name="slot"/> of <paramref name="count"/> on a line of berths, which share its usable length
-        /// evenly. At a quay shorter than the ship it lies further out, <see cref="MostMetresOut"/> at most, if
+        /// evenly: the first at its +X end, the next towards -X, as their fleet has them off the quay
+        /// (<see cref="Transit.SeaFreightBoats.BerthAt"/>: to the right of a ship that comes in from the sea). At a quay shorter than the ship it lies further out, <see cref="MostMetresOut"/> at most, if
         /// <paramref name="water"/> says its ends would touch the shore. False when no berth of the line is for ships alongside.
         /// </summary>
         public static bool TryAt(IReadOnlyList<PortBerth> berths, int slot, int count, float length, float beam, Func<Vector2, bool> water, out ShipPlace place)
@@ -64,7 +65,7 @@ namespace OpenSquare.Core.Shipping
 
             if (first < 0) return false;
             count = Math.Max(1, count);
-            float want = total * (Math.Max(0, Math.Min(count - 1, slot)) + 0.5f) / count;
+            float want = total * (count - 1 - Math.Max(0, Math.Min(count - 1, slot)) + 0.5f) / count;
             int at = first;
             for (int i = first; i <= last; i++)
             {
@@ -242,15 +243,17 @@ namespace OpenSquare.Core.Shipping
             float[] reaches = { 2.5f, 4f, 1.5f }, offs = { Math.Max(m_Length * 0.6f, m_Beam * 1.5f + 3f), m_Beam * 1.5f + 3f };
             (Way way, float reach, float off) best = default;
             int least = int.MaxValue;
+            // Where ships share a quay, straight first: one that leaves and one that comes would cross on their curves.
+            Way[] ways = m_Place.Shared ? new[] { Way.Tugs, Way.Curve, Way.Astern } : new[] { Way.Curve, Way.Tugs, Way.Astern };
             for (int w = 0; w < (m_Leaving ? 3 : 2) && least > 0; w++)
             {
                 for (int k = 0; k < reaches.Length * offs.Length && least > 0; k++)
                 {
-                    Take((Way)w, reaches[k / offs.Length], offs[k % offs.Length], water);
+                    Take(ways[w], reaches[k / offs.Length], offs[k % offs.Length], water);
                     int ashore = Count(water, least);
                     if (ashore >= least) continue;
                     least = ashore;
-                    best = ((Way)w, reaches[k / offs.Length], offs[k % offs.Length]);
+                    best = (ways[w], reaches[k / offs.Length], offs[k % offs.Length]);
                 }
             }
 

@@ -675,6 +675,32 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>
+        /// After a load: a ship whose place another of its port has before it, or that is at a berth the port has not, gets the first
+        /// free one, in ship order. Ships saved before they were boats had their numbers for places, whatever other service called
+        /// there; of any other game nothing changes.
+        /// </summary>
+        void OneShipAPlace()
+        {
+            var taken = new HashSet<(long port, bool berth, int slot)>();
+            var without = new List<int>();
+            for (int i = 0; i < m_Ships.Count; i++)
+            {
+                CargoShip c = m_Ships[i];
+                bool berth = c.Phase == ShipPhase.Berthed || c.Phase == ShipPhase.Approach;
+                if ((!berth && c.Phase != ShipPhase.AtAnchor) || !TryService(c.Line, out SeaService s)) continue;
+                if (c.Slot >= 0 && !(berth && c.Slot >= s.Port.Berths) && taken.Add((s.Port.Key, berth, c.Slot))) continue;
+                SetSlot(i, -1);
+                without.Add(i);
+            }
+
+            foreach (int i in without)
+            {
+                TryService(m_Ships[i].Line, out SeaService s);
+                SetSlot(i, FreeSlot(s.Port.Key, m_Ships[i].Phase == ShipPhase.AtAnchor ? ShipPhase.AtAnchor : ShipPhase.Berthed));
+            }
+        }
+
         /// <summary>Ships at anchor off the port with <paramref name="portKey"/>.</summary>
         public int AtAnchor(long portKey) => Count(portKey, ShipPhase.AtAnchor);
 
@@ -1089,6 +1115,7 @@ namespace OpenSquare.Core.Transit
             }
 
             SortShips();
+            OneShipAPlace();
             PublishRoutes();
             Book.Read(r, version >= 3 ? (byte)2 : (byte)1);
 
