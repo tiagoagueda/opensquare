@@ -222,6 +222,28 @@ namespace OpenSquare.Tests
             m_Shuttles.Work(line, 0, 0, m_Now + 1, Second);
             Assert.That(Step(), Is.Empty);
             Assert.That(sim.Agents.Select(a => a.StandsFor), Is.EqualTo(new[] { 1, 4 }));
+            Assert.That(m_Journeys.LorryOf(1).Loads.Count, Is.EqualTo(4));
+            Assert.That(m_Journeys.LorryOf(2), Is.Null);
+            Assert.That(m_Journeys.LorryOf(-1), Is.Null, "those waiting have no agent");
+        }
+
+        // ------------------------------------------------------------ on the cards
+
+        [Test]
+        public void TheCardsTellOneLorrysLoadAndThatOfAllThatShareItsPlace()
+        {
+            Send(Lorry(1, false, good: Fuel, kg: 21_000));
+            Send(Lorry(2, false, good: Fuel, kg: 19_000));
+            Send(Lorry(3, false, good: Fuel, kg: 5_000));
+            ShuttleJourney j = m_Journeys.Journeys.Values.Single();
+            Assert.That(j.OwnKg, Is.EqualTo(21_000L), "a placard says what one lorry has");
+            Assert.That(j.LoadKg, Is.EqualTo(45_000L));
+            (int lorries, long kg) = m_Journeys.Real(j.Ticket, 1);
+            Assert.That(lorries, Is.EqualTo(3));
+            Assert.That(kg, Is.EqualTo(45_000L));
+            (lorries, kg) = m_Journeys.Real(j.Ticket + 1, 2);
+            Assert.That(lorries, Is.EqualTo(2), "nobody knows that ticket");
+            Assert.That(kg, Is.EqualTo(0L));
         }
 
         [Test]

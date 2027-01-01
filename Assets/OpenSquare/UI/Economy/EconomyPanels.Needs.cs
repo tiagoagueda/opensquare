@@ -38,7 +38,7 @@ namespace OpenSquare.UI.Economy
             return catalog != null && good >= 0 && good < catalog.Goods.Count ? Translations.T(catalog.Goods[good].Name) : string.Empty;
         }
 
-        public static string NeedHelp(FirmHelp help) => help switch
+        public static string NeedHelp(FirmNeed need) => need.Help switch
         {
             FirmHelp.NoOneLooking => Translations.T("Nobody with this skill is looking for work: homes for such people, or schooling, bring them."),
             FirmHelp.OutOfReach => Translations.T("People with this skill are looking for work but cannot get here: roads or transit between their homes and the firm would help."),
@@ -46,6 +46,9 @@ namespace OpenSquare.UI.Economy
             FirmHelp.FreightLinks => Translations.T("Roads, rail, a port or an airport let its goods reach buyers."),
             FirmHelp.SupplierLinks => Translations.T("A maker of what it lacks, with roads, rail, a port or an airport between them, supplies it."),
             FirmHelp.EmptyPremises => Translations.T("Empty premises of its kind, or land zoned for them, give it a new place."),
+            // TRANSLATORS: What would help a firm that is short of a good it makes things from. "It" is that good. {0} is how many days an order takes to come.
+            FirmHelp.SlowDeliveries => Translations.N(need.Days, "It is on the way, which takes about {0} day. A maker nearer by, quicker roads or railways, or more loading bays help.",
+                "It is on the way, which takes about {0} days. A maker nearer by, quicker roads or railways, or more loading bays help."),
             _ => Translations.T("Restore the power, water or broadband it lacks."),
         };
 
@@ -109,7 +112,7 @@ namespace OpenSquare.UI.Economy
             {
                 FirmNeed n = shown[i];
                 string name = Translations.T(n.Firm.Industry.Name);
-                string tip = name + "\n" + NeedText(n) + "\n" + NeedHelp(n.Help);
+                string tip = name + "\n" + NeedText(n) + "\n" + NeedHelp(n);
                 var point = new float3(n.Firm.Position.X, 0f, n.Firm.Position.Z);
                 VisualElement row = Line(new Icon(NeedIcon(n.Kind)), tip,
                     Cell(name, "os-econ-right"),

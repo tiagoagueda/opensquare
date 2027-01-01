@@ -130,6 +130,9 @@ to become a month:
   in a calendar day at every pace ([TRANSIT.md](TRANSIT.md), "Rolling roads"). Their days on the
   way are the train's: the wait, the ride and the drives.
 
+- **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
+  day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
+
 `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
 a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
 
@@ -1673,7 +1676,10 @@ firm id, so every machine lists it alike. The economy panel shows the first
 eight, each with a "Go to" button and the help in its tooltip. A works with
 workers but under a day's stock of a good it makes things from is short of that
 good (the supplier's help: a maker of it, and roads, rail, a port or an airport
-between them). The map mode "Firms that need help" (`firms-in-need`, `EconomyLenses.cs`
+between them). When at least a day's use of it is on the way and its orders take two
+days or more (`Firm.DeliveryDays`, `EconomyWorld.SlowDeliveryDays`), it has a supplier, and
+the help is a quicker one (`FirmHelp.SlowDeliveries`): a maker nearer by, quicker roads or
+railways, or more bays. The map mode "Firms that need help" (`firms-in-need`, `EconomyLenses.cs`
 and `UI/Hud/EconomyLensOverlay.cs`) colours the ground within 150 m of each firm
 by how many needs stand there; its legend names the three worst firms where the
 camera looks, each with what is short and what would help. It is built at most

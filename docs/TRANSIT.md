@@ -7860,6 +7860,10 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   on its way to the terminal, all of them on the way from it. Those that join one
   that has set off are added to the lorries not drawn (`RoadSampling`), which the next one
   drawn stands for.
+- **On the cards** the terminal's queue and trains count drawn lorries; the real ones and
+  the tonnes in all of them are on mouse-over where there are more
+  (`RollingRoadFacts.DrawnFor`, `CarShuttleJourneys.Real`). A lorry's own card and the placards
+  for dangerous goods have the load of the one drawn (`ShuttleJourney.OwnKg`).
 - **Days on the way**: the quote's time and the bays' is what the buyer orders ahead
   for ([ECONOMY.md](ECONOMY.md), "The days on the way").
 - **Left behind**, a lorry's loads are delivered at once at a day an hour. At a faster

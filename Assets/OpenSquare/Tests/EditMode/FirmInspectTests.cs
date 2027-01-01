@@ -81,6 +81,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDaysOnTheWaySayHowFarAheadItOrders()
+        {
+            Assert.That(FirmFacts.OrdersAhead(1, 60), Is.EqualTo("Its orders are about 1 day on the way, so it orders that much ahead"));
+            Assert.That(FirmFacts.OrdersAhead(60, 60), Is.EqualTo("Its orders are about 60 days on the way, so it orders that much ahead"));
+            Assert.That(FirmFacts.OrdersAhead(141, 60), Is.EqualTo("Its orders are about 141 days on the way; it orders 60 days ahead, the most a firm does"));
+        }
+
+        [Test]
         public void EveryKindHasAName()
         {
             foreach (IndustryKind k in System.Enum.GetValues(typeof(IndustryKind)))

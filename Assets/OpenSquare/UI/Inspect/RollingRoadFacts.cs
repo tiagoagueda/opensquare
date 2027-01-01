@@ -30,6 +30,11 @@ namespace OpenSquare.UI
             return coming > 0 ? text + "\n" + Translations.N(coming, "{0} lorry on its way here", "{0} lorries on their way here") : text;
         }
 
+        /// <summary>Under a number of lorries drawn: how many real ones they are drawn for, with their goods (#1694); null when each is for itself.</summary>
+        public static string DrawnFor(int drawn, int real, long kg) => real <= drawn ? null
+            // TRANSLATORS: Under the number of lorries queueing for a train, or aboard it: at a fast game pace one lorry is drawn for many. {0} is how many real ones they are drawn for; {1} a mass with its unit, of the goods in all of them.
+            : Translations.N(real, "Drawn for {0} lorry with {1} of goods", "Drawn for {0} lorries with {1} of goods", DisplayUnits.Mass(kg / 1000.0));
+
         /// <summary>Its gate and the room to wait, with all its staff.</summary>
         public static string CheckIn(in RollingRoadFigures figures, long queueMetres, int lorryMetres)
         {

@@ -857,7 +857,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each
-  train with how full it is and which way its lorries go, and what was carried; or
+  train with how full it is and which way its lorries go (and, on mouse-over, the real
+  lorries and tonnes where one is drawn for several, #1694), and what was carried; or
   why no train runs, in amber. Where only lorries board, the rows of the goods
   train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
@@ -885,7 +886,8 @@ amber. A firm's siding says which of the firm's dangerous goods go by train, amb
 when some go by lorry, and whether a place, a wagon or a store's mark is missing.
 The vehicle inspector shows the placards of the dangerous
 goods aboard a goods train, the lorries of a rolling road's train, a delivery, and
-a lorry on its way to or from such a train (`DangerousLoadCard`).
+a lorry on its way to or from such a train (`DangerousLoadCard`). Each lorry counts with the
+load of one, also where it is drawn for several.
 
 An old yard's card (`FreightYardInspector`) ends with what it would be as a
 terminal of parts: the goods it would no longer take, its room for the others,
@@ -1171,7 +1173,8 @@ they live; last month's and this month's accounts (sales, exports, inputs,
 freight, wages, rent, taxes, profit), cash or debt and any tax relief; its
 premises, rent and assessed value (`IFirmSites.TryGetSite`); its stock of
 each good it makes, uses or sells, with days of stock, prices and yesterday's
-sales; and the deliveries on their way from its suppliers and to its
+sales, and a small lorry with the days its orders take where that is a day or more
+(#1694); and the deliveries on their way from its suppliers and to its
 customers (`EconomyWorld.ShipmentsOf`, the economy's shipments in transit).
 Texts and tones are in `FirmFacts` (Unity-free, `FirmInspectTests`). Not
 done yet: the owner (issue #274), a history longer than two months (the
@@ -1197,8 +1200,8 @@ stop and the terminus it heads for (stops numbered as in the lines panel),
 passengers against seats and capacity, and a trolleybus's battery; a car its
 parking where it goes and, electric, its battery (as it set off) and whether
 it stops to charge or runs flat; a delivery the goods and weight
-(`EconomyWorld.TryGetShipment`, else the cargo class) and the buying firm or
-the edge of the map. A button has the camera follow it
+(`EconomyWorld.TryGetShipment`, else the cargo class), on mouse-over how many vehicles it
+is drawn for (#1694), and the buying firm or the edge of the map. A button has the camera follow it
 (`VehicleCameraTarget`, found again every frame by the same id), and
 `VehicleRouteView` draws the rest of its route as a ribbon (in the line's
 colour for a line's vehicle) with a disc where it ends. The read-only hooks

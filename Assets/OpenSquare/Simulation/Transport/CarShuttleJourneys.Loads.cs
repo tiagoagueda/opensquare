@@ -77,6 +77,25 @@ namespace OpenSquare.Simulation.Transport
             };
         }
 
+        /// <summary>The lorry an agent drives to or from a train; null when it drives none.</summary>
+        public ShuttleJourney LorryOf(int agent)
+        {
+            if (agent < 0) return null;
+            foreach (ShuttleJourney j in m_Journeys.Values)
+            {
+                if (j.Agent == agent && j.Rider == ShuttleRider.Lorry) return j;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The real lorries with a ticket, for the cards (#1694): those that share its place, and the kilograms of all of them.
+        /// Of a ticket nobody knows, as many as are drawn, without a weight.
+        /// </summary>
+        public (int lorries, long kg) Real(long ticket, int drawn) =>
+            m_Journeys.TryGetValue(ticket, out ShuttleJourney j) && j.Rider == ShuttleRider.Lorry ? (Math.Max(drawn, j.Loads.Count), j.LoadKg) : (drawn, 0L);
+
         // Whether a lorry booked before has the same good from the same sender to the same receiver, at the same places on the map.
         static bool SameWay(ShuttleJourney j, in LorryForTrain lorry)
         {

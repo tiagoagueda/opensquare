@@ -589,7 +589,7 @@ namespace OpenSquare.UI
             TrafficFreightCarrier freight = world.GetExistingSystemManaged<TrafficSystem>()?.Freight;
             if (freight == null || !freight.TryOnBoard(spot.Agent.Id, out TrafficFreightCarrier.OnBoard load))
             {
-                DangerousLoadCard.Riding(world, spot.Agent.Id, view);
+                Riding(CarShuttleSystem.Of(world)?.Journeys.LorryOf(spot.Agent.Id), spot.Agent.StandsFor, view);
                 return;
             }
 
@@ -606,15 +606,13 @@ namespace OpenSquare.UI
 
             if (good != null) goods = Translations.T(good.Name);
 
-            long real = load.Load.StandsFor;
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
-            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * real / 1000.0));
-            // At a fast pace one lorry at a freight yard is drawn for several (#1694).
-            // TRANSLATORS: On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
-            if (real > 1) takes += "\n" + Translations.N(real, "Drawn for {0} vehicle", "Drawn for {0} vehicles", DisplayUnits.Number(real));
+            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * load.Load.StandsFor / 1000.0));
+            // At a fast pace one is drawn for several (#1694). One of a freight yard has the goods of them all, any other its own.
+            if (VehicleFacts.DrawnFor(VehicleFacts.Real(spot.Agent.StandsFor, load.Load)) is string several) takes += "\n" + several;
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)), takes);
-            DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
+            DangerousLoadCard.Delivery(good, VehicleFacts.OnOneKg(load.Load), view);
 
             Firm firm = null;
             if (economy != null && load.ToFirm >= 0)
@@ -638,6 +636,15 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Export, Translations.T("Leaving the map: for a buyer outside the city"));
             }
+        }
+
+        /// <summary>A lorry on its way to or from a train that carries lorries: its own load, and for how many it is drawn (#1694).</summary>
+        static void Riding(ShuttleJourney lorry, int standsFor, InspectView view)
+        {
+            if (lorry?.Good == null || lorry.OwnKg <= 0) return;
+            view.Section(IconKind.Freight, Translations.T("Delivery"));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", Translations.T(lorry.Good.Name), DisplayUnits.Mass(lorry.OwnKg / 1000.0)), VehicleFacts.DrawnFor(standsFor));
+            DangerousLoadCard.Delivery(lorry.Good, lorry.OwnKg, view);
         }
 
         /// <summary>A car: its parking where it goes, and an electric car's battery.</summary>

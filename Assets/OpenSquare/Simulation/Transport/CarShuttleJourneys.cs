@@ -107,7 +107,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>The good's id, kept also when the game no longer has the good (a mod taken away).</summary>
         public string GoodId { get; internal set; }
 
-        /// <summary>A lorry: the kilograms aboard, of all its shipments.</summary>
+        /// <summary>A lorry: the kilograms on the real lorry that is drawn, the first that took the place. Those that share it have their own.</summary>
+        public long OwnKg => Loads.Count > 0 ? Loads[0].Kg : 0;
+
+        /// <summary>A lorry: the kilograms of all that share its place.</summary>
         public long LoadKg
         {
             get

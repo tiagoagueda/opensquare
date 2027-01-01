@@ -404,6 +404,10 @@ place on the train ([TRANSIT.md](../TRANSIT.md), "Rolling roads") it stands for 
 sets off: one to the terminal, all of them from it. Those that join after it set off go into the sum
 of their kind, for their own way to the terminal.
 
+**On its card** (`VehicleInspector`) a van or lorry has its own load. For how many it is drawn
+is on mouse-over (`VehicleFacts.Real`, `DrawnFor`). A freight yard's lorry has the goods
+of them all; its placards for dangerous goods say what one real lorry carries, as all do.
+
 ### Lorry bans (issue #167)
 
 Heavy-traffic bans keep lorries (`VehicleClasses.Lorry`; vans are cars) off

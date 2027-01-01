@@ -687,6 +687,10 @@ From Tiago, 19 November 2026.
   tolls once traffic drives people's trips) adds the weight, and what agents
   do (congestion, loads, a household's commute) stays as simulated. See
   [PEOPLE.md](PEOPLE.md#sampling-and-statistics).
+- **Deliveries at fast paces are sampled too** (issue #1694). One van or lorry is drawn
+  for several real ones, bays work by the calendar, and firms order as many days
+  ahead as their goods are on the way. See [ECONOMY.md](ECONOMY.md), "The days on
+  the way".
 - **Each achievement declares what it allows.** Some allow cheats or mods
   outside their area; some allow no mods at all, not even asset mods,
   beyond the content shipped with the game.
