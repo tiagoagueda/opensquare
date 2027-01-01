@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
                     Assert.That(HealthRules.OccupancyBp(occupied, beds), Is.LessThan(10_000), $"{t.Id}: full at its rated capacity");
                 }
 
-                Assert.That(hospitals, Is.GreaterThanOrEqualTo(10));
+                Assert.That(hospitals, Is.GreaterThanOrEqualTo(9), "one for each region of the base game");
             }
             finally
             {
