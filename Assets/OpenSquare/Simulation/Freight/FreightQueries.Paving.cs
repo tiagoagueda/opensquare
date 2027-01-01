@@ -19,6 +19,34 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Freight
 {
+    /// <summary>What may stand in the way of the lorries of any terminal (#2068), as it was when it was read (<see cref="FreightQueries.ObstaclesOf"/>).</summary>
+    public sealed class PavingObstacles
+    {
+        internal struct Standing
+        {
+            public Entity Entity;
+
+            /// <summary>Its plot, or its footprint where it has none, and the box round that.</summary>
+            public Rect2 Ground;
+            public float4 Bounds;
+            public Rect2 Footprint;
+        }
+
+        internal struct Line
+        {
+            public Entity Entity;
+            public RoadSegment Segment;
+            public float4 Bounds;
+            public float HalfWidth;
+        }
+
+        internal readonly List<Standing> Buildings = new List<Standing>();
+
+        /// <summary>Services, placed things, facilities, stations and airfields.</summary>
+        internal readonly GroundClearing Others = new GroundClearing();
+        internal readonly List<Line> Lines = new List<Line>();
+    }
+
     // The ground of a terminal, for its paving and the lorries' way drawn on it (#2068). Reads only.
     public static partial class FreightQueries
     {
@@ -44,7 +72,8 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>A terminal's parts, and what stands round them, as <see cref="TerminalGround"/> needs them but for the ground (<see cref="GroundIn"/>); null for one with nothing to pave.</summary>
-        public static TerminalSite PavingOf(EntityManager em, Entity terminal)
+        /// <param name="around">What stands in the city (<see cref="ObstaclesOf"/>), taken once for all terminals that are looked at.</param>
+        public static TerminalSite PavingOf(EntityManager em, Entity terminal, PavingObstacles around)
         {
             if (terminal == Entity.Null || !em.Exists(terminal) || !em.HasComponent<FreightTerminal>(terminal)) return null;
             var site = new TerminalSite();
@@ -105,8 +134,8 @@ namespace OpenSquare.Simulation.Freight
             }
 
             site.Box = box += new float4(-PavingReach, -PavingReach, PavingReach, PavingReach);
-            AddBlocks(em, terminal, box, site.Blocks);
-            AddLines(em, box, site);
+            AddBlocks(em, terminal, around, box, site.Blocks);
+            AddLines(em, around, box, site);
             return site;
         }
 
@@ -119,29 +148,56 @@ namespace OpenSquare.Simulation.Freight
                 return detail > 0 ? TerrainDetail.Metres(detail) : map.Definition.CellSize;
             }
 
-            return new GroundSnapshot(box, map.Definition.Min, map.HeightAt, Spacing, p => !map.Definition.Contains(p) || map.IsWater(p));
+            return new GroundSnapshot(box, map.Definition.Min, map.HeightAt, Spacing, p => IsClosed(map, p));
         }
 
-        /// <summary>Everything that stands in a box but roads, tracks and the terminal's own parts: the ground trees are kept off (<see cref="WoodlandWorks"/>).</summary>
-        static void AddBlocks(EntityManager em, Entity terminal, float4 box, List<Rect2> into)
+        /// <summary>No lorry drives there: water, or off the map.</summary>
+        public static bool IsClosed(TerrainMap map, float2 p) => !map.Definition.Contains(p) || map.IsWater(p);
+
+        /// <summary>
+        /// The buildings, services, placed things, facilities, airfields, roads and tracks of the whole city as they are now: one
+        /// reading of them all for every terminal that is looked at.
+        /// </summary>
+        public static PavingObstacles ObstaclesOf(EntityManager em)
         {
-            // Of the firm whose siding it is only the building is in the way, not its lot.
-            Entity lot = LotOf(em, terminal);
+            var all = new PavingObstacles();
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Building>()))
             using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
             using (NativeArray<Building> buildings = q.ToComponentDataArray<Building>(Allocator.Temp))
             {
                 for (int i = 0; i < entities.Length; i++)
                 {
-                    Rect2 r = entities[i] != lot && buildings[i].Plot.HalfSize.x > 0f && buildings[i].Plot.HalfSize.y > 0f ? buildings[i].Plot : buildings[i].Footprint;
-                    if (r.HalfSize.x > 0f && r.HalfSize.y > 0f && PlatformGeometry.Gap(box, r.Bounds()) <= 0f) into.Add(r);
+                    Rect2 plot = buildings[i].Plot, footprint = buildings[i].Footprint, r = plot.HalfSize.x > 0f && plot.HalfSize.y > 0f ? plot : footprint;
+                    all.Buildings.Add(new PavingObstacles.Standing { Entity = entities[i], Ground = r, Bounds = r.Bounds(), Footprint = footprint });
                 }
             }
 
-            var standing = new GroundClearing { Within = new LayerArea(box.x, box.y, box.z, box.w) };
-            WoodlandWorks.AddStanding(em, standing, plants: true, YardConversion.ConvertedFacilities(em));
-            WoodlandWorks.AddAirfields(em, standing);
-            standing.CopyTo(into);
+            WoodlandWorks.AddStanding(em, all.Others, plants: true, YardConversion.ConvertedFacilities(em));
+            WoodlandWorks.AddAirfields(em, all.Others);
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
+            using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
+            using (NativeArray<RoadSegment> segments = q.ToComponentDataArray<RoadSegment>(Allocator.Temp))
+            {
+                for (int i = 0; i < entities.Length; i++)
+                    all.Lines.Add(new PavingObstacles.Line { Entity = entities[i], Segment = segments[i], Bounds = segments[i].Curve.BoundsXZ(), HalfWidth = SegmentCrossSection.HalfWidth(em, entities[i]) });
+            }
+
+            return all;
+        }
+
+        /// <summary>Everything that stands in a box but roads, tracks and the terminal's own parts: the ground trees are kept off (<see cref="WoodlandWorks"/>).</summary>
+        static void AddBlocks(EntityManager em, Entity terminal, PavingObstacles around, float4 box, List<Rect2> into)
+        {
+            // Of the firm whose siding it is only the building is in the way, not its lot.
+            Entity lot = LotOf(em, terminal);
+            foreach (PavingObstacles.Standing b in around.Buildings)
+            {
+                bool own = b.Entity == lot;
+                Rect2 r = own ? b.Footprint : b.Ground;
+                if (r.HalfSize.x > 0f && r.HalfSize.y > 0f && PlatformGeometry.Gap(box, own ? r.Bounds() : b.Bounds) <= 0f) into.Add(r);
+            }
+
+            around.Others.CopyTo(into, new LayerArea(box.x, box.y, box.z, box.w));
 
             void Others(List<Entity> parts)
             {
@@ -160,18 +216,16 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
-        static void AddLines(EntityManager em, float4 box, TerminalSite site)
+        static void AddLines(EntityManager em, PavingObstacles around, float4 box, TerminalSite site)
         {
-            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
-            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
-            using NativeArray<RoadSegment> segments = q.ToComponentDataArray<RoadSegment>(Allocator.Temp);
-            for (int i = 0; i < entities.Length; i++)
+            foreach (PavingObstacles.Line line in around.Lines)
             {
-                RoadSegment s = segments[i];
-                float half = SegmentCrossSection.HalfWidth(em, entities[i]);
-                if (PlatformGeometry.Gap(box, s.Curve.BoundsXZ()) > half) continue;
-                bool road = SegmentCrossSection.Read(em, entities[i]).Network == TrackNetwork.Road;
-                float tunnel = UndergroundTunnels.TunnelFrom(em, entities[i]);
+                RoadSegment s = line.Segment;
+                Entity segment = line.Entity;
+                float half = line.HalfWidth;
+                if (PlatformGeometry.Gap(box, line.Bounds) > half || !em.Exists(segment)) continue;   // gone since: the city is read anew soon
+                bool road = SegmentCrossSection.Read(em, segment).Network == TrackNetwork.Road;
+                float tunnel = UndergroundTunnels.TunnelFrom(em, segment);
                 int n = math.clamp((int)math.ceil(s.Length / LineStep), 1, 2_000);
                 var points = new List<float3>();
                 bool deck = false, whole = true;
@@ -186,7 +240,7 @@ namespace OpenSquare.Simulation.Freight
                 {
                     float t = k / (float)n;
                     float3 p = s.Curve.Position(t);
-                    bool over = OverheadStructures.OnDeck(em, entities[i], t);
+                    bool over = OverheadStructures.OnDeck(em, segment, t);
                     if (!over && s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnel))
                     {
                         whole = false;
@@ -207,7 +261,7 @@ namespace OpenSquare.Simulation.Freight
 
                 int before = site.Tracks.Count;
                 End();
-                if (!road && whole && site.Tracks.Count > before) Crossings(em, entities[i], site.Tracks[site.Tracks.Count - 1]);
+                if (!road && whole && site.Tracks.Count > before) Crossings(em, segment, site.Tracks[site.Tracks.Count - 1]);
             }
         }
 

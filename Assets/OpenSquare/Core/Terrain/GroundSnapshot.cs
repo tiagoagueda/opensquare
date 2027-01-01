@@ -29,6 +29,30 @@ namespace OpenSquare.Core.Terrain
         readonly bool[] m_Closed;   // by corner of the squares
         readonly int m_ClosedNx;
 
+        /// <summary>Water and the map's edge as they were, kept apart from the heights for who wants to know whether they changed.</summary>
+        public sealed class Water
+        {
+            internal bool[] Closed;
+            internal int Nx;
+            internal float2 Corner;
+
+            /// <summary>Whether the same places are closed now.</summary>
+            public bool IsStill(Func<float2, bool> closed)
+            {
+                for (int k = 0; k < Closed.Length; k++)
+                {
+                    if (Closed[k] != closed(At(Corner, Nx, k))) return false;
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>The water of it, once it is taken.</summary>
+        public Water WaterThen => new Water { Closed = m_Closed, Nx = m_ClosedNx, Corner = m_Corner };
+
+        static float2 At(float2 corner, int nx, int k) => corner + new float2(k % nx, k / nx) * ClosedMetres;
+
         // Until it is taken.
         Func<float2, float> m_Height;
         Func<float4, float> m_Spacing;
@@ -92,7 +116,7 @@ namespace OpenSquare.Core.Terrain
             int nx = i == m_Nx - 1 ? ClosedCells : ClosedCells - 1, nz = j == m_Nz - 1 ? ClosedCells : ClosedCells - 1;
             for (int z = 0; z <= nz; z++)
             {
-                for (int x = 0; x <= nx; x++) m_Closed[(j * ClosedCells + z) * m_ClosedNx + i * ClosedCells + x] = m_IsClosed(at + new float2(x, z) * ClosedMetres);
+                for (int x = 0; x <= nx; x++) m_Closed[(j * ClosedCells + z) * m_ClosedNx + i * ClosedCells + x] = m_IsClosed(At(m_Corner, m_ClosedNx, (j * ClosedCells + z) * m_ClosedNx + i * ClosedCells + x));
             }
         }
 
