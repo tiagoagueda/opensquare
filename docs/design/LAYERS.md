@@ -857,7 +857,7 @@ couple of years. The target (`Crime.Target`):
 - **Places** (`CrimeSource`, points at the centre over a disc, added):
   abandoned buildings 25 within 80 m; run-down ones (condition under 30 %,
   #269) up to 12 within 60 m, more the worse; night venues (active firms
-  that are bars or clubs (`TripVenues.IsNightVenue` on their hours, #272, #1868) 8 within 100 m; anything
+  that are bars or clubs (`TripVenues.IsNightVenue` on their hours), #272, #1868) 8 within 100 m; anything
   in `CrimeSession.Providers` (stadiums, transit hubs, mods).
 - **Darkness**: how dark the streets around are, 0 lit to 1 unlit, raises
   the target by up to 30 %. The roads' street lighting decides (#435,
