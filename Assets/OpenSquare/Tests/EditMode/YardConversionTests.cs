@@ -292,6 +292,86 @@ namespace OpenSquare.Tests
             Only<FreightTerminal>();
         }
 
+        /// <summary>An older terminal that it becomes one with (#2123) takes the old yard over: its trains still reach it by that, and its goods know it by it.</summary>
+        [Test]
+        public void JoinedToAnOlderTerminalItKeepsTheOldYard()
+        {
+            Entity older = FreightEditor.NewTerminal(Em, 0);
+            Entity park = FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.LorryPark, Terminal = older, Centre = new float2(900f, 900f), Size = new float2(20f, 20f) });
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity converted = FreightQueries.All<FreightTerminal>(Em)[1];
+            FreightTerminal was = Em.GetComponentData<FreightTerminal>(converted);
+            Assert.That(was.Facility, Is.EqualTo(yard));
+
+            byte[] kept = FreightEditor.Join(Em, new List<Entity> { older, converted });
+            FreightTerminal one = Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>());
+            Assert.That((one.Number, one.Facility, one.LegacyAccess, one.GateX, one.GateZ), Is.EqualTo((1, yard, was.LegacyAccess, was.GateX, was.GateZ)));
+
+            FreightEditor.TakeApart(Em, kept);
+            List<Entity> two = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(two.Count, Is.EqualTo(2));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).Facility, Is.EqualTo(Entity.Null));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).LegacyAccess, Is.EqualTo(0));
+            FreightTerminal back = Em.GetComponentData<FreightTerminal>(two[1]);
+            Assert.That((back.Number, back.Facility, back.LegacyAccess, back.GateX, back.GateZ), Is.EqualTo((was.Number, yard, was.LegacyAccess, was.GateX, was.GateZ)));
+            Assert.That(FreightQueries.TerminalOf(Em, park), Is.EqualTo(older));
+            Assert.That(FreightQueries.TerminalOf(Em, Only<TerminalPart>()), Is.EqualTo(two[1]));
+        }
+
+        /// <summary>The gauge and train the player gave an old yard that went with its terminal are there again after the undo.</summary>
+        [Test]
+        public void AnOldYardThatWentComesBackAsThePlayerSetIt()
+        {
+            Entity first = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity older = Only<FreightTerminal>();
+            Entity second = Em.CreateEntity(typeof(TransportFacility));
+            Em.SetComponentData(second, new TransportFacility { Type = new FixedString64Bytes(Shed), Position = YardAt + new float3(0f, 0f, 900f), Yaw = 0.4f });
+            PersistentIds.Assign(Em, second);
+            Do(new ConvertYardCommand(YardAt + new float3(0f, 0f, 900f)));
+            Entity younger = FreightQueries.All<FreightTerminal>(Em)[1];
+            ulong id = PersistentIds.Of(Em, second);
+            Em.AddComponentData(second, new FreightYardTrack { GaugeMm = 1_668, ThirdRail = true });
+            Em.AddComponentData(second, new FreightYardTrain { Locomotive = "a:loco", Wagons = "a:wagon" });
+
+            byte[] kept = FreightEditor.Join(Em, new List<Entity> { older, younger });
+            Assert.That(Em.Exists(second), Is.False);
+            FreightEditor.TakeApart(Em, kept);
+            Entity back = FreightQueries.ById<TransportFacility>(Em, (long)id);
+            Assert.That(back, Is.Not.EqualTo(Entity.Null));
+            FreightYardTrack track = Em.GetComponentData<FreightYardTrack>(back);
+            FreightYardTrain train = Em.GetComponentData<FreightYardTrain>(back);
+            Assert.That((track.GaugeMm, track.Wired, track.ThirdRail), Is.EqualTo((1_668, false, true)));
+            Assert.That((train.Locomotive.ToString(), train.Wagons.ToString()), Is.EqualTo(("a:loco", "a:wagon")));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).Facility, Is.EqualTo(first));
+        }
+
+        /// <summary>Two joins undone out of turn: the old yard goes back to the terminal made from it, and the one between does not get it too.</summary>
+        [Test]
+        public void NoTwoTerminalsHaveOneOldYard()
+        {
+            Entity Lone(float x)
+            {
+                Entity e = FreightEditor.NewTerminal(Em, 0);
+                FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.LorryPark, Terminal = e, Centre = new float2(x, 900f), Size = new float2(20f, 20f) });
+                return e;
+            }
+
+            Entity oldest = Lone(900f), middle = Lone(1_100f);
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity converted = FreightQueries.All<FreightTerminal>(Em)[2];
+            byte[] one = FreightEditor.Join(Em, new List<Entity> { middle, converted });
+            byte[] two = FreightEditor.Join(Em, new List<Entity> { oldest, middle });
+            FreightEditor.TakeApart(Em, one);
+            FreightEditor.TakeApart(Em, two);
+
+            List<Entity> all = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(all.Select(e => Em.GetComponentData<FreightTerminal>(e).Number), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(all.Select(e => Em.GetComponentData<FreightTerminal>(e).Facility), Is.EqualTo(new[] { Entity.Null, Entity.Null, yard }));
+        }
+
         [Test]
         public void ItsLastPartTakesTheOldYardAlong()
         {
@@ -382,9 +462,9 @@ namespace OpenSquare.Tests
             Assert.That(budget.BalanceCents, Is.EqualTo(had), "all of the price comes back");
         }
 
-        // A good of a mod: its pads and stacks get a zone, which a house beside them is in.
+        // A good of a mod: its pads and stacks get a zone. One with a house in it goes without the mark, the others keep theirs (#2128).
         [Test]
-        public void AReadyMadeTerminalWithADangerousBoxedGoodIsRefusedByAHouse()
+        public void APartOfAReadyMadeTerminalBesideAHouseGoesWithoutTheDangerousMark()
         {
             RoadInFront();
             GoodsCatalog goods = FreightFixtures.ReadGoods();
@@ -402,8 +482,32 @@ namespace OpenSquare.Tests
             var at = new Core.Zoning.Rect2(new float2(b.x - 3f - 5f, (b.y + b.w) / 2f), new float2(0f, 1f), new float2(5f, 5f));
             Em.SetComponentData(house, new Core.Zoning.Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f });
             offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
-            Assert.That(offer.Allowed, Is.False);
-            Assert.That(offer.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+            Assert.That(offer.Allowed, Is.True, offer.Reason);
+            Assert.That(offer.Unmarked, Is.EqualTo(new[] { FreightStorageKinds.Name(FreightStorageKind.ContainerStack) }));
+            PresetOffer.Part Of(FreightStorageKind kind) => offer.Parts.Single(p => p.Declared.Store == kind);
+            Assert.That(Of(FreightStorageKind.ContainerStack).Flags & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None));
+            Assert.That(offer.Parts.Single(p => p.Declared.Place == LoadingPlaceKind.ContainerPad).Flags & PlaceFlags.DangerousGoods, Is.Not.EqualTo(PlaceFlags.None));
+            Assert.That(Do(new PlaceTerminalPresetCommand(Sidings, YardAt.xz, 0f, false)).Reason, Is.Null);
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            {
+                FreightStorage built = Em.GetComponentData<FreightStorage>(e);
+                Assert.That(built.Flags, Is.EqualTo(Of(built.Kind).Flags), $"{built.Kind}: what the tool showed");
+            }
+        }
+
+        // A tank wagon rack is for dangerous goods with or without a mark: it is refused, and named.
+        [Test]
+        public void AHouseByTheTankRackRefusesAReadyMadeTerminalAndSaysWhichPart()
+        {
+            RoadInFront();
+            PresetOffer.Part rack = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game).Parts.First(p => p.Declared.Place == LoadingPlaceKind.TankRack);
+            float4 b = rack.Ground.Bounds();
+            Entity house = Em.CreateEntity(typeof(Core.Zoning.Building));
+            var at = new Core.Zoning.Rect2(new float2(b.x - 3f - 5f, (b.y + b.w) / 2f), new float2(0f, 1f), new float2(5f, 2f));
+            Em.SetComponentData(house, new Core.Zoning.Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f });
+            PresetOffer offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
+            Assert.That((offer.Allowed, offer.Reason, offer.About), Is.EqualTo((false, FreightPlaceRules.TooNearOthers, LoadingPlaceKinds.Name(LoadingPlaceKind.TankRack))));
+            Assert.That(offer.Parts.Count(p => p.Verdict == LimitVerdict.Refuse), Is.LessThanOrEqualTo(2), "only the rack and its tank are red");
             Assert.That(Do(new PlaceTerminalPresetCommand(Sidings, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason), "the click says the same");
         }
 
@@ -412,6 +516,7 @@ namespace OpenSquare.Tests
         {
             PresetOffer offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz, 0f, TerraformContext.Game);
             Assert.That(offer.Allowed, Is.False, "no road at its gate");
+            Assert.That(offer.Reason, Is.EqualTo(FreightQueries.PresetNeedsRoad));
             Assert.That(Do(new PlaceTerminalPresetCommand(Shed, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason));
             Assert.That(FreightQueries.Any(Em), Is.False);
 
@@ -419,6 +524,7 @@ namespace OpenSquare.Tests
             Track(YardAt + new float3(0f, 0f, -60f), YardAt + new float3(0f, 0f, 60f));
             offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz - new float2(0f, 35f), 0f, TerraformContext.Game);
             Assert.That(offer.Allowed, Is.False, "a track runs through it");
+            Assert.That(offer.About, Is.EqualTo(FreightTrackRoles.Name(FreightTrackRole.Loading)), "its track is what meets it");
             Assert.That(FreightQueries.CheckPreset(Em, "bus.depot", YardAt.xz, 0f, TerraformContext.Game).Allowed, Is.False, "not a yard");
         }
 

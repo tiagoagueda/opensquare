@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
         public int Kept;
     }
 
-    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552; what moving the lines in a building's way cost, #1688; what relaying for a canal lock cost, #1808): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
+    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552; what moving the lines in a building's way cost, #1688; what relaying for a canal lock cost, #1808; the goods terminals a part made one, #2123): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
     [InternalBufferCapacity(0)]
     public struct UndoKeptByte : IBufferElementData
     {
@@ -101,12 +101,15 @@ namespace OpenSquare.Commands
             }
 
             Core.Undo.UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
-            byte[] paid = command switch // what moving pipes and cables cost, by building (#1688); what a lock's relaying did (#1808)
+            byte[] paid = command switch // what moving pipes and cables cost, by building (#1688); what a lock's relaying did (#1808); and what else only the undo needs
             {
                 PlaceAssetsCommand props => WriteCents(props.LinesPaid),
                 PlaceServiceBuildingCommand service when service.LineCents > 0 => WriteCents(new[] { (service.Placed, service.LineCents) }),
                 MovePlacedAssetCommand move when move.LineCents > 0 => WriteCents(new[] { (move.Id, move.LineCents) }),
                 PlaceCanalLockCommand canalLock when canalLock.RelayCents > 0 => WriteCents(new[] { (0, canalLock.RelayCents) }),
+                DrawLoadingPlaceCommand place => place.Joined, // the terminals it made one (#2123)
+                PlaceFreightStorageCommand store => store.Joined,
+                PlaceTerminalPartCommand gate => gate.Joined,
                 _ => null,
             };
             if (entry != null && (paid != null || NeedsProof(entry.Inverse))) Keep(em, issuer, clock.Tick, entry.Inverse, paid);

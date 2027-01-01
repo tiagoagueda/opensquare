@@ -770,6 +770,7 @@ namespace OpenSquare.Simulation.Transport
                 old[l.Number] = l;
             }
 
+            FollowJoined(old); // #2123: BusService.Joined.cs
             if (sameTraffic) NoteTailsOfMoving(); // the track under moving trains, before their old way is gone (#1311)
             m_Sim = sim;
             m_Lines.Clear();
@@ -821,6 +822,7 @@ namespace OpenSquare.Simulation.Transport
                     }
                     if (!old.TryGetValue(input.Number, out Line before)) before = Renumbered(old, inputs, line); // #1363: BusService.Freight.cs
                     bool same = before != null && SameRound(before, line, IsDrawn(line));
+                    if (same) TakeJoinedTrains(old, inputs, before, line, input.Buses); // #2123
                     if (before != null)
                     {
                         line.DeparturesSoFar = before.DeparturesSoFar;
@@ -1005,6 +1007,7 @@ namespace OpenSquare.Simulation.Transport
 
             SettleStands(); // #1760: BusService.Stands.cs
 
+            m_Joined.Clear();
             PublishFreightRoutes();
             KeepTramTrains(tick, ask: false); // tram-trains in the street are held for the railway as before (#1278)
             KeepRoutes();

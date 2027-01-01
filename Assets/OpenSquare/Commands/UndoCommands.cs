@@ -310,7 +310,9 @@ namespace OpenSquare.Commands
                 default:
                     if (UndoKinds.Of(Kind) is IUndoKind more)
                     {
-                        UndoOutcome outcome = more.Apply(this, entityManager);
+                        // It may be undone without a proof, but only its sender's brings back what was kept (#2123).
+                        if (kept == null && more is IKeptUndoKind) UndoLedger.Take(entityManager, Issuer, tick, this, out kept);
+                        UndoOutcome outcome = more is IKeptUndoKind keeps ? keeps.Apply(this, entityManager, kept) : more.Apply(this, entityManager);
                         Undone = outcome.Undone;
                         RefundCents = outcome.RefundCents;
                         Reason = outcome.Reason;

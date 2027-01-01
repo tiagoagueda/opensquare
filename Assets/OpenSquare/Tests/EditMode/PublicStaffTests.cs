@@ -81,6 +81,31 @@ namespace OpenSquare.Tests
             Assert.That(PublicStaff.IsJob(e.JobId) && !PublicStaff.IsJob(0));
         }
 
+        /// <summary>Two freight terminals that are one (#2123), and two again: nobody is out of work meanwhile, and a save between has them.</summary>
+        [Test]
+        public void ThePeopleOfABuildingMoveToAnotherAndBack()
+        {
+            EconomyWorld w = World();
+            w.SetPublicPosts(new[] { Post(5, 3, 4, 2, 1), Post(6, 1, 1, 0, 2) });
+            RunHours(w, 2);
+            Assert.That(w.MovePublicStaff(7, 5), Is.EqualTo(new int[GoodDef.SkillCount]), "nobody works there");
+            long[] before = w.PublicStaff.Find(6).Employees.Select(x => x.PersonId).ToArray();
+
+            int[] moved = w.MovePublicStaff(6, 5);
+            Assert.That(moved, Is.EqualTo(new[] { 1, 1, 0, 2 }));
+            Assert.That(w.PublicStaff.Find(6), Is.Null);
+            PublicEmployer one = w.PublicStaff.Find(5);
+            Assert.That((one.Workers, one.PostsTotal), Is.EqualTo((14, 14)), "with their posts, or the next look would lay them off");
+            w.SetPublicPosts(new[] { Post(5, 4, 5, 2, 3) });
+            Assert.That(one.Workers, Is.EqualTo(14));
+
+            Assert.That(w.MovePublicStaff(5, 6, moved), Is.EqualTo(moved));
+            Assert.That(w.PublicStaff.Find(6).Employees.Select(x => x.PersonId), Is.EqualTo(before), "the same people");
+            Assert.That((one.Workers, one.PostsTotal), Is.EqualTo((10, 10)));
+            w.SetPublicPosts(new[] { Post(5, 3, 4, 2, 1), Post(6, 1, 1, 0, 2) });
+            Assert.That(w.PublicStaff.TotalWorkers, Is.EqualTo(14));
+        }
+
         [Test]
         public void WithoutPeopleThePostsStayOpen()
         {

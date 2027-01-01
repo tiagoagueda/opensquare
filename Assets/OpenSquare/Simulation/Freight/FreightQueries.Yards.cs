@@ -55,13 +55,13 @@ namespace OpenSquare.Simulation.Freight
             return OwnTracks(em, tracks, beside, sidings);
         }
 
-        /// <summary>The terminal a place beside a track joins: the one with a part near it (<see cref="Joins"/>), else the sorting yard the track is laid in.</summary>
-        internal static Entity JoinsBeside(EntityManager em, List<Rect2> ground, Entity segment)
+        /// <summary>The terminals a place beside a track joins: those with a part near it (<see cref="JoinsAll"/>), else the sorting yard the track is laid in.</summary>
+        internal static List<Entity> JoinsBeside(EntityManager em, List<Rect2> ground, Entity segment)
         {
-            Entity near = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
-            if (near != Entity.Null || segment == Entity.Null) return near;
+            List<Entity> near = JoinsAll(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
+            if (near.Count > 0 || segment == Entity.Null) return near;
             List<(long segment, int terminal)> yards = YardStarts(em);
-            if (yards.Count == 0) return Entity.Null;
+            if (yards.Count == 0) return near;
             long id = (long)PersistentIds.Of(em, segment);
             // It becomes a loading track with the place.
             foreach (List<long> group in TracksFrom(em, new[] { segment }, new Dictionary<Entity, FreightTrackRole> { { segment, FreightTrackRole.Loading } }).Groups())
@@ -73,10 +73,11 @@ namespace OpenSquare.Simulation.Freight
                     if ((number == 0 || terminal < number) && group.BinarySearch(track) >= 0) number = terminal;
                 }
 
-                return number == 0 ? Entity.Null : TerminalByNumber(em, number);
+                if (number != 0) near.Add(TerminalByNumber(em, number));
+                break;
             }
 
-            return Entity.Null;
+            return near;
         }
 
         /// <summary>A terminal's lorry gate, on the ground; of a sorting yard the middle of the track it is found by.</summary>

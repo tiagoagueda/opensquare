@@ -44,6 +44,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Why it is refused, or warned about; English, translated when shown; empty when nothing is said.</summary>
         public string Reason = string.Empty;
 
+        /// <summary>The part of it that is refused, translated; empty when it is the whole.</summary>
+        public string About = string.Empty;
+
         /// <summary>All it is warned about, where that may be more than <see cref="Reason"/>; null otherwise.</summary>
         public IReadOnlyList<string> Warnings;
         public long CostCents, UpkeepCentsPerYear;
@@ -54,6 +57,8 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>What the cursor says against it, translated: why it is refused, else each warning on a line of its own; empty when nothing is said.</summary>
         public string Said()
         {
+            // TRANSLATORS: By the cursor, why a ready-made railway goods terminal cannot be put down (#2128). {0} is the part that is in the way, such as "Container pad"; {1} is why, such as "A road is in the way"
+            if (!Allowed && !string.IsNullOrEmpty(About) && !string.IsNullOrEmpty(Reason)) return Translations.T("{0}: {1}", About, Translations.T(Reason));
             if (!Allowed || Warnings == null || Warnings.Count == 0) return string.IsNullOrEmpty(Reason) ? string.Empty : Translations.T(Reason);
             var lines = new List<string>();
             foreach (string warning in Warnings) lines.Add(Translations.T(warning));
@@ -487,13 +492,15 @@ namespace OpenSquare.Presentation.Transport
         }
 
         // The tracks in the colour of what is said of them, their role's along the middle.
-        void Lines(YardOffer yard)
+        /// <param name="refusedTrack">The only one that is red when the tracks are refused; -1: those that are refused by themselves, else all.</param>
+        void Lines(YardOffer yard, int refusedTrack = -1)
         {
             bool known = false;
             foreach (YardTrackPlan t in yard.Plan.Tracks) known |= t.Worst.IsRefused;
-            foreach (YardTrackPlan t in yard.Plan.Tracks)
+            for (int i = 0; i < yard.Plan.Tracks.Count; i++)
             {
-                bool refused = !yard.Allowed && (!known || t.Worst.IsRefused);
+                YardTrackPlan t = yard.Plan.Tracks[i];
+                bool refused = !yard.Allowed && (refusedTrack >= 0 ? i == refusedTrack : !known || t.Worst.IsRefused);
                 Line(t.Curve, 1.3f, 0.2f, refused ? Refused : t.Worst.IsWarning ? Warned : Ok);
                 if (t.Role != FreightTrackRole.None) Line(t.Curve, 0.5f, 0.35f, Roles + (int)t.Role);
             }
@@ -656,6 +663,7 @@ namespace OpenSquare.Presentation.Transport
             Strip(m_Track, m_Side, plan);
             Zone(plan);
             Lot(em, plan);
+            Joins(em, plan.Joined);
         }
 
         void Dock(EntityManager em, float3 hit)
@@ -698,6 +706,7 @@ namespace OpenSquare.Presentation.Transport
             AddWood(FreightQueries.WoodOf(em, Entity.Null, plan));
             Square(ground, ColourOf(plan));
             Zone(plan);
+            Joins(em, plan.Joined);
         }
 
         // Where the parts that lie the same way begin and end along a line.
@@ -839,6 +848,7 @@ namespace OpenSquare.Presentation.Transport
             int bays = m_Store == FreightStorageKind.LorryPark ? FreightPlaceRules.Current.LorryBays(plan.Ground.Area) : 0;
             // TRANSLATORS: By the cursor, for a waiting area for lorries at a railway terminal (#1363). {0} is how many lorries can wait there.
             if (bays > 0) Offer.Note += "\n" + Translations.N(bays, "Room for {0} lorry to wait", "Room for {0} lorries to wait");
+            Joins(em, plan.Joined);
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
@@ -895,6 +905,7 @@ namespace OpenSquare.Presentation.Transport
             // TRANSLATORS: What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
             Offer = OfferOf(plan, Translations.N(m_Lanes, "Lorry gate, {0} lane", "Lorry gate, {0} lanes", DisplayUnits.Count(m_Lanes)));
             AddWood(FreightQueries.WoodOf(plan));
+            Joins(em, plan.Joined);
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
@@ -906,9 +917,13 @@ namespace OpenSquare.Presentation.Transport
             var place = new PlaceTerminalPresetCommand(m_Preset, at, yaw);
             PresetOffer preset = FreightQueries.CheckPreset(em, m_Preset, at, yaw, Context);
             Command = place;
-            Offer = new FreightToolOffer { Allowed = preset.Allowed, Reason = preset.Reason, CostCents = preset.CostCents, Note = Translations.T(type.Name) };
+            Offer = new FreightToolOffer
+            {
+                Allowed = preset.Allowed, Reason = preset.Reason, About = preset.About.Length == 0 ? string.Empty : Translations.T(preset.About), CostCents = preset.CostCents, Note = Translations.T(type.Name),
+            };
+            if (preset.Unmarked.Count > 0) Offer.Note += "\n" + FreightToolText.Unmarked(preset.Unmarked);
             AddWood(preset.Wood, permit: true);
-            if (preset.Tracks != null) Lines(preset.Tracks);
+            if (preset.Tracks != null) Lines(preset.Tracks, preset.Tracks.Looked);
             foreach (PresetOffer.Part part in preset.Parts) Square(part.Ground, ColourOf(part.Verdict));
             Zone(preset);
             ShowPermit();

@@ -45,6 +45,9 @@ namespace OpenSquare.Commands
         /// <summary>Where it stands as built, for undo; empty when nothing was built.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What its undo needs when it made several terminals one (#2123), kept with the undo's proof (<see cref="UndoLedger"/>); null otherwise.</summary>
+        [Net.NotSent] public byte[] Joined { get; private set; }
+
         /// <summary>Beside a track; a parcel platform on the drawn platform beside it, whose width it takes.</summary>
         public DrawLoadingPlaceCommand(float3 trackPoint, float from, float to, sbyte side, float width, LoadingPlaceKind kind, PlaceFlags flags, TankProduct product)
             : this(kind == LoadingPlaceKind.ParcelPlatform ? LoadingHost.Platform : LoadingHost.Track, trackPoint, from, to, side, width, float2.zero, float2.zero, 0f, kind, flags, product,
@@ -108,8 +111,9 @@ namespace OpenSquare.Commands
             Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
-            Entity place = FreightEditor.AddPlace(entityManager, segment, plan, FreightQueries.ValueOf(plan), paid, plan.FirmBuilding);
+            Entity place = FreightEditor.AddPlace(entityManager, segment, plan, FreightQueries.ValueOf(plan), paid, plan.FirmBuilding, out byte[] joined);
             if (place == Entity.Null) return;
+            Joined = joined;
             Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, place);
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, ProjectName, middle);
@@ -243,6 +247,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What its undo needs when it made several terminals one (#2123), kept with the undo's proof (<see cref="UndoLedger"/>); null otherwise.</summary>
+        [Net.NotSent] public byte[] Joined { get; private set; }
+
         public PlaceFreightStorageCommand(float2 centre, float2 size, float yaw, FreightStorageKind kind, int step, TankProduct product, PlaceFlags flags)
             : this(centre, size, yaw, kind, step, product, flags, Core.GameSession.IsScenarioEditor)
         {
@@ -275,8 +282,9 @@ namespace OpenSquare.Commands
             Entity store = FreightEditor.AddStorage(entityManager, new FreightStorage
             {
                 Kind = Kind, Flags = Flags, Product = Product, Centre = plan.Ground.Centre, Size = plan.Ground.HalfSize * 2f, Yaw = Yaw, Step = Step, ValueCents = plan.ValueCents, PaidCents = paid,
-            });
+            }, out byte[] joined);
             if (store == Entity.Null) return;
+            Joined = joined;
             Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, store);
             // TRANSLATORS: What a store at a goods terminal (a container stack, a silo, a tank, a shed) is called in the city's list of projects.
@@ -343,6 +351,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>What its undo needs when it made several terminals one (#2123), kept with the undo's proof (<see cref="UndoLedger"/>); null otherwise.</summary>
+        [Net.NotSent] public byte[] Joined { get; private set; }
+
         public PlaceTerminalPartCommand(float2 centre, float yaw, TerminalPartKind kind, int lanes)
             : this(centre, yaw, kind, lanes, Core.GameSession.IsScenarioEditor)
         {
@@ -368,8 +379,9 @@ namespace OpenSquare.Commands
             Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
-            Entity gate = FreightEditor.AddPart(entityManager, new TerminalPart { Kind = Kind, Centre = Centre, Yaw = Yaw, Lanes = (byte)Lanes, ValueCents = plan.ValueCents, PaidCents = paid });
+            Entity gate = FreightEditor.AddPart(entityManager, new TerminalPart { Kind = Kind, Centre = Centre, Yaw = Yaw, Lanes = (byte)Lanes, ValueCents = plan.ValueCents, PaidCents = paid }, out byte[] joined);
             if (gate == Entity.Null) return;
+            Joined = joined;
             Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, gate);
             // TRANSLATORS: What the gate for lorries at a goods terminal is called in the city's list of projects.

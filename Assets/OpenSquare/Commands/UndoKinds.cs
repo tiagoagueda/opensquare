@@ -32,6 +32,13 @@ namespace OpenSquare.Commands
         UndoOutcome Apply(UndoBuildCommand undo, EntityManager em);
     }
 
+    /// <summary>An undo kind that may need more than the undo says (#2123): what was kept with its sender's proof (<see cref="UndoLedger"/>), null without one.</summary>
+    public interface IKeptUndoKind : IUndoKind
+    {
+        /// <summary>As <see cref="IUndoKind.Apply"/>, in its place.</summary>
+        UndoOutcome Apply(UndoBuildCommand undo, EntityManager em, byte[] kept);
+    }
+
     /// <summary>An undo kind whose builds may be a company's own (issue #1412): only its offices take them back.</summary>
     public interface IOwnedUndoKind
     {

@@ -145,6 +145,30 @@ namespace OpenSquare.Tests
                 TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
         }
 
+        /// <summary>A part within reach of two terminals makes them one (#2123), and the cursor names the one that stays.</summary>
+        [Test]
+        public void ThePointerSaysWhichTerminalsBecomeOne()
+        {
+            foreach (float z in new[] { 100f, 180f })
+            {
+                var park = new PlaceFreightStorageCommand(new float2(300f, z), new float2(20f, 20f), 0f, FreightStorageKind.LorryPark, 0, TankProduct.None, PlaceFlags.None);
+                park.Apply(Em, 1);
+                Assert.That(park.Reason, Is.Null);
+            }
+
+            List<Entity> terminals = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(terminals.Count, Is.EqualTo(2));
+            m_Draft.SetMode(FreightToolMode.Storage);
+            m_Draft.Store = FreightStorageKind.LorryPark;
+            string note = FreightToolText.Joins(2, FreightQueries.NameOf(Em.GetComponentData<FreightTerminal>(terminals[0])));
+            m_Draft.Look(Em, At(300f, 30f));
+            Assert.That(m_Draft.Offer.Note.Contains(note), Is.False, "near one only");
+            ISimCommand between = Drag(At(292f, 132f), At(308f, 148f));
+            Assert.That(m_Draft.Offer.Note, Does.Contain(note));
+            Assert.That(Paid<PlaceFreightStorageCommand>(between).Reason, Is.Null);
+            Only<FreightTerminal>();
+        }
+
         [Test]
         public void AYardCostsWhatTheCursorShowed()
         {
@@ -257,6 +281,137 @@ namespace OpenSquare.Tests
             Assert.That(Paid<PlaceTerminalPresetCommand>(m_Draft.Press(Em, At(500f, 500f), out _)).Reason, Is.Null);
             Only<FreightTerminal>();
             Assert.That(FreightQueries.All<FreightTrack>(Em), Is.Not.Empty);
+        }
+
+        // Ground that rises to the east, so many metres a metre.
+        sealed class Rising : IHeightSource
+        {
+            readonly float m_Grade;
+
+            public Rising(float grade) => m_Grade = grade;
+
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                {
+                    for (int i = 0; i < HeightTile.Size; i++)
+                        heights[(j << HeightTile.Shift) + i] = 50f + m_Grade * (map.Min.x + math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1) * map.CellSize);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        void Road(float2 from, float2 to, string preset = RoadPresets.LocalStreet, float2 bow = default)
+        {
+            float2 a = math.lerp(from, to, 1f / 3f) + bow, b = math.lerp(from, to, 2f / 3f) + bow;
+            float3 Ground(float2 p) => new float3(p.x, MapSession.GroundHeight(p.x, p.y), p.y);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, new Bezier3(Ground(from), Ground(a), Ground(b), Ground(to)), RoadPresets.Get(preset), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+        }
+
+        // Puts a ready-made terminal down with one click, and takes it away again.
+        PlaceTerminalPresetCommand Click(string type, float2 at, string why)
+        {
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = type;
+            ISimCommand sent = m_Draft.Press(Em, At(at.x, at.y), out _);
+            Assert.That(m_Draft.Offer.Allowed, Is.True, $"{type} {why}, pointed at {at}: {m_Draft.Offer.Said()}");
+            return Paid<PlaceTerminalPresetCommand>(sent);
+        }
+
+        void Shown(string type, float2 at, string why)
+        {
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = type;
+            m_Draft.Look(Em, At(at.x, at.y));
+            Assert.That(m_Draft.Offer.Allowed, Is.True, $"{type} {why}, pointed at {at}: {m_Draft.Offer.Said()}");
+        }
+
+        static float DepthOf(string type) => type == "rail.goods.shed" ? 46.5f : 83f;
+
+        // North and south of a street that runs east, east and west of one that runs north, narrow and wide (#2128).
+        [Test]
+        public void AReadyMadeTerminalTurnsItsGateToTheStreet([Values("rail.freight.sidings", "rail.goods.shed")] string type, [Values(0, 90, 180, 270)] int bearing,
+            [Values(RoadPresets.LocalStreet, RoadPresets.Avenue)] string street)
+        {
+            float2 away = math.round(new float2(math.sin(math.radians(bearing)), math.cos(math.radians(bearing)))), along = new float2(away.y, -away.x), middle = new float2(2000f, 2000f);
+            Road(middle - along * 500f, middle + along * 500f, street);
+            foreach (float2 off in new[] { float2.zero, new float2(0f, 55f), new float2(0f, -40f), new float2(55f, 0f), new float2(-40f, 40f) })
+                Shown(type, middle + away * (DepthOf(type) + 10f + off.y) + along * off.x, $"{bearing} degrees off {street}");
+            PlaceTerminalPresetCommand built = Click(type, middle + away * (DepthOf(type) + 30f), "once more");
+            Assert.That(built.Reason, Is.Null);
+            Assert.That(math.dot(built.At - middle, away), Is.InRange(DepthOf(type), DepthOf(type) + 40f));
+        }
+
+        [Test]
+        public void AReadyMadeTerminalStandsOffABendAndAtAStreetsEnd([Values("rail.freight.sidings", "rail.goods.shed")] string type, [Values(-60f, 60f)] float bow)
+        {
+            Road(new float2(1700f, 2000f), new float2(2300f, 2000f), bow: new float2(0f, bow));
+            Shown(type, new float2(2000f, 2000f + bow * 0.75f + DepthOf(type) + 20f), "at a bend");
+            Shown(type, new float2(2340f, 2000f + DepthOf(type)), "at its end");
+            Assert.That(Click(type, new float2(2000f, 2000f + bow * 0.75f - DepthOf(type) - 20f), "on the other side of it").Reason, Is.Null);
+        }
+
+        [Test]
+        public void AReadyMadeTerminalRunsOnFromATrackWhereItsGateHasARoad([Values("rail.freight.sidings", "rail.goods.shed")] string type)
+        {
+            // The first track of each, 10 m further off the street than the terminal would stand by itself.
+            float half = type == "rail.goods.shed" ? 65f : 165f, z = type == "rail.goods.shed" ? 40f : 60f;
+            Street(0f, 2000f);
+            Track(DepthOf(type) + 20f + z);   // ends at x = 600
+            PlaceTerminalPresetCommand built = Click(type, new float2(600f + half + 20f, DepthOf(type) + 40f), "at a track's end");
+            Assert.That(built.Reason, Is.Null);
+            Assert.That(FreightQueries.SnapRail(Em, At(600f, DepthOf(type) + 20f + z), 5f).FreeEnd, Is.False, "it runs on from there");
+        }
+
+        [Test]
+        public void AReadyMadeTerminalStandsOnAGentleSlope([Values("rail.freight.sidings", "rail.goods.shed")] string type, [Values(0f, 90f)] float bearing)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(8000f, 8000f, 8f), new Rising(0.005f)), "A slope");
+            try
+            {
+                float2 along = bearing == 0f ? new float2(1f, 0f) : new float2(0f, 1f), away = new float2(-along.y, along.x);
+                Road(-500f * along, 500f * along);
+                Shown(type, away * (DepthOf(type) + 40f), "above a street");
+                Shown(type, -away * (DepthOf(type) + 40f), "below it");
+            }
+            finally
+            {
+                MapSession.Close();
+            }
+        }
+
+        [Test]
+        public void AReadyMadeTerminalBesideAnotherStaysOneOfItsOwn([Values("rail.freight.sidings", "rail.goods.shed")] string type)
+        {
+            Street(0f, 3000f);
+            float wide = type == "rail.goods.shed" ? 160f : 330f;
+            Assert.That(Click(type, new float2(1000f, DepthOf(type) + 10f), "first").Reason, Is.Null);
+            Assert.That(Click(type, new float2(1000f + wide - 20f, DepthOf(type) + 10f), "beside it").Reason, Is.Null);
+            Assert.That(FreightQueries.All<FreightTerminal>(Em).Count, Is.EqualTo(2), "each has all it needs");
+            Assert.That(m_Draft.Offer.Note, Does.Not.Contain("into one"));
+        }
+
+        [Test]
+        public void TheTurnKeyTurnsAReadyMadeTerminalFromTheStreet()
+        {
+            Street(0f, 2000f);
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = "rail.goods.shed";
+            (float2 _, float yaw) = FreightQueries.PresetAt(Em, m_Draft.Preset, new float2(1000f, 80f), 0f);
+            m_Draft.Rotate(1);
+            var at = new float2(1000f, 80f);
+            m_Draft.Look(Em, At(at.x, at.y));
+            var turned = (PlaceTerminalPresetCommand)m_Draft.Command;
+            Assert.That(turned.Yaw, Is.EqualTo(yaw + FreightToolDraft.TurnStep).Within(0.1f));
+            Assert.That(turned.At, Is.EqualTo(at), "where the pointer is");
+            for (int i = 1; i < 12; i++) m_Draft.Rotate(1);
+            m_Draft.Look(Em, At(at.x, at.y));
+            Assert.That(m_Draft.Offer.Allowed, Is.False, "its gate looks away from the street");
+            Assert.That(m_Draft.Offer.Reason, Is.EqualTo(FreightQueries.PresetNeedsRoad));
         }
 
         [Test]

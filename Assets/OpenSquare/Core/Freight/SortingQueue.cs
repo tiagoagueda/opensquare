@@ -94,6 +94,42 @@ namespace OpenSquare.Core.Freight
         /// <summary>Wagons a yard was given to sort so far.</summary>
         public long Sorted(long yard) => m_Yards.TryGetValue(yard, out Yard y) ? y.Sorted : 0;
 
+        /// <summary>
+        /// Gives a yard another key, with what it has in hand (#2123). Where a yard has that key, the two are one from then on:
+        /// each lot is done when it was to be, and a new rate (<see cref="Retime"/>) counts the work of both.
+        /// </summary>
+        public void Move(long from, long to)
+        {
+            if (from == to || !m_Yards.TryGetValue(from, out Yard y)) return;
+            m_Yards.Remove(from);
+            m_Yards[to] = m_Yards.TryGetValue(to, out Yard there) ? Both(there, y) : y;
+        }
+
+        // Two queues worked beside each other, as one: until the next lot is done either way, at the rates of both.
+        static Yard Both(Yard a, Yard b)
+        {
+            var both = new Yard { Sorted = a.Sorted + b.Sorted, FreeAt = Math.Max(a.FreeAt, b.FreeAt) };
+            int i = 0, k = 0;
+            while (i < a.Lots.Count || k < b.Lots.Count)
+            {
+                Lot? x = i < a.Lots.Count ? a.Lots[i] : (Lot?)null, z = k < b.Lots.Count ? b.Lots[k] : (Lot?)null;
+                ulong ready = Math.Min(x?.Ready ?? ulong.MaxValue, z?.Ready ?? ulong.MaxValue);
+                bool first = x?.Ready == ready, second = z?.Ready == ready;
+                both.Lots.Add(new Lot
+                {
+                    From = Math.Min(first ? x.Value.From : ulong.MaxValue, second ? z.Value.From : ulong.MaxValue),
+                    Ready = ready,
+                    PerDay = (x?.PerDay ?? 0) + (z?.PerDay ?? 0),
+                });
+                if (first) i++;
+                if (second) k++;
+            }
+
+            // An idle yard may have been free later than the other's last lot was done; both are past then.
+            if (both.Lots.Count > 0) both.FreeAt = both.Lots[both.Lots.Count - 1].Ready;
+            return both;
+        }
+
         /// <summary>Forgets a yard that is gone or switched off.</summary>
         public void Forget(long yard) => m_Yards.Remove(yard);
 

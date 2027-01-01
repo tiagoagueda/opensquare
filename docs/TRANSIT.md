@@ -5554,6 +5554,39 @@ sorting yards" below).
 - **Stores and gates** (`PlaceFreightStorageCommand`,
   `PlaceTerminalPartCommand`): stacks, piles, sheds and car parks by their
   area, silos and tanks by a size of their own, a gate by its lanes.
+- **Terminals that become one** (#2123, `TerminalJoins`, `FreightEditor.Join`).
+  A place, a store or a gate within 40 m of several terminals joins them all, if
+  the same organisation runs them and they are for whole goods. The one with the
+  lowest number stays, with its number, name, hours and train, and the dearest of
+  their connections to the line; the text by the cursor says so first. A parcel
+  terminal and a firm's siding stay apart, and so does a second sorting yard. The
+  goods in store, aboard, on lorries and still to come are then the terminal's
+  that stays (`RailFreightBook.Hand`), and the trains run on for it as far as it
+  has use for them (`BusService.TakeJoinedTrains`); the goods of the others wait
+  again. Lorries on their way drive on to the gate they set out for. Lorry trains
+  take the number of the one that stays if it has none; else the lorries of the
+  ones that go drive on by road. The people at the others' posts work on at the
+  one that stays (`EconomyWorld.MovePublicStaff`), as many as it has posts for.
+  If one of them sorts wagons, by a yard's tracks or by its switch alone, the one
+  that stays does so from then on, with its wagons and its queue; if several do,
+  it has the wagons and queues of all, each lot done when it was to be
+  (`SortingQueue.Move`). The lines are built by the command itself and not with
+  the next tick (`FreightEditor.RunNow`), as when an old yard is converted, so a
+  game saved or joined in a pause loses no train. Undoing the part takes them apart
+  (`FreightEditor.TakeApart`): each gets its number, its settings, the parts that
+  still stand and its goods back, by the record kept with the undo's proof
+  (`TerminalJoinRecord`, `UndoLedger`), with an old yard's own gauge, power and
+  train and as many of its people as still work there. What was drawn or booked
+  since stays. The sorting goes back to the one that did it, but where the one that
+  stayed sorted too, the wagons there and the queue stay with it. The better
+  connection stays as well if anything was drawn or joined since. Trains under way
+  stay with the one that stayed, and goods aboard them for the other wait again.
+  An old yard another terminal has by then is not taken from it: the one that
+  comes back is a terminal of its parts alone.
+  Bulldozing the part later leaves one terminal. A ready-made terminal is always
+  one of its own, and reshaping a part, a yard found by its tracks and parts an
+  undo of the area bulldozer brings back join nothing; the next part drawn near
+  them does.
 - **The points to the line** (`SetTerminalConnectionCommand`): a ground frame
   or signals. The first place beside a track brings and pays for one: a ground
   frame for one loading track, signals for more.
@@ -5670,8 +5703,9 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 **Ready-made terminals** (`PlaceTerminalPresetCommand`,
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
-and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable are left out. Every part that can have a mark has it, that for dangerous goods
+and one that is refused refuses the whole; the card at the cursor names it and it
+alone is red, with the gate first when it has no road. Parts of a kind the ruleset
+does not enable are left out. Every part that can have a mark has it, that for dangerous goods
 too (#1728, `PresetMarks`), and keeps the distances of a marked part drawn by hand
 (below), also towards the others: the tool shows the lines round them and the refusal
 before the click. With the goods of the base game all parts have the mark. Where a mod
@@ -5682,6 +5716,28 @@ one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
 stays closed until then.
+
+Where it goes for the pointer (#2128, `TerminalPresetPlacing`, `FreightQueries.PresetAt`),
+within about 60 m:
+
+1. Its tracks run on from a free end of track, where all of it is then clear and its
+   gate and lorry docks have a road within 40 m.
+2. Else its gate turns to a road, on the side the pointer is on, and it stands just
+   off it: as far back as the road's width and bends, other roads, railways and other
+   terminals ask for. Where it does not fit there it moves along the road by up to
+   60 m, or over to the other side if that is as near. Motorways, bridges and tunnels
+   are no roads for a gate. Where it fits nowhere it is shown at the nearest road.
+3. Else its front looks to the nearest railway within 150 m, or north.
+
+The turn key turns it from there by 15 degrees a time; then it lies at the pointer and
+snaps to nothing. The roads and tracks near are read once and kept until they or the
+terminals change or the pointer has gone 50 m, and what may stand in the way is asked
+of all parts together before it is asked of each.
+
+A part that stands too near a building, a public road, a platform or another site for
+the mark for dangerous goods is built without it, and the cursor says which. A rack or
+tank for oil or chemicals is dangerous without a mark and is refused. Houses, water
+and slopes are not avoided by themselves: the part that meets them is red.
 
 **A firm's own siding** (`FirmLots`, `FreightQueries.Sidings.cs`,
 `FirmSidingWatch`). A loading place beside a track, at least half of which lies on

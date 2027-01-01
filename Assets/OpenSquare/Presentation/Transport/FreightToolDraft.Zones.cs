@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Freight;
@@ -51,6 +52,18 @@ namespace OpenSquare.Presentation.Transport
         public void Set(PlaceFlags flag, bool on)
         {
             if (Has(flag) != on) Toggle(flag);
+        }
+    }
+
+    public static partial class FreightToolText
+    {
+        /// <summary>Which parts of a ready-made terminal go without the mark for dangerous goods where it is put, by their names (#2128).</summary>
+        public static string Unmarked(List<string> parts)
+        {
+            var names = new List<string>();
+            foreach (string part in parts) names.Add(Translations.T(part));
+            // TRANSLATORS: By the cursor with a ready-made railway goods terminal (#2128): these parts of it are built, but may not take dangerous goods there. {0} is a list of parts, such as "Container pad, Shed"
+            return Translations.T("Too close to others here to take dangerous goods: {0}", string.Join(", ", names));
         }
     }
 }

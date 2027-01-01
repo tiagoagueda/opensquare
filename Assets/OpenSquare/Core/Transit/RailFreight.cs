@@ -541,6 +541,7 @@ namespace OpenSquare.Core.Transit
             m_Routes.Sort((a, b) => a.Line.CompareTo(b.Line));
             NoteTooLong();
             Reconcile(before);
+            m_Handed.Clear();
         }
 
         readonly List<MapPoint> m_LorryEnds = new List<MapPoint>();
@@ -716,7 +717,7 @@ namespace OpenSquare.Core.Transit
             if (c.ByYard) return false; // TryAnew
             FreightRoute was = default;
             long yard = c.IsImport ? c.AlightKey : c.BoardKey;
-            bool known = before != null && TryLine(before, c.Line, out was) && was.YardKey == yard;
+            bool known = before != null && TryLine(before, c.Line, out was) && WasOf(was, yard);
             // Booked by a sorting yard (#1364): what counts is the railway's end behind it.
             if (known && was.Leg == WagonloadLeg.Trip && EndAt(before, c.IsImport ? c.BoardKey : c.AlightKey) is MapPoint end) was.Edge = end;
             // A terminal has a line for each service (#1363): goods never move to one whose trains leave them behind.
@@ -1123,6 +1124,7 @@ namespace OpenSquare.Core.Transit
 
         void ClearState()
         {
+            m_Handed.Clear();
             m_Bound.Clear();
             m_Waiting.Clear();
             m_Aboard.Clear();
