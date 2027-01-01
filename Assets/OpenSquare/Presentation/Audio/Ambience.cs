@@ -16,8 +16,9 @@ namespace OpenSquare.Presentation.Audio
     public enum AmbienceLayer
     {
         Wind,
+        /// <summary>Surf on open coasts.</summary>
         Sea,
-        /// <summary>Rivers and lakes.</summary>
+        /// <summary>Running water: rivers and streams.</summary>
         Water,
         /// <summary>Birds and leaves, by day.</summary>
         Birds,
@@ -29,6 +30,8 @@ namespace OpenSquare.Presentation.Audio
         Industry,
         /// <summary>Rain and sleet; its detail sound is thunder, heard in storms.</summary>
         Rain,
+        /// <summary>Water lapping in harbours, sheltered bays, lagoons and lakes.</summary>
+        CalmWater,
     }
 
     /// <summary>What the city is doing at a place, for the ambience. Filled in by the systems that know.</summary>
@@ -52,7 +55,7 @@ namespace OpenSquare.Presentation.Audio
     {
         public readonly TerrainMap Map;
 
-        /// <summary>Hour of the day, 0 to 24, in game time.</summary>
+        /// <summary>Hour of the day the sky shows, 0 to 24.</summary>
         public readonly float Hour;
 
         /// <summary>Rain or sleet falling, mm per hour (0 when dry, or with no weather).</summary>
@@ -61,24 +64,31 @@ namespace OpenSquare.Presentation.Audio
         /// <summary>Wind 10 m above the ground, m/s, or NaN when there is no weather (then a mild breeze is assumed).</summary>
         public readonly float WindSpeed;
 
-        public AmbienceContext(TerrainMap map, float hour, float rainRate = 0f, float windSpeed = float.NaN)
+        /// <summary>1 in full daylight, 0 at night: the sky's own (<c>SkyNow.Daylight</c>), or by the hour when it was not given.</summary>
+        public readonly float Daylight;
+
+        /// <summary>Whether the camera is inside a tunnel, where nothing of the open air is heard.</summary>
+        public readonly bool InTunnel;
+
+        public AmbienceContext(TerrainMap map, float hour, float rainRate = 0f, float windSpeed = float.NaN, float daylight = float.NaN, bool inTunnel = false)
         {
             Map = map;
             Hour = hour;
             RainRate = rainRate;
             WindSpeed = windSpeed;
+            // Without a sky: an hour of dawn and dusk.
+            Daylight = math.saturate(float.IsNaN(daylight) ? math.min(hour - 5.5f, 20.5f - hour) : daylight);
+            InTunnel = inTunnel;
         }
 
         /// <summary>0 when dry, 1 in a downpour (8 mm an hour or more).</summary>
         public float Raininess => math.saturate(math.sqrt(math.max(0f, RainRate) / 8f));
-
-        /// <summary>1 in full daylight, 0 at night, with an hour of dawn and dusk.</summary>
-        public float Daylight => math.saturate(math.min(Hour - 5.5f, 20.5f - Hour));
     }
 
     /// <summary>
     /// Where systems plug into the ambience. The built-in sources read the map
-    /// (water, height), the land-use plan and the road network; the crowds and
+    /// (water, height), the land-use plan, the road network and the works near
+    /// the camera (<see cref="IndustryAmbience"/>); the crowds and
     /// the traffic come from <see cref="Activity"/>, by default the people and
     /// vehicles really out (<see cref="Agents"/>).
     /// </summary>
@@ -111,6 +121,7 @@ namespace OpenSquare.Presentation.Audio
             yield return TerrainAmbience.Instance;
             yield return LandUseAmbience.Instance;
             yield return ActivityAmbience.Instance;
+            yield return IndustryAmbience.Instance;
             foreach (IAmbienceSource s in s_Extra) yield return s;
         }
 
@@ -121,33 +132,126 @@ namespace OpenSquare.Presentation.Audio
             Activity = Agents;
             Agents.Grid.Clear();
             Roads.Clear();
+            TerrainAmbience.Instance.BeginPass(null, 0.0);
+            IndustryAmbience.Instance.Clear();
         }
     }
 
-    /// <summary>Sea, rivers and lakes from the map's water.</summary>
+    /// <summary>
+    /// Surf, running water and calm water from the map's water (#1932). Which
+    /// it is, <see cref="OpenCoast"/> judges once for each place.
+    /// </summary>
     public sealed class TerrainAmbience : IAmbienceSource
     {
         public static readonly TerrainAmbience Instance = new TerrainAmbience();
 
+        /// <summary>Play-time water (a reservoir, a flood) moves all the time: the coasts are judged again this often at most, seconds.</summary>
+        const double WaterInterval = 30.0;
+
+        /// <summary>The map's water, read from ground as coarse as the steps asked for, so a far look needs few tiles.</summary>
+        sealed class Probe : IWaterProbe
+        {
+            public TerrainMap Map;
+
+            public WaterHere At(float x, float z, float step)
+            {
+                MapDefinition d = Map.Definition;
+                var xz = new float2(x, z);
+                if (!d.Contains(xz)) return WaterHere.Outside;
+                int level = math.clamp((int)math.floor(math.log2(step / d.CellSize) + 0.01f), 0, Map.LevelCount - 1);
+                int2 s = (int2)math.round((xz - d.Min) / Map.Spacing(level));
+                float surface = Map.WaterSample(level, s.x, s.y);
+                if (float.IsNaN(surface) || surface <= Map.Sample(level, s.x, s.y) + 0.05f) return WaterHere.Dry;
+                return d.IsTidal(surface) ? WaterHere.Sea : WaterHere.Inland;
+            }
+
+            public bool KnownStill(float x, float z) => Map.PlayWaterBodyAt(x, z).body != 0 || Map.InLakeOutline(x, z);
+        }
+
+        readonly Probe m_Probe = new Probe();
+        readonly OpenCoast m_Coast = new OpenCoast();
+        readonly List<ChangedArea> m_Changed = new List<ChangedArea>();
+        uint m_Ground, m_Water;
+        double m_NextWater;
+
+        /// <summary>Before each round of listening: notes a new map and changed water, and allows a few more places to be judged. <paramref name="now"/> is real time, seconds.</summary>
+        public void BeginPass(TerrainMap map, double now)
+        {
+            if (!ReferenceEquals(map, m_Probe.Map))
+            {
+                m_Probe.Map = map;
+                m_Coast.Clear();
+                m_Ground = map?.DeltaRevision ?? 0u;
+                m_Water = map?.WaterRevision ?? 0u;
+                m_NextWater = now + WaterInterval;
+            }
+
+            if (map == null) return;
+            if (m_Ground != map.DeltaRevision)
+            {
+                m_Changed.Clear();
+                if (!map.Changes.Since(m_Ground, map.DeltaRevision, m_Changed) || MeetsWater(map)) m_Coast.WaterChanged();
+                m_Ground = map.DeltaRevision;
+            }
+
+            if (m_Water != map.WaterRevision && now >= m_NextWater)
+            {
+                m_Water = map.WaterRevision;
+                m_NextWater = now + WaterInterval;
+                m_Coast.WaterChanged();
+            }
+
+            m_Coast.BeginPass();
+        }
+
+        /// <summary>Whether ground was changed where the map has water: a landfill, a mole, a dredged basin. Streets on dry land are not.</summary>
+        bool MeetsWater(TerrainMap map)
+        {
+            foreach (ChangedArea a in m_Changed)
+            {
+                for (int i = 0; i <= 4; i++)
+                {
+                    for (int j = 0; j <= 4; j++)
+                    {
+                        if (!float.IsNaN(map.WaterSurfaceAt(new float2(math.lerp(a.MinX, a.MaxX, i / 4f), math.lerp(a.MinZ, a.MaxZ, j / 4f))))) return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>How much surf there is at a place, 0 to 1.</summary>
+        public float Surf(float2 xz, TerrainMap map) =>
+            TryWater(xz, map, out float surface) && map.Definition.IsTidal(surface) ? Coast(map).Openness(m_Probe, xz.x, xz.y) : 0f;
+
+        static bool TryWater(float2 xz, TerrainMap map, out float surface)
+        {
+            surface = float.NaN;
+            if (map == null || !map.Definition.Contains(xz)) return false;
+            surface = map.WaterSurfaceAt(xz);
+            return !float.IsNaN(surface) && surface > map.HeightAt(xz) + 0.05f;
+        }
+
+        /// <summary>The coasts of this map, also for a caller that began no pass.</summary>
+        OpenCoast Coast(TerrainMap map)
+        {
+            if (!ReferenceEquals(map, m_Probe.Map)) BeginPass(map, 0.0);
+            return m_Coast;
+        }
+
         public void Listen(float2 xz, in AmbienceContext context, float[] levels)
         {
             TerrainMap map = context.Map;
-            if (map == null || !map.Definition.Contains(xz))
-            {
-                return;
-            }
-
-            float surface = map.WaterSurfaceAt(xz);
-            if (float.IsNaN(surface) || surface <= map.HeightAt(xz) + 0.05f)
-            {
-                return;
-            }
-
-            levels[map.Definition.IsTidal(surface) ? (int)AmbienceLayer.Sea : (int)AmbienceLayer.Water] += 1f;
+            if (!TryWater(xz, map, out float surface)) return;
+            bool sea = map.Definition.IsTidal(surface);
+            float calm = sea ? 1f - Coast(map).Openness(m_Probe, xz.x, xz.y) : Coast(map).Stillness(m_Probe, xz.x, xz.y);
+            levels[(int)AmbienceLayer.CalmWater] += calm;
+            levels[sea ? (int)AmbienceLayer.Sea : (int)AmbienceLayer.Water] += 1f - calm;
         }
     }
 
-    /// <summary>Nature and industry from the land-use plan.</summary>
+    /// <summary>Nature from the land-use plan. Industry is not heard from it: land painted for a works has none yet (#1932).</summary>
     public sealed class LandUseAmbience : IAmbienceSource
     {
         public static readonly LandUseAmbience Instance = new LandUseAmbience();
@@ -155,7 +259,8 @@ namespace OpenSquare.Presentation.Audio
         public void Listen(float2 xz, in AmbienceContext context, float[] levels)
         {
             TerrainMap map = context.Map;
-            if (map == null || !map.Definition.Contains(xz) || levels[(int)AmbienceLayer.Sea] > 0f || levels[(int)AmbienceLayer.Water] > 0f)
+            if (map == null || !map.Definition.Contains(xz) ||
+                levels[(int)AmbienceLayer.Sea] + levels[(int)AmbienceLayer.Water] + levels[(int)AmbienceLayer.CalmWater] > 0f)
             {
                 return;
             }
@@ -176,16 +281,8 @@ namespace OpenSquare.Presentation.Audio
             nature *= 1f - 0.7f * AmbienceSources.Roads.Density(xz);
             float day = context.Daylight;
             nature *= 1f - 0.8f * context.Raininess;
-            levels[(int)AmbienceLayer.Birds] += nature * day;
-            levels[(int)AmbienceLayer.Insects] += nature * (1f - day);
-
-            levels[(int)AmbienceLayer.Industry] += use switch
-            {
-                LandUse.IndustrialHeavy => 1f,
-                LandUse.IndustrialLight => 0.45f,
-                LandUse.Transport => 0.25f,
-                _ => 0f,
-            };
+            levels[(int)AmbienceLayer.Birds] += AmbienceRules.Birds(nature, day);
+            levels[(int)AmbienceLayer.Insects] += AmbienceRules.Insects(nature, day);
         }
     }
 
@@ -287,13 +384,13 @@ namespace OpenSquare.Presentation.Audio
 
     /// <summary>
     /// Listens around the camera: samples a grid of places on the ground,
-    /// weighted towards the point the camera looks at, asks every source what
+    /// weighted towards its middle, asks every source what
     /// is heard there, and turns the sums into a volume and a stereo position
     /// per layer, depending on how high the camera is.
     /// </summary>
     public sealed class AmbienceListener
     {
-        public const int Layers = 9;
+        public const int Layers = 10;
 
         /// <summary>Places sampled along each side of the listening square.</summary>
         public int GridSize = 9;
@@ -308,8 +405,8 @@ namespace OpenSquare.Presentation.Audio
         readonly float[] m_PanSum = new float[Layers];
 
         /// <summary>
-        /// Listens at <paramref name="focus"/> (the point on the ground the
-        /// camera looks at) with the camera <paramref name="height"/> metres
+        /// Listens at <paramref name="focus"/> (a place on the ground: where the
+        /// camera looks, or near it when it is low) with the camera <paramref name="height"/> metres
         /// above it and turned <paramref name="yawDegrees"/> (0 looks north,
         /// along +z). Fills <see cref="Volume"/> and <see cref="Pan"/>.
         /// </summary>
@@ -321,6 +418,13 @@ namespace OpenSquare.Presentation.Audio
             {
                 Array.Clear(Volume, 0, Layers);
                 Array.Clear(Pan, 0, Layers);
+                return;
+            }
+
+            // In a tunnel the open air is shut out; its vehicles are heard by VehicleSoundPlayer.
+            if (context.InTunnel)
+            {
+                Array.Clear(Volume, 0, Layers);
                 return;
             }
 
@@ -364,6 +468,9 @@ namespace OpenSquare.Presentation.Audio
                 Volume[l] = Shape((AmbienceLayer)l, share, near);
             }
 
+            if (Hears(list, TerrainAmbience.Instance)) HearSurfFurtherOff(context.Map, focus.xz, right, height);
+            Volume[(int)AmbienceLayer.Sea] *= AmbienceRules.SurfInWind(context.WindSpeed);
+
             // Wind: always a breath of it, more high up, on hills and over open sea.
             float wind = 0.12f + 0.6f * (1f - near) + 0.25f * math.saturate(altitude / 800f)
                 + 0.15f * math.saturate(m_Sum[(int)AmbienceLayer.Sea] / math.max(totalWeight, 1e-4f));
@@ -379,6 +486,42 @@ namespace OpenSquare.Presentation.Audio
             // Rain falls everywhere in view: louder close to the ground, where the drops are heard on roofs and leaves.
             Volume[(int)AmbienceLayer.Rain] = math.saturate(context.Raininess * (0.45f + 0.55f * near));
             Pan[(int)AmbienceLayer.Rain] = 0f;
+        }
+
+        static bool Hears(IReadOnlyList<IAmbienceSource> sources, IAmbienceSource source)
+        {
+            for (int i = 0; i < sources.Count; i++)
+            {
+                if (ReferenceEquals(sources[i], source)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Low down the listening square is small, but surf carries: the loudest from the rings around it counts.</summary>
+        void HearSurfFurtherOff(TerrainMap map, float2 at, float2 right, float height)
+        {
+            float low = 1f - math.smoothstep(AmbienceRules.SurfLow, AmbienceRules.SurfHigh, height);
+            if (low <= 0f) return;
+            float loudest = 0f, sum = 0f, side = 0f;
+            foreach (float ring in AmbienceRules.SurfRings)
+            {
+                float from = AmbienceRules.SurfFrom(ring);
+                for (int d = 0; d < AmbienceRules.SurfDirections; d++)
+                {
+                    math.sincos(d * 2f * math.PI / AmbienceRules.SurfDirections, out float s, out float c);
+                    var way = new float2(s, c);
+                    float v = TerrainAmbience.Instance.Surf(at + way * ring, map) * from;
+                    loudest = math.max(loudest, v);
+                    sum += v;
+                    side += v * math.dot(way, right);
+                }
+            }
+
+            loudest *= low;
+            if (loudest <= Volume[(int)AmbienceLayer.Sea]) return;
+            Volume[(int)AmbienceLayer.Sea] = loudest;
+            Pan[(int)AmbienceLayer.Sea] = math.clamp(side / sum, -0.8f, 0.8f);
         }
 
         /// <summary>How far around the focus the ambience listens, in metres.</summary>
@@ -397,6 +540,7 @@ namespace OpenSquare.Presentation.Audio
                 case AmbienceLayer.Sea:
                     return math.saturate(v * (0.55f + 0.45f * near));
                 case AmbienceLayer.Water:
+                case AmbienceLayer.CalmWater:
                     return math.saturate(v * 0.8f * near);
                 case AmbienceLayer.Birds:
                 case AmbienceLayer.Insects:

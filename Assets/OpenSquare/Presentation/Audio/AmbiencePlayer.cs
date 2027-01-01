@@ -7,6 +7,7 @@ using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Sky;
+using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Traffic;
 using Unity.Collections;
@@ -21,7 +22,8 @@ namespace OpenSquare.Presentation.Audio
     /// <see cref="AmbienceListener"/> hears around the camera, a few times a
     /// second, smoothly; and now and then a detail sound of a layer on top (a
     /// gull over the sea, a bird in the woods, a clang in a works), more often
-    /// the louder that layer is. The crowd and the traffic are the people and
+    /// the louder that layer is. Day and night are those of the sky shown, not of
+    /// the faster calendar (#1932). The crowd and the traffic are the people and
     /// vehicles really out (<see cref="AmbienceSources.Agents"/>). Thunder is not random: each flash the sky shows
     /// is heard after it (<see cref="ThunderQueue"/>). Silent in the menu (no map).
     /// </summary>
@@ -38,7 +40,7 @@ namespace OpenSquare.Presentation.Audio
         float m_NextCount;
 
         /// <summary>Detail sounds per second of a layer at full volume.</summary>
-        static readonly float[] s_DetailRate = { 0f, 0.12f, 0.05f, 0.6f, 0.15f, 0.08f, 0.05f, 0.04f, 0f };
+        static readonly float[] s_DetailRate = { 0f, 0.12f, 0.05f, 0.15f, 0.15f, 0.08f, 0.05f, 0.04f, 0f, 0.05f };
 
         static readonly string[] s_Ids = BuildIds();
 
@@ -50,7 +52,7 @@ namespace OpenSquare.Presentation.Audio
         readonly System.Random m_Random = new System.Random();
         readonly ThunderQueue m_Thunder = new ThunderQueue();
         float m_NextListen;
-        EntityQuery m_ClockQuery, m_NetworkQuery, m_SegmentQuery;
+        EntityQuery m_NetworkQuery, m_SegmentQuery;
         World m_QueryWorld;
 
         /// <summary>The volumes playing now, by layer, for the developer overlay and tests.</summary>
@@ -99,7 +101,7 @@ namespace OpenSquare.Presentation.Audio
             m_Thunder.Flash(Time.unscaledTime, distance, at.x - from.x, at.z - from.z, yaw);
         }
 
-        /// <summary>Thunder is the detail sound of the rain layer, heard even when no rain falls.</summary>
+        /// <summary>Thunder is the detail sound of the rain layer, heard even when no rain falls, but not in a tunnel.</summary>
         void PlayThunder()
         {
             if (MapSession.Current == null)
@@ -110,6 +112,7 @@ namespace OpenSquare.Presentation.Audio
 
             while (m_Thunder.TryTake(Time.unscaledTime, out ThunderClap clap))
             {
+                if (TunnelPresenter.CameraInside) continue;
                 GameSounds.Play(s_Ids[(int)AmbienceLayer.Rain] + ".detail", clap.Volume, clap.Pan, clap.Pitch);
             }
         }
@@ -208,6 +211,8 @@ namespace OpenSquare.Presentation.Audio
             Camera camera = Camera.main;
             if (map == null || camera == null)
             {
+                TerrainAmbience.Instance.BeginPass(null, 0.0);
+                IndustryAmbience.Instance.Clear();
                 m_Listener.Listen(Array.Empty<IAmbienceSource>(), default, float3.zero, 0f, 0f);
                 return;
             }
@@ -217,8 +222,13 @@ namespace OpenSquare.Presentation.Audio
             float3 forward = camera.transform.forward;
             if (!map.Raycast(position, forward, 20000f, out float3 focus))
             {
-                focus = new float3(position.x, map.HeightAt(position.xz), position.z);
+                focus = new float3(position.x, 0f, position.z);
             }
+
+            // Near the ground what is heard is around the camera, not on the hill it looks at (#1932).
+            float share = AmbienceRules.ListenShare(position.y - SurfaceAt(map, position.xz), math.distance(position.xz, focus.xz));
+            focus.xz = math.lerp(position.xz, focus.xz, share);
+            focus.y = SurfaceAt(map, focus.xz);
 
             float yaw = math.degrees(math.atan2(forward.x, forward.z));
             float height = math.max(1f, position.y - focus.y);
@@ -232,19 +242,32 @@ namespace OpenSquare.Presentation.Audio
                 wind = weather.WindSpeed;
             }
 
-            if (Time.unscaledTime >= m_NextCount)
+            SkyNow sky = SkyPresenter.Sky;
+            float hour = (sky.LocalMs - GameCalendar.DayNumber(sky.LocalMs) * GameCalendar.MsPerDay) / (float)GameCalendar.MsPerHour;
+            bool inTunnel = TunnelPresenter.CameraInside;
+            if (!inTunnel && Time.unscaledTime >= m_NextCount)
             {
                 m_NextCount = Time.unscaledTime + CountInterval;
                 CountAgents(focus.xz, height);
+                // To the corners of the listening square.
+                IndustryAmbience.Instance.Look(World.DefaultGameObjectInjectionWorld, focus.xz, AmbienceListener.ListeningRadius(height) * 1.42f, hour, Time.unscaledTimeAsDouble);
             }
 
-            m_Listener.Listen(m_SourceList, new AmbienceContext(map, HourOfDay(), rain, wind), focus, yaw, height);
+            TerrainAmbience.Instance.BeginPass(map, Time.unscaledTimeAsDouble);
+            m_Listener.Listen(m_SourceList, new AmbienceContext(map, hour, rain, wind, (float)sky.Daylight, inTunnel), focus, yaw, height);
+        }
+
+        /// <summary>The ground, or the water over it.</summary>
+        static float SurfaceAt(TerrainMap map, float2 xz)
+        {
+            float ground = map.HeightAt(xz), water = map.WaterSurfaceAt(xz);
+            return float.IsNaN(water) ? ground : math.max(ground, water);
         }
 
         /// <summary>
         /// Counts the people on foot and the vehicles really out around the
         /// listening square into <see cref="AmbienceSources.Agents"/>, for the
-        /// crowd and traffic layers. Reads the traffic only.
+        /// crowd and traffic layers, leaving out those under the ground. Reads the traffic only.
         /// </summary>
         void CountAgents(float2 focus, float height)
         {
@@ -277,6 +300,7 @@ namespace OpenSquare.Presentation.Audio
             {
                 TrafficAgent agent = sim.Agents[m_Near[i]];
                 sim.GetDrawPose(agent, out float3 position, out _);
+                if (SoundPlace.UnderTheStreets(sim, agent, position)) continue;
                 if (agent.Mode == TravelMode.Walk)
                 {
                     grid.AddPeople(position.x, position.z, stride);
@@ -300,22 +324,11 @@ namespace OpenSquare.Presentation.Audio
             if (m_QueryWorld != world)
             {
                 m_QueryWorld = world;
-                m_ClockQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
                 m_NetworkQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RoadNetwork>());
                 m_SegmentQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
             }
 
             return true;
-        }
-
-        float HourOfDay()
-        {
-            if (!EnsureQueries() || !m_ClockQuery.TryGetSingleton(out SimClock clock))
-            {
-                return 12f;
-            }
-
-            return clock.MsOfDay / (float)GameCalendar.MsPerHour;
         }
 
         void UpdateRoads()

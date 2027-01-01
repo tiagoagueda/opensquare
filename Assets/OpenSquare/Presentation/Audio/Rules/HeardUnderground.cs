@@ -34,6 +34,12 @@ namespace OpenSquare.Presentation.Audio
             return ground - y > belowFrom ? SoundWhere.Underground : SoundWhere.Open;
         }
 
+        /// <summary>
+        /// Whether somebody is under the ground, for the hum of the streets: as <see cref="Where"/>, without the
+        /// look at the tunnels, which is too dear for everybody in view. The ground is only asked for off the surface.
+        /// </summary>
+        public static bool OutOfTheStreets(float y, float ground, float belowFrom) => ground - y > belowFrom;
+
         /// <summary>Whether a camera, inside a tunnel or not, hears a vehicle there.</summary>
         public static bool Heard(bool cameraInTunnel, SoundWhere where) =>
             where == SoundWhere.Mouth || (where == SoundWhere.Underground) == cameraInTunnel;

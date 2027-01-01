@@ -853,6 +853,29 @@ namespace OpenSquare.Tests
             Assert.IsFalse(doors.Exists(h => h.Cuts(new Vector3(10f, 2f, 90f))));
         }
 
+        /// <summary>The sounds ask it for every vehicle near the camera (#1932).</summary>
+        [Test]
+        public void FindingTheBoreAndItsRoomMakesNoGarbage()
+        {
+            var room = new TunnelBore { Path = new[] { new Vector3(0f, 0f, 90f), new Vector3(0f, 0f, 110f) }, Outline = BoreOutline.Box(30f, 9f, -0.5f), Room = true };
+            TunnelBore through = Bore(0f, 200f);
+            through.Gaps = new[] { (92f, 108f) };
+            Use(room, through);
+            Assert.AreSame(room, TunnelBoreRegistry.RoomAt(through, 100f));
+            Assert.IsNull(TunnelBoreRegistry.RoomAt(through, 50f));
+            Assert.IsNull(TunnelBoreRegistry.RoomAt(null, 50f));
+
+            int found = 0;
+            var inRoom = new Vector3(0f, 1.5f, 100f);
+            for (int i = 0; i < 100; i++) found += TunnelBoreRegistry.TryLocate(inRoom, 0.5f, out _) ? 1 : 0;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) found += TunnelBoreRegistry.TryLocate(inRoom, 0.5f, out _) ? 1 : 0;
+            long made = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(1100, found);
+            Assert.That(made, Is.LessThan(1000), "bytes for a thousand looks");
+            TunnelBoreRegistry.Clear();
+        }
+
         /// <summary>
         /// The ground is drawn in squares with a strip hanging below each edge; a bore that passes under an edge has that
         /// strip cut out of it, and only there.

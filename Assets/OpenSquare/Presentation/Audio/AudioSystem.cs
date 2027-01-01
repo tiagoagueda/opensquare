@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Underground;
+using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -341,7 +343,9 @@ namespace OpenSquare.Presentation.Audio
         {
             PlayCommandSounds();
 
-            float muffle = CoveredByMenu ? 0.85f : GameSpeed.Paused ? 0.5f : 0f;
+            // In the underground view the city is heard through the ground (#1932).
+            bool under = UndergroundView.Mode != UndergroundViewMode.Off && !TunnelPresenter.CameraInside;
+            float muffle = CoveredByMenu ? 0.85f : under ? 0.7f : GameSpeed.Paused ? 0.5f : 0f;
             GameAudio.Muffle = AudioMath.Approach(GameAudio.Muffle, muffle, 6f, Time.unscaledDeltaTime);
         }
 
