@@ -172,8 +172,7 @@ namespace OpenSquare.UI
             string name = StreetNameEditor.Get(em, segment);
             CrossSection section = SegmentCrossSection.Read(em, segment);
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            // TRANSLATORS: A heading in the hover card, beside the road icon. Short text: keep the translation short too
-            Heading(IconKind.Road, name.Length > 0 ? name : Translations.T("Unnamed road"));
+            Heading(RoadInspector.IconOf(section), name.Length > 0 ? name : RoadInspector.Unnamed(section));
             if (section != null)
             {
                 // TRANSLATORS: A text in the hover card (element os-dim). {0} is the t; {1} is a speed

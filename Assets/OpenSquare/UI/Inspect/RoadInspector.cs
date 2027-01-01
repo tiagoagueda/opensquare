@@ -284,14 +284,14 @@ namespace OpenSquare.UI
 
         // ---------- The piece itself (#411, #435, M12 G1) ----------
 
-        static IconKind IconOf(CrossSection section) =>
+        internal static IconKind IconOf(CrossSection section) =>
             section == null ? IconKind.Road
             : section.Network == TrackNetwork.Rail ? IconKind.Train
             : section.Network == TrackNetwork.Tram ? IconKind.Tram
             : IconKind.Road;
 
         /// <summary>What a piece with no street name is called: a road, a tram track, or its railway's kind.</summary>
-        static string Unnamed(CrossSection section)
+        internal static string Unnamed(CrossSection section)
         {
             // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             if (section == null || section.Network == TrackNetwork.Road) return Translations.T("Unnamed road");
