@@ -133,6 +133,28 @@ namespace OpenSquare.Core.People
             return Math.Clamp(attraction, 0, 100);
         }
 
+        /// <summary>Attraction (0 to 100) from which at least one household comes in a month while a home is vacant.</summary>
+        public const int MinAttraction = 30;
+
+        /// <summary>Most households that move in in one month.</summary>
+        public const int MaxNewcomersPerMonth = 5000;
+
+        /// <summary>
+        /// The households that try to move in in a month: a quarter of the
+        /// vacant homes that would attract someone, by the game's difficulty
+        /// (<paramref name="demandPercent"/>, #645) and the taxes
+        /// (<paramref name="arrivalsPermille"/>, #1787).
+        /// <paramref name="monthlyShare"/> is that before the minimum of one,
+        /// which the daily phase of a small town cuts into days (#975).
+        /// </summary>
+        public static int NewcomerHouseholds(int vacantHomes, int attraction, int demandPercent, int arrivalsPermille, out int monthlyShare)
+        {
+            int wanted = (int)Setup.Difficulty.Scale((long)vacantHomes * attraction / 100 / 4, demandPercent);
+            monthlyShare = (int)((long)wanted * arrivalsPermille / 1000);
+            wanted = attraction >= MinAttraction ? Math.Max(monthlyShare, 1) : monthlyShare;
+            return Math.Min(wanted, Math.Min(vacantHomes, MaxNewcomersPerMonth));
+        }
+
         /// <summary>
         /// The usual chance of a household leaving, in percent (100 = as
         /// without neighbours): up where the neighbours have fewer people out

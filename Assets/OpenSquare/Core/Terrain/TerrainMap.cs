@@ -25,9 +25,11 @@ namespace OpenSquare.Core.Terrain
     /// than the map's cells. The ground anywhere is layer 0 + layer 1 + detail
     /// (<see cref="HeightAt"/>). Main thread only.
     /// </summary>
-    public sealed partial class TerrainMap : IDisposable
+    public sealed partial class TerrainMap : IDisposable, Territory.IPlacedMap
     {
         public readonly MapDefinition Definition;
+        double Territory.IPlacedMap.CentreLatitude => Definition.CentreLatitude;
+        double Territory.IPlacedMap.CentreLongitude => Definition.CentreLongitude;
         readonly IHeightSource m_Source;
         readonly IWaterSource m_Water;
 

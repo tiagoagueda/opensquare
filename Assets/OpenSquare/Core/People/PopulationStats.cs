@@ -69,7 +69,7 @@ namespace OpenSquare.Core.People
         public int HouseholdsArrivedThisMonth;
         public int HouseholdsLeftThisMonth;
 
-        // Car ownership (appended in save version 3 of people.households: keep them last, see CarFieldsBytes).
+        // Car ownership (appended in save version 3 of people.households: keep them here, before the home quality, see CarFieldsBytes).
         /// <summary>Cars households own, and how many of them are electric.</summary>
         public int Cars;
         public int ElectricCars;
@@ -79,6 +79,27 @@ namespace OpenSquare.Core.People
 
         /// <summary>Bytes of the car fields above, which saves before they existed do not have.</summary>
         public const int CarFieldsBytes = 3 * sizeof(int);
+
+        // Home quality (appended in save version 9 of people.households: keep them last, see HomeQualityFieldsBytes).
+        /// <summary>
+        /// Average quality of life at the households' homes at the last monthly step (issue #1865), 0 to 100, and
+        /// how many households it was taken over: none before the first step with anyone here.
+        /// Read it through <see cref="HomeQuality"/>.
+        /// </summary>
+        public int AverageHomeQuality;
+        public int HomeQualityHouseholds;
+
+        /// <summary>Bytes of the home quality fields above, which saves before version 9 do not have.</summary>
+        public const int HomeQualityFieldsBytes = 2 * sizeof(int);
+
+        /// <summary>An ordinary town's quality of life: what newcomers expect of a town nobody has judged yet.</summary>
+        public const int NeutralHomeQuality = 50;
+
+        /// <summary>
+        /// The quality of life people weigh the city by (newcomers, the demand for homes, the region): last
+        /// month's average, or <see cref="NeutralHomeQuality"/> until there is one.
+        /// </summary>
+        public readonly int HomeQuality => HomeQualityHouseholds > 0 ? AverageHomeQuality : NeutralHomeQuality;
 
         /// <summary>Unemployment among those in the labour market, in tenths of a percent.</summary>
         public readonly int UnemploymentPermille => Workers + JobSeekers == 0 ? 0 : JobSeekers * 1000 / (Workers + JobSeekers);
