@@ -492,6 +492,7 @@ namespace OpenSquare.Presentation.Utilities
                     if (Following && (mouse.leftButton.wasPressedThisFrame || dragged))
                     {
                         if (m_Valid) BuildFollowed(em, ground);
+                        else SentCommands.Tell(m_Reason); // #1931
                     }
                     else if (mouse.leftButton.wasPressedThisFrame)
                     {
@@ -517,6 +518,7 @@ namespace OpenSquare.Presentation.Utilities
                             m_StartJoins = true;   // the next piece joins this one
                             if (MayFollow(type, editor, asks)) RoadFollow.Start(m_Chain, em, ground.xz);
                         }
+                        else SentCommands.Tell(m_Reason); // #1931
                     }
 
                     break;
@@ -539,6 +541,7 @@ namespace OpenSquare.Presentation.Utilities
                         else if (asks) OfferFacility(TypeId, ground, m_Yaw);
                         else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsStateFor(type) });
                     }
+                    else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
 
                     break;
                 }
@@ -582,10 +585,11 @@ namespace OpenSquare.Presentation.Utilities
                         Send(new LayRoadUtilityCommand(ground, ModuleKind, ModuleRating, !keyboard.shiftKey.isPressed) { AsState = AsState });
                         m_LastModuleSegment = segment;
                     }
-                    else if (!m_Valid && segment != Entity.Null && mouse.leftButton.wasPressedThisFrame)
+                    else if (!m_Valid && mouse.leftButton.wasPressedThisFrame)
                     {
+                        SentCommands.Tell(m_Reason); // #1931
                         // The state's cable or main: asked of the state for this road (issue #829, UtilityTool.StateAsks.cs).
-                        OfferRoadLine(em, ground, segment, !keyboard.shiftKey.isPressed);
+                        if (segment != Entity.Null) OfferRoadLine(em, ground, segment, !keyboard.shiftKey.isPressed);
                     }
 
                     break;
@@ -605,6 +609,7 @@ namespace OpenSquare.Presentation.Utilities
                     {
                         Send(utility ? new RemoveUtilityCommand(ground) { AsState = AsState } : (ISimCommand)new RemoveUtilityGalleryCommand(ground));
                     }
+                    else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
 
                     break;
                 }
@@ -631,6 +636,7 @@ namespace OpenSquare.Presentation.Utilities
                             ChainFrom(m_Hover);
                             m_Start = m_Hover;   // keep going from here
                         }
+                        else SentCommands.Tell(m_Reason); // #1931
                     }
 
                     break;

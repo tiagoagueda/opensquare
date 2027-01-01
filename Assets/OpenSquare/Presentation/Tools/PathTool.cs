@@ -357,7 +357,12 @@ namespace OpenSquare.Presentation.Tools
             {
                 (string open, _) = Spec.Check(em, m_Points, m_Stops);
                 if (open == null) Build();
-                else LastMessage = Translations.T(open);
+                else
+                {
+                    LastMessage = Translations.T(open);
+                    SentCommands.Tell(open); // #1931
+                }
+
                 return;
             }
 
@@ -399,6 +404,7 @@ namespace OpenSquare.Presentation.Tools
                     m_Points.RemoveAt(m_Points.Count - 1);
                     m_Stops.RemoveAt(m_Stops.Count - 1);
                     LastMessage = m_Reason != null ? Translations.T(m_Reason) : null;
+                    SentCommands.Tell(m_Reason); // #1931
                 }
             }
         }

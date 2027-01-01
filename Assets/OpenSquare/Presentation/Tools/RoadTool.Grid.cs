@@ -123,6 +123,10 @@ namespace OpenSquare.Presentation.Tools
                         CommandQueue.Enqueue(new BuildRoadGridCommand(m_Grid, Section, GridEdge));
                         m_PointCount = 0;
                     }
+                    else if (m_HasGrid)
+                    {
+                        SentCommands.Tell(GridBadStreets()); // #1931
+                    }
 
                     break;
             }
@@ -234,6 +238,9 @@ namespace OpenSquare.Presentation.Tools
             Graphics.RenderMesh(renderParams, mesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
         }
 
+        // TRANSLATORS: A text in the road tool. {0} is the grid bad streets; {1} is the grid streets
+        string GridBadStreets() => Translations.T("{0} of {1} streets cannot be built (red).", m_GridBadStreets, m_GridStreets);
+
         string GridHint()
         {
             string size = GridBlockDepth == GridBlockSize
@@ -261,8 +268,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (m_GridBadStreets > 0)
             {
-                // TRANSLATORS: A text in the road tool. {0} is the grid bad streets; {1} is the grid streets
-                line += " " + Translations.T("{0} of {1} streets cannot be built (red).", m_GridBadStreets, m_GridStreets);
+                line += " " + GridBadStreets();
             }
 
             // A grid with the state's roads in it is asked of the state (issue #828).

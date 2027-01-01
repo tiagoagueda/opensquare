@@ -204,6 +204,7 @@ namespace OpenSquare.Presentation.Transport
             {
                 m_Piers.Add(ground);
             }
+            else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
         }
 
         /// <summary>

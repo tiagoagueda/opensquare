@@ -236,6 +236,7 @@ namespace OpenSquare.Presentation.Transport
                 m_Stations.Add(ground);
                 m_Bends.Add(bend);
             }
+            else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
         }
 
         /// <summary>The card by the cursor (#463): why the line cannot be built, else its rope, towers, time end to end and price.</summary>

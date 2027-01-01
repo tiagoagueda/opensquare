@@ -496,6 +496,7 @@ namespace OpenSquare.Presentation.Tools
                 HoverBuilding = BuildingAt(em, Hover);
                 Reason = HoverBuilding == 0 ? Translations.Mark("No public service building here.") : null;
                 if (mouse.leftButton.wasPressedThisFrame && HoverBuilding != 0) Send(new RemoveServiceBuildingCommand(HoverBuilding));
+                else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(Reason); // #1931
                 return;
             }
 
@@ -518,6 +519,7 @@ namespace OpenSquare.Presentation.Tools
                 if (asks) OfferToTheState(service, type, Hover, Yaw);
                 else Send(new PlaceServiceBuildingCommand(service, Hover, Yaw, editor));
             }
+            else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(Reason); // #1931
         }
 
         /// <summary>

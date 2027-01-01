@@ -89,6 +89,7 @@ namespace OpenSquare.Presentation.Tools
             if (!mouse.leftButton.wasPressedThisFrame) return;
             if (m_LowTrafficClosing)
             {
+                if (m_LowTrafficProposal != null) SentCommands.Tell(m_LowTrafficProposal.Reason); // #1931
                 if (m_LowTrafficProposal == null || m_LowTrafficProposal.Reason != null) return;
                 CommandQueue.Enqueue(new PlaceLowTrafficSchemeCommand(m_LowTrafficCorners.ToArray(), LowTrafficBusGates, BusStreetsOf(em)));
                 DropLowTraffic();

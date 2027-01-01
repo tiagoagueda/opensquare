@@ -833,6 +833,10 @@ namespace OpenSquare.Presentation.Tools
                 {
                     CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize, GameSession.TerraformContext, RoundaboutDepth) { AsState = ActsAsState });
                 }
+                else if (mouse.leftButton.wasPressedThisFrame && m_RoundaboutPlan != null)
+                {
+                    SentCommands.Tell(m_RoundaboutPlan.Valid ? RoundaboutStateRefusal(m_RoundaboutPlan) : RoundaboutProblem(m_RoundaboutPlan)); // #1931
+                }
 
                 return;
             }
@@ -1073,6 +1077,7 @@ namespace OpenSquare.Presentation.Tools
                 default:
                     if (!m_PreviewValid)
                     {
+                        SentCommands.Tell(m_BridgeLocked ?? (m_Plan != null ? Problem(m_Plan) : null)); // #1931
                         return;
                     }
 
@@ -1080,6 +1085,7 @@ namespace OpenSquare.Presentation.Tools
                     {
                         // Nothing is built: the button by the hint asks the state for the permit (issue #1823).
                         StateAsks.OfferFelling(this, FellingPermit.Stands(m_Plan.Wood));
+                        SentCommands.Tell(m_WoodLocked); // #1931
                         return;
                     }
 
@@ -1366,8 +1372,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (!plan.Valid)
             {
-                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal)
-                    : plan.Issue == RoundaboutPlan.Problem.Cavern ? Translations.T(JunctionArms.RoundaboutProblem(plan)) /* #1679 */ : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
+                return what + " " + RoundaboutProblem(plan);
             }
 
             if (RoundaboutStateRefusal(plan) is string states)
@@ -1402,6 +1407,12 @@ namespace OpenSquare.Presentation.Tools
 
             return line + AskedLine(RoundaboutAsksTheState(plan));
         }
+
+        /// <summary>Why a planned roundabout cannot be built, translated.</summary>
+        static string RoundaboutProblem(RoundaboutPlan plan) =>
+            plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal) // #1363: or a loading place
+            : plan.Issue == RoundaboutPlan.Problem.Cavern ? Translations.T(JunctionArms.RoundaboutProblem(plan)) // #1679
+            : RoundaboutProblem(plan.Issue);
 
         static string RoundaboutProblem(RoundaboutPlan.Problem problem) => problem switch
         {

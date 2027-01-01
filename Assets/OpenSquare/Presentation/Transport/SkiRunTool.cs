@@ -201,6 +201,7 @@ namespace OpenSquare.Presentation.Transport
             {
                 m_Points.Add(ground);
             }
+            else if (mouse.leftButton.wasPressedThisFrame && !tooShort) SentCommands.Tell(m_Reason); // #1931
         }
 
         bool SameAs(List<float3> points)
