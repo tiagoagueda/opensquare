@@ -183,11 +183,14 @@ post; the police is the state's too, but its `municipal_option` lets the
 city build its own; generic: courts and prisons) need
 `state.services`, which only god mode's offices hold (the head of
 government, `playable = "god_mode"`). The commands also refuse a state-run
-service outside god mode themselves ("The state runs this service."), so a
+service outside god mode themselves ("The state runs this service.", or that a company does), so a
 game without governance keeps the rule. Who runs a service also decides
 who pays: the city's budget takes only its share of the upkeep and build
 cost (`municipal_cost_share`; nothing for the state's and private
-services, even when god mode builds them). The offices grant them as follows:
+services, even when god mode builds them). A private service is built by its
+company, at the company's cost, where it is needed (#1868,
+`CompanyServiceCommand`, which names `state.services` and comes from the
+rules); the state is not asked for it. The offices grant them as follows:
 
 | Ruleset | `services.build` and `services.level` | `services.level` only |
 | --- | --- | --- |

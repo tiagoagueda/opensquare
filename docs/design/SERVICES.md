@@ -96,6 +96,38 @@ docs/GOVERNANCE.md). A category takes the owner of the ruleset's
 (`police`, `fire`, `health`, `garbage`, `parks`, `deathcare`, `post`,
 `courts`, `prisons`...).
 
+**Where one may stand** (#1868). `ServiceSiteCheck.Refusal`
+(`Commands/ServiceSiteCheck.cs`) is the one check of a site:
+`PlaceServiceBuildingCommand` asks it, and before they send a command so do
+the placement tool, the AI mayor, the state and the companies of private
+services. The whole footprint must be on the map, out of protected areas and
+water, no steeper than 20 %, clear of other services and their extensions, of
+roads and tracks and of everything else that stands on the ground
+(`StandingOnGround.Sites`, what the terraforming tools spare: zoned
+buildings with their plots, utilities, stops, airports, goods yards,
+landmarks, walls, canals), and fit under height limits and bridges. What lies
+below is checked apart (`PlaceServiceBuildingCommand.Below`). The tool and
+whoever plans by itself also want a road at the entrance; the command does
+not, so a script may place one without. The scenario editor's command builds
+anywhere. When the place of works the council approved was taken since, the
+timeline says so.
+
+**The state's and the companies' services** (#1868, `ServiceOwnership`).
+`StateOwned` services are the state's: it announces projects of its own and is
+asked for them (docs/POLITICS.md). `PrivateRun` ones belong to a company: the
+state neither builds them nor is asked. `PrivateServiceSystem` builds at most
+one on the fourth day of a month, for the largest need that would fill a tenth
+of a building (`CompanyServiceCommand`). The company pays: its book is
+`service:<category>` in `CompanyAccounts`, and its owners cover what it is
+overdrawn by at the month's end; one that god mode puts up is booked to it
+too, and undoing that gives it back. Both read `ServicePlans`, which ranks
+what is lacking (`ServiceNeeds`) by how many buildings it would fill, whatever
+it counts: residents, households, pupils, students and infants no building
+serves; court cases and prisoners held for the city elsewhere or beyond its
+own room; mail sorted out of town. Undertakers, waste and shelters keep no
+count of what is lacking, so nobody plans those. Not yet: a private service's
+wages and upkeep are on nobody's books.
+
 `ServiceBuildingRegistry.Version` changes with every one of these. The
 placement tool (#278, below) issues `PlaceServiceBuildingCommand`; the
 building's model is the asset (`AssetKey`), drawn by
@@ -1012,7 +1044,8 @@ prisoners the state held for it count against its places.
 `Tools/assets/europe_services.py` writes the manifest line). One category,
 `post`, so the ruleset's `services.post` entry says who runs it: the
 municipality's in the generic ruleset; private in Portugal (CTT) and France
-(La Poste), so there only god mode builds them (`ServiceOwnership`).
+(La Poste), where the company builds and pays for them as they are needed
+(`PrivateServiceSystem`, #1868) and the town cannot; god mode may too.
 
 | Type | Model | Demand | Capacity | Staff | Range | Effects (post / quality) | Vans | Upkeep a month | Build |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

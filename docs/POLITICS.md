@@ -600,9 +600,9 @@ the municipality's first bus depot through its nearest bus stops, each to
 the next nearest, six at most, with two buses (`AddBusLineCommand`, through
 politics as the mayor's works). Either takes the month's one action, before
 services. A month with nothing of its own to build, it asks the state for a
-service the state runs (a hospital, a police station) where homes go
-unserved by it, one request a month and one waiting per category
-(`LobbyForServiceCommand` as `GovernanceActors.Ai`).
+service the state runs (a hospital, a court, a university), the largest need
+first (`ServicePlans`, #1868) and on a free site, one request a month and one
+waiting per category (`LobbyForServiceCommand` as `GovernanceActors.Ai`).
 
 **The national government** has its own position and elections every four
 years. It gives the state's opinion, decides `by = "state"` matters, and
@@ -671,7 +671,11 @@ of office the player cannot lobby) and the national government decides.
   place the mayor names, priced at its building cost. Granted, the state
   builds it (`StateServiceCommand`, from the rules, payload `state.service`
   while the request waits), runs it and pays for it; the city pays the share
-  it offered.
+  it offered. The place must be free when it is asked for and again when it
+  is built (`ServiceSiteCheck`, #1868). If it was taken since, nothing is
+  built: the request counts as refused, the state and the city have their
+  shares back (`PoliticsWorld.CancelStateWork`) and the timeline says why. A
+  service a private company runs is not asked of the state.
 - *The AI mayor's office* lobbies too (`RequestFromState(spec, aiMayor:
   true, ...)`, only while the AI holds the mayor's office): see "Roads,
   lines and the state" above.
@@ -769,7 +773,9 @@ of office the player cannot lobby) and the national government decides.
   `cofunding:state_works`. Once per request.
 - *The state's own projects* (issue #579, `Scripting/StateProjectSystem.cs`):
   about once in two years, on the third of a month, the state announces a
-  service it runs where homes go unserved by it (`AnnounceStateProject`,
+  service it runs, for the largest need of any kind (`ServiceNeeds`, #1868:
+  homes, students, court cases, prison places) that its money this year pays
+  for and a free site is found for (`AnnounceStateProject`,
   stage `Announced`, news "The state plans ... here"). After 90 days
   (`StateProjectNoticeDays`) it goes ahead at the state's cost, unless the
   city objected (`ObjectToStateProjectCommand`, the mayor's office,
@@ -777,6 +783,8 @@ of office the player cannot lobby) and the national government decides.
   line on the project, less the objection's weight, which the mayor's
   meetings and approval add to, with a draw of its own) falls below 0: it
   drops the project, and the mayor's party gains trust. Not in god mode.
+  When its site was taken meanwhile it goes to the nearest free one on a road
+  (so do projects in saves from before #1868, which were planned on a home).
   Saved from politics version 7. The State tab lists them apart from the
   town's requests, with the day the notice runs out and "Object to it"
   (`PoliticsWorld.ListedLobbies`, issue #1796).
