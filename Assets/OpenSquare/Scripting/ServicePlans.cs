@@ -24,6 +24,12 @@ namespace OpenSquare.Scripting
         readonly List<ServiceSite> m_Sites;
         readonly ServiceCoverageMap m_Coverage;
 
+        /// <summary>A building with less than this share of its staff at work needs people, not another building beside it.</summary>
+        const int EnoughStaffBp = 5_000;
+
+        /// <summary>The services, and the kinds of client, with an open building that short of staff: nothing more is built for them.</summary>
+        readonly HashSet<(string category, ServiceDemand demand)> m_ShortOfStaff = new HashSet<(string, ServiceDemand)>();
+
         /// <summary>What is lacking, the largest need first (<see cref="ServiceNeeds.Rank"/>).</summary>
         public readonly List<ServiceNeed> Needs;
 
@@ -38,7 +44,9 @@ namespace OpenSquare.Scripting
             var recent = new HashSet<string>(StringComparer.Ordinal);
             foreach (ServiceBuilding b in ServiceBuildings.All(em))
             {
-                if (today - b.BuiltDay < AiMayorSystem.RecentBuildDays && registry.Find(b.TypeKey) is ServiceType t) recent.Add(t.CategoryId);
+                if (!(registry.Find(b.TypeKey) is ServiceType t)) continue;
+                if (today - b.BuiltDay < AiMayorSystem.RecentBuildDays) recent.Add(t.CategoryId);
+                if (b.Open && b.StaffingBp < EnoughStaffBp) m_ShortOfStaff.Add((t.CategoryId, t.Demand));
             }
 
             JusticeLedger justice = JusticeStore.Of(em);
@@ -47,12 +55,13 @@ namespace OpenSquare.Scripting
                 demand => ServiceNeeds.CityWide(demand, justice, post));
         }
 
-        /// <summary>The types of a category that can be put up today: shown in the game's regions, theirs first (#962), with a model on offer if they have any, and no contested project.</summary>
-        static List<ServiceType> Offered(string categoryId)
+        /// <summary>The types of a category that can be put up today and take clients (an ambulance station takes none, so it meets no need of homes): shown in the game's regions, theirs first (#962), with a model on offer if they have any, and no contested project.</summary>
+        List<ServiceType> Offered(string categoryId)
         {
             var types = new List<ServiceType>();
             foreach (ServiceType t in ServiceRegistry.Current.TypesOf(categoryId))
             {
+                if (t.Capacity <= 0 || m_ShortOfStaff.Contains((t.CategoryId, t.Demand))) continue;
                 if (ContestedProjects.Listed(ContestedProjects.OfService(t.Id))) continue;
                 if (t.AssetIds.Count == 0 || ServiceSiteCheck.AssetOf(t) != null) types.Add(t);
             }

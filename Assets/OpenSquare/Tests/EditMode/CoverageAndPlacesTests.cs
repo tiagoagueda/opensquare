@@ -93,6 +93,11 @@ namespace OpenSquare.Tests
             Assert.That(map.GapAt(away, "health"), Is.EqualTo(ServiceGap.OutOfReach));
             Assert.That(map.GapAt(childless, "education.primary"), Is.EqualTo(ServiceGap.None), "no children there");
 
+            // A second clinic put up during the month: the home gets a place there at the next month's start, so nothing is full.
+            ServiceCoverageMap more = map.WithPoints(new[] { Point(r, 1, "health.clinic", 0f), Point(r, 2, "education.primary", 0f), Point(r, 3, "health.clinic", 400f) });
+            Assert.That(more.GapAt(full, "health"), Is.EqualTo(ServiceGap.None));
+            Assert.That(more.GapAt(away, "health"), Is.EqualTo(ServiceGap.OutOfReach));
+
             var left = new List<(ServiceSite site, ServiceGap gap)>();
             Assert.That(ServiceCoverageLayer.LeftOut(map, homes, "health", left), Is.EqualTo((60L, 20L)));
             Assert.That(left.Select(l => l.gap), Is.EqualTo(new[] { ServiceGap.Full, ServiceGap.OutOfReach, ServiceGap.OutOfReach }));

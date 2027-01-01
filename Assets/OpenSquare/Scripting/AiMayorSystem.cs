@@ -281,6 +281,7 @@ namespace OpenSquare.Scripting
         static bool Buildable(EntityManager em, ServiceType type)
         {
             if (type == null || !ServiceOwnership.PlayerRuns(type.CategoryId)) return false;
+            if (type.Capacity <= 0) return false; // it takes no clients (an ambulance station), so it never meets the need it is built for
             if (!Core.Regions.ServiceRegions.Shows(type)) return false; // another world region's (#962)
             if (!RulesStateAccess.IsUnlocked(em, Features.Service(type.CategoryId))) return false;
             // A contested project (a landfill) is never the AI's idea: it waits for someone to propose it.

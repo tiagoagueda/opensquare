@@ -424,10 +424,17 @@ namespace OpenSquare.Tests
             var depots = new List<ServicePoint> { Depot(r, 1, 0, 0), Depot(r, 2, 900, 0), Depot(r, 3, 2500, 0) };
             for (int i = 0; i < 40; i++) depots.Add(Depot(r, 10 + i, 20_000 + i, 0));
             d.SetBuildings(depots, r);
-            long job = d.Call(Call(1000, 0), 0);
+            ServiceCall urgent = Call(1000, 0);
+            urgent.Emergency = true;
+            long job = d.Call(urgent, 0);
             d.Update(0, roads);
             Assert.That(d.Job(job).Building, Is.EqualTo(1), "1 km away, before 1.5 km and before the one behind the river");
             Assert.That(roads.Asked, Is.EqualTo(ServiceDispatcher.NearestTimed), "the ways of the few nearest only");
+
+            long round = d.Call(Call(1000, 0), 1);
+            d.Update(1, roads);
+            Assert.That(d.Job(round).Building, Is.EqualTo(2), "what is not urgent goes by the nearest");
+            Assert.That(roads.Asked, Is.EqualTo(ServiceDispatcher.NearestTimed), "and asks for no other way");
         }
 
         [Test]

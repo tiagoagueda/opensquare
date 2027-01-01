@@ -187,6 +187,37 @@ namespace OpenSquare.Tests
             Assert.That(ledger.Deceased, Is.Empty);
         }
 
+        /// <summary>Roads that lead everywhere but to the far side of a river.</summary>
+        sealed class OneBank : IServiceRoads
+        {
+            public int Drive(ServiceVehicles vehicles, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick) =>
+                toX > 5000f ? ServiceDispatcher.NoRoute : ServiceDispatcher.NoTraffic;
+        }
+
+        [Test]
+        public void AHomeNoRoadLeadsToKeepsNoOtherHearseWaiting()
+        {
+            ServiceRegistry r = Registry(graves: 100);
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.cemetery", 1, 0, 0));
+            var roads = new OneBank();
+            long cutOff = ledger.Died(6000, 0, 1, 1);
+            ledger.Died(100, 0, 1, 2); // the same day: joins the call before anybody knows
+            ulong now = 0;
+            for (int day = 1; day <= 8; day++)
+            {
+                if (day > 1) ledger.Died(100, 0, day, (uint)(10 + day));
+                ledger.Day(day, d, now, 30);
+                for (ulong end = now + 120 * Second; now < end; now++) d.Update(now, roads);
+            }
+
+            Assert.That(ledger.Stats.Buried, Is.EqualTo(8), "everyone a road leads to");
+            Assert.That(ledger.Find(cutOff), Is.Not.Null);
+            Assert.That(ledger.Uncollected, Is.EqualTo(1));
+            ledger.Day(1 + Deathcare.MaxWaitDays, d, now, 30);
+            Assert.That(ledger.Stats.Overdue, Is.EqualTo(1), "only the one no road leads to");
+            Assert.That(d.Waiting, Is.Zero, "and their call is over");
+        }
+
         [Test]
         public void TheDaysInTheHearseAreNoWait()
         {

@@ -202,7 +202,7 @@ namespace OpenSquare.UI
         static string Note(ServiceCoverageMap map, ServiceCategory category, int buildings, List<ServiceSite> sites)
         {
             if (category == null) return Translations.T("No public services are declared by the loaded packages.");
-            // TRANSLATORS: A text in the service coverage overlay. {0} is the t
+            // TRANSLATORS: A note in the service coverage overlay. {0} is the service's name (Primary schools)
             if (buildings == 0) return Translations.T("Nothing open for {0} yet.", Translations.T(category.Name));
             ServiceDemand? demand = ServedShares.DemandOf(ServiceRegistry.Current, category.Id);
             // TRANSLATORS: A note in the service coverage overlay, for a service that homes have no place at (a prison, a landfill). {0} is the service's name
@@ -221,7 +221,7 @@ namespace OpenSquare.UI
 
         static IEnumerable<MapLegend.Entry> Entries(long full, long outOfReach)
         {
-            // TRANSLATORS: A map lens title in the service coverage overlay. {0} is the round to int
+            // TRANSLATORS: A map lens title in the service coverage overlay. {0} is a whole number: how much of a service's effect arrives at a place
             foreach (MapLegend.Entry e in NumberLegend.Entries(s_Ramp, v => Translations.T("{0} % of full effect", Mathf.RoundToInt(v)), rows: 3,
                 hiddenName: Translations.T("Out of reach")))
             {

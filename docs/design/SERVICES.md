@@ -128,7 +128,9 @@ what is lacking (`ServiceNeeds`) by how many buildings it would fill, whatever
 it counts: residents, households, pupils, students and infants no building
 serves; court cases and prisoners held for the city elsewhere or beyond its
 own room; mail sorted out of town. Undertakers, waste and shelters keep no
-count of what is lacking, so nobody plans those. Not yet: a private service's
+count of what is lacking, so nobody plans those. A type that takes no clients
+(an ambulance station) meets no need and is not planned, nor is anything where
+an open building of the kind has less than half its staff. Not yet: a private service's
 wages and upkeep are on nobody's books.
 
 `ServiceBuildingRegistry.Version` changes with every one of these. The
@@ -439,7 +441,8 @@ disc round every node it reaches). It shows catchments before capacity: a
 full school's area still shows. The homes the service is for that have no
 place are marked over it (`ServiceCoverageLayer.LeftOut`,
 `UI/Hud/ServiceGapView.cs`): a ring for those in reach of a building that is
-full, a disc for those out of reach of all (`ServiceCoverageMap.GapAt`),
+full, a disc for those out of reach of all (`ServiceCoverageMap.GapAt`;
+neither for those a building with room takes in at the next month's start),
 larger where more people live, with their number in the legend. The note
 gives the share with a place of those the service is for
 (`ServedShares.ShareBp`: pupils for a school, residents for a clinic, so a
@@ -683,7 +686,8 @@ call (weight 0 or 1) is one.
    at its building is free again (`Returned`).
 2. Waiting calls, emergencies first, then oldest first, take a free
    vehicle of the open buildings of the category whose type has vehicles:
-   of the three nearest in a straight line, the one that is there first by
+   the nearest in a straight line with a way there, of three. For an
+   emergency, of the three nearest the one that is there first by
    road as the traffic is now (`IServiceTravelTimes`, ties by distance, then
    building id); three more are tried while none of them has a way (#1867).
    A building with no way there has no vehicle for the call. When nobody has,
@@ -1600,7 +1604,8 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
   (`Deathcare.MaxWaitDays`), a hearse called or not, the days in the hearse
   aside (`Deceased.HearseDays`: a month at the fastest pace): then the family turns to
   the region (`Stats.Overdue`), and so do the kept ones. The hearse still
-  comes for the others it was called for.
+  comes for the others it was called for; when no road leads to the one it
+  was called for, the others get a call of their own the next day.
 - **What the city gains.** Up to 3 points of quality of life in every home, by
   the share of last month's dead the city laid to rest itself
   (`DeathcareLedger.CareShare`, `Deathcare.QualityBonus`).

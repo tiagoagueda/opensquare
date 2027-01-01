@@ -370,6 +370,14 @@ namespace OpenSquare.Core.Services
                             d.State = DeceasedState.AtHome; // the call was lost (a loaded game without it): call again tomorrow
                             d.Job = 0;
                         }
+                        else if (NoWayTo(dispatcher.Job(d.Job)) && dispatcher.Job(d.Job).Call.Target != d.Id)
+                        {
+                            // No road leads to the one it was called for: the others do not wait with them, and get a call of their own tomorrow.
+                            long call = d.Job;
+                            d.State = DeceasedState.AtHome;
+                            d.Job = 0;
+                            if (On(call).Count == 0) dispatcher.Cancel(call, tick);
+                        }
 
                         break;
 
@@ -403,6 +411,9 @@ namespace OpenSquare.Core.Services
             foreach (int b in gone) m_Graves.Remove(b);
         }
 
+        /// <summary>Whether a call waits because no hearse found a road to it (<see cref="ServiceJob.RetryTick"/>).</summary>
+        static bool NoWayTo(ServiceJob job) => job.Status == ServiceJobStatus.Waiting && job.RetryTick > 0;
+
         /// <summary>The open hearse calls that can still collect more, and how many: what each stands for less those it is for.</summary>
         SortedDictionary<long, int> CallsWithRoom(ServiceDispatcher dispatcher)
         {
@@ -414,7 +425,7 @@ namespace OpenSquare.Core.Services
                 {
                     ServiceJob j = dispatcher.Job(d.Job);
                     bool open = j != null && (j.Status == ServiceJobStatus.Waiting || j.Status == ServiceJobStatus.EnRoute || j.Status == ServiceJobStatus.OnSite);
-                    room = open ? j.Call.Stands : 0;
+                    room = open && !NoWayTo(j) ? j.Call.Stands : 0;
                 }
 
                 calls[d.Job] = room - 1;

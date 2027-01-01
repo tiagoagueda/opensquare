@@ -455,20 +455,20 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
                 view.Section(IconKind.Pupil, Translations.T("School"));
                 // TRANSLATORS: A row in a panel in the household inspector, beside the pupil icon: this child goes to no school
-                view.Row(IconKind.Pupil, Translations.T("No place at a school"), Translations.T("No school within reach has a place left, here or in a neighbouring town"), FactTone.Bad);
+                view.Row(IconKind.Pupil, Translations.T("No place at a school"), Translations.T("No school within reach had a place for them when places were last given out, at the start of the month, and no road leads to another town"), FactTone.Bad);
             }
             else if (p.Activity == Activity.Pupil && p.School.Kind == PlaceKind.Outside)
             {
                 // TRANSLATORS: A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
                 view.Section(IconKind.Pupil, Translations.T("School"));
                 // TRANSLATORS: A row in a panel in the household inspector, beside the departures icon: this child's school is in another town
-                view.Row(IconKind.Departures, Translations.T("In a neighbouring town"), Translations.T("No school of the city within reach has a place for them"), FactTone.Warning);
+                view.Row(IconKind.Departures, Translations.T("In a neighbouring town"), Translations.T("No school of the city within reach had a place for them when places were last given out, at the start of the month"), FactTone.Warning);
             }
             else if ((p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet)
             {
                 // TRANSLATORS: "School": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too | "University": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
                 view.Section(p.Activity == Activity.Pupil ? IconKind.Pupil : IconKind.Graduate, p.Activity == Activity.Pupil ? Translations.T("School") : Translations.T("University"));
-                Place(em, h, p.School, Simulation.Services.ServiceCityLife.IsStandInPlace(p.School), view);
+                Place(em, h, p.School, p.School.Id >= 0 && Simulation.Services.ServiceCityLife.IsStandInPlace(p.School), view); // below 0: a private school's firm
             }
 
             Trips(em, e, h, members, clock, personId, view);
@@ -529,11 +529,14 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// The day's trips of the household, or of one person: planned again
-        /// exactly as the morning's plan made them (same seed, every trip, not
-        /// only the sample driven at fast paces), those already begun in green.
+        /// as the morning's plan made them (same seed, every trip, not only the
+        /// sample driven at fast paces; none of the ill and of hospital patients),
+        /// those already begun in green. The shop or park of a trip may be another
+        /// one: it is picked when they leave.
         /// </summary>
         static void Trips(EntityManager em, Entity e, in Household h, DynamicBuffer<Person> members, in SimClock clock, ulong personId, InspectView view)
         {
+            HashSet<ulong> patients = Simulation.Services.HealthSystem.CareOf(em.World)?.InpatientPeople((int)clock.DayNumber);
             var queue = new NativeQueue<TripRequest>(Allocator.TempJob);
             List<TripRequest> trips;
             try
@@ -543,6 +546,7 @@ namespace OpenSquare.UI
                 trips = new List<TripRequest>(queue.Count);
                 while (queue.TryDequeue(out TripRequest t))
                 {
+                    if (Simulation.Services.DiseaseSession.IsIll(t.PersonId) || patients != null && patients.Contains(t.PersonId)) continue;
                     if (personId == 0 || t.PersonId == personId) trips.Add(t);
                 }
             }
@@ -570,7 +574,9 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
                     : Translations.T("{0} {1}: {2}", GameDates.Time(t.DepartCalendarMs), Translations.T(HouseholdFacts.Purpose((int)t.Purpose)), who);
                 int minutes = DayPlanner.EstimateTravelSeconds(metres, t.CarAvailable != 0 && metres > 1500f) / 60;
-                string tooltip = t.CarAvailable != 0
+                // No shop or park of its own near home: where to is found when they leave, so no distance is known.
+                bool somewhere = Anywhere(t.To) || Anywhere(t.From);
+                string tooltip = somewhere ? null : t.CarAvailable != 0
                     // TRANSLATORS: A text in the household inspector. {0} is a length; {1} is the minutes
                     ? Translations.T("{0}, about {1} min; a car is free for it", DisplayUnits.Length(metres), minutes)
                     // TRANSLATORS: A text in the household inspector. {0} is a length; {1} is the minutes
@@ -585,6 +591,8 @@ namespace OpenSquare.UI
                 view.Note(Translations.T("At this pace and detail only one trip in {0} is driven on the roads; every trip is listed.", sampleEvery));
             }
         }
+
+        static bool Anywhere(PlaceRef place) => place.Id == TripDestinations.NoPlace && (place.Kind == PlaceKind.Shops || place.Kind == PlaceKind.Leisure);
 
         // ---- Helpers ----
 

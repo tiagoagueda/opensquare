@@ -911,8 +911,8 @@ namespace OpenSquare.Core.Services
         }
 
         /// <summary>
-        /// Sends a free vehicle to a waiting call (issue #1867): of the few buildings
-        /// nearest it in a straight line, the one whose vehicle is there first by road
+        /// Sends a free vehicle to a waiting call (issue #1867): from the nearest building in a
+        /// straight line with a way there; to an emergency, of the few nearest, the one whose vehicle is there first by road
         /// (<see cref="IServiceTravelTimes"/>; without it, the nearest), ties by distance then
         /// building id; a building with no way there has no vehicle for it. For an emergency,
         /// a free helicopter instead when its flight (<see cref="FlightTicks"/>, fastest first,
@@ -948,11 +948,19 @@ namespace OpenSquare.Core.Services
                 near.Add((dx * dx + dz * dz, p, t));
             }
 
+            ulong again = tick + (ulong)(job.Call.Emergency ? RetrySeconds : OrdinaryRetrySeconds) * SimConstants.TicksPerSecond;
+            if (near.Count == 0 && airType == null)
+            {
+                // None free: when one is. A call found to have no way to it stays known as that, and asks again by itself.
+                if (job.RetryTick > 0) job.RetryTick = again;
+                return false;
+            }
+
             job.RetryTick = 0;
-            if (near.Count == 0 && airType == null) return false; // none free: when one is
             near.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.p.Id.CompareTo(b.p.Id));
-            var times = roads as IServiceTravelTimes;
-            int most = Math.Min(near.Count, MostTried);
+            // Every way asked for is a search of the streets: only an emergency is worth several. The others go by the nearest with a way.
+            var times = job.Call.Emergency ? roads as IServiceTravelTimes : null;
+            int most = Math.Min(near.Count, job.Call.Emergency ? MostTried : NearestTimed);
             for (int from = 0; from < most; from += NearestTimed)
             {
                 // This batch's buildings with a way there, the quickest first.
@@ -983,7 +991,7 @@ namespace OpenSquare.Core.Services
             }
 
             if (airType != null && Dispatch(job, air, airType, tick, roads)) return true;
-            job.RetryTick = tick + (ulong)(job.Call.Emergency ? RetrySeconds : OrdinaryRetrySeconds) * SimConstants.TicksPerSecond;
+            job.RetryTick = again;
             return false;
         }
 

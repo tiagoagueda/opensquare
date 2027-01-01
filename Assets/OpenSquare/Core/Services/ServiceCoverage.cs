@@ -194,7 +194,7 @@ namespace OpenSquare.Core.Services
     /// <summary>Why a home has no building of a category (<see cref="ServiceCoverageMap.GapAt"/>).</summary>
     public enum ServiceGap : byte
     {
-        /// <summary>It has one, or nobody there needs one.</summary>
+        /// <summary>It has one, nobody there needs one, or it gets one when places are next given out.</summary>
         None,
 
         /// <summary>An open, staffed building reaches it, but had no place left for it.</summary>
@@ -741,21 +741,29 @@ namespace OpenSquare.Core.Services
             return false;
         }
 
-        /// <summary>Why a home has no building of a category: none reaches it, or those that do had no place left.</summary>
+        /// <summary>
+        /// Why a home has no building of a category: none reaches it, or those that do have no place left for it.
+        /// <see cref="ServiceGap.None"/> too when one has: a building put up since places were last given out, which
+        /// takes the home in at the next month's start.
+        /// </summary>
         public ServiceGap GapAt(in ServiceSite site, string categoryId)
         {
             if (ServedBy(site.X, site.Z, categoryId) != 0) return ServiceGap.None;
             ServiceDemand? clients = Goals.ServedShares.DemandOf(m_Registry, categoryId);
             if (clients == null || site.DemandFor(clients.Value) <= 0) return ServiceGap.None;
+            bool reached = false;
             for (int i = 0; i < m_Points.Count; i++)
             {
                 ServicePoint p = m_Points[i];
                 ServiceType t = m_Types[i];
                 if (!p.Open || p.StaffingBp <= 0 || t == null || t.CategoryId != categoryId || t.Capacity <= 0 || site.DemandFor(t.Demand) <= 0) continue;
-                if (m_Reach.TryReach(t, p, site.X, site.Z, out _, out _)) return ServiceGap.Full;
+                if (!m_Reach.TryReach(t, p, site.X, site.Z, out _, out _)) continue;
+                reached = true;
+                long room = EconomyMath.MulDiv(ServiceGrowth.Of(t, p.Wings).Capacity, Staffing(p), EconomyMath.BasisPoints);
+                if (Load(p.Id) + (long)site.DemandFor(t.Demand) <= room) return ServiceGap.None;
             }
 
-            return ServiceGap.OutOfReach;
+            return reached ? ServiceGap.Full : ServiceGap.OutOfReach;
         }
 
         /// <summary>Whether any open building has the effect: until one does, the stand-in answers for it.</summary>
