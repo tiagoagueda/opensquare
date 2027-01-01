@@ -144,7 +144,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>Whether any lane of a cross-section is one lorries may drive on (a footway or a railway has none).</summary>
-        static bool CarriesLorries(CrossSection section)
+        internal static bool CarriesLorries(CrossSection section)
         {
             if (section?.Lanes == null) return false;
             foreach (LaneSpec lane in section.Lanes)

@@ -657,7 +657,49 @@ namespace OpenSquare.Simulation.Freight
         internal static bool FacesRoad(EntityManager em, in Rect2 r)
         {
             float2 front = r.Centre + r.Forward * r.HalfSize.y;
-            return RoadNetworkEditor.FindSegment(em, new float3(front.x, MapSession.GroundHeight(front.x, front.y), front.y), TransportEditor.EntranceReach, out _, TrackNetwork.Road) != Entity.Null;
+            return LorryRoad(em, front, TransportEditor.EntranceReach, out _) != Entity.Null;
+        }
+
+        /// <summary>Whether lorries drive on a road: not on footpaths, pedestrian streets, cycle tracks and bus roads (#2128).</summary>
+        internal static bool TakesLorries(CrossSection section) =>
+            section != null && section.Network == TrackNetwork.Road && section.Class != RoadClass.Footway && LowTrafficStreets.CarriesLorries(section);
+
+        /// <summary>The nearest road lorries drive on.</summary>
+        internal static Entity LorryRoad(EntityManager em, float2 p, float reach, out float t)
+        {
+            var at = new float3(p.x, 0f, p.y);
+            Entity road = RoadNetworkEditor.FindSegment(em, at, reach, out t, TrackNetwork.Road);
+            if (road == Entity.Null || TakesLorries(SegmentCrossSection.Read(em, road))) return road;
+            // The nearest is a path: another may lie behind it.
+            road = Entity.Null;
+            float best = reach;
+            ulong bestId = 0;
+            var near = new List<Entity>();
+            SegmentsNear(em, new float4(p - reach, p + reach), near);
+            foreach (Entity e in near)
+            {
+                Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
+                float on = curve.ClosestT(at), off = math.distance(curve.Position(on).xz, p);
+                ulong id = PersistentIds.Of(em, e);
+                // Two as near, at a node: the same one on every machine.
+                if (off > best || (off == best && road != Entity.Null && id >= bestId) || !TakesLorries(SegmentCrossSection.Read(em, e))) continue;
+                (road, best, bestId, t) = (e, off, id, on);
+            }
+
+            return road;
+        }
+
+        // The roads and tracks whose bounds come into a box.
+        static void SegmentsNear(EntityManager em, float4 box, List<Entity> into)
+        {
+            if (RoadNetworkEditor.NearSegments(em, box, into)) return;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            using NativeArray<Entity> all = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in all)
+            {
+                float4 b = em.GetComponentData<RoadSegment>(e).Curve.BoundsXZ();
+                if (b.z >= box.x && b.x <= box.z && b.w >= box.y && b.y <= box.w) into.Add(e);
+            }
         }
 
         /// <summary>How much the ground under a rectangle slopes, across or along it.</summary>

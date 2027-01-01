@@ -5726,16 +5726,20 @@ Where it goes for the pointer (#2128, `TerminalPresetPlacing`, `FreightQueries.P
 within about 60 m:
 
 1. Its tracks run on from a free end of track, where all of it is then clear and its
-   gate and lorry docks have a road within 40 m.
+   gate and lorry docks have a road within 40 m. Only an end a yard's track may join:
+   of its gauge and a kind of railway its trains run on, with or without wires.
 2. Else its gate turns to a road, on the side the pointer is on, and it stands just
    off it: as far back as the road's width and bends, other roads, railways and other
    terminals ask for. Where it does not fit there it moves along the road by up to
    60 m, or over to the other side if that is as near. Motorways, bridges and tunnels
-   are no roads for a gate. Where it fits nowhere it is shown at the nearest road.
+   are no roads for a gate, and neither are footpaths, pedestrian streets, cycle tracks
+   and bus roads: no gate or dock drawn by hand faces one of those either
+   (`FreightQueries.TakesLorries`). Where it fits nowhere it is shown at the nearest road.
 3. Else its front looks to the nearest railway within 150 m, or north.
 
-The turn key turns it from there by 15 degrees a time; then it lies at the pointer and
-snaps to nothing. The roads and tracks near are read once and kept until they or the
+The turn key turns it by 15 degrees a time from how it lay at the first press. It stays
+in its place until the pointer moves; then it lies at the pointer, keeps its bearing and
+snaps to nothing, until it is turned back to where it began. The roads and tracks near are read once and kept until they or the
 terminals change or the pointer has gone 50 m, and what may stand in the way is asked
 of all parts together before it is asked of each.
 

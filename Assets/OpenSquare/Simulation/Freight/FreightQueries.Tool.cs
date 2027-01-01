@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
@@ -64,6 +65,15 @@ namespace OpenSquare.Simulation.Freight
             float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, segment), side);
             float apart = spacing + (float.IsNaN(edge) ? 0f : math.max(0f, edge - PlatformGeometry.TrackToEdge));
             return math.length(off) > apart + FreightDrawing.SnapReach ? default : new RailSnap { Any = true, At = middle + right * (side * apart), Way = along, Away = right * side };
+        }
+
+        // Whether a yard's track may run on from a railway's end (#2128): trains pass the joint, whatever power there is on one side of it.
+        static bool TakesYardTrack(CrossSection end)
+        {
+            CrossSection yard = YardSection();
+            if (RailSections.RailOf(end) is RailCrossSection theirs && RailSections.RailOf(yard) is RailCrossSection ours && !TrainRoutes.TracksJoin(ours.Kind, theirs.Kind)) return false;
+            if (RailSections.IsGaugeChanger(end)) return !GaugeChangers.TryParse(end.Id, out int first, out int second) || GaugeChangers.Joins(first, second, Traction.TrackGauge(yard.TrackGaugeMm));
+            return Traction.GaugeFits(yard.TrackGaugeMm, end.TrackGaugeMm);
         }
 
         // Whether one railway ends at a node, and the way it points on.
@@ -155,7 +165,7 @@ namespace OpenSquare.Simulation.Freight
         public static bool FrontAt(EntityManager em, float2 p, out RoadFront front)
         {
             front = default;
-            Entity road = RoadNetworkEditor.FindSegment(em, new float3(p.x, 0f, p.y), 80f, out float t, TrackNetwork.Road);
+            Entity road = LorryRoad(em, p, 80f, out float t);
             if (road == Entity.Null) return false;
             Bezier3 curve = em.GetComponentData<RoadSegment>(road).Curve;
             float2 middle = curve.Position(t).xz, along = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f)), to = middle - p;
@@ -183,6 +193,9 @@ namespace OpenSquare.Simulation.Freight
 
             return front.Gap - nearest;
         }
+
+        /// <summary>A bearing turned by so many degrees, as a command takes it.</summary>
+        public static float TurnedYaw(float yaw, float turn) => Within(yaw + turn);
 
         static float Within(float yaw) => FreightSpans.Round(yaw - 360f * math.floor((yaw + 180f) / 360f));
 
