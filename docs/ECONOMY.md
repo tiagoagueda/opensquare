@@ -365,8 +365,20 @@ thousand tonne-km (world price 120: the outside road rate of 0.12 a tonne-km).
   The shipment is split into vehicle loads as the traffic splits it
   (`Deliveries.Split`), and each load goes on the vehicle free soonest that
   takes it (the smallest on a tie): out from the depot to the pickup,
-  loaded to the delivery (30 minutes of loading plus the trip), and back to
-  the depot, at 40 km/h over the straight distance times 1.3.
+  loaded to the delivery, and back to the depot. It is away for the real
+  seconds of that trip, counted once in calendar time at every pace (issues
+  #1694 and #1949): the three drives by its own routes at the speeds of
+  today, and at both bays what is left of the queue when it gets there and
+  its loading or unloading (`IRoadTimes`, which the traffic's carrier
+  answers, `TrafficEconomy.Hauls.cs`). So jams, detours and full bays cost
+  a haulier time. The queue is the one of when it is booked; delivery
+  windows and the other loads of the same job are not counted. Where no road
+  leads there, as with a carrier without roads, it is 30 minutes of loading
+  and 40 km/h over the straight distance times 1.3. On empty streets the
+  drives come to about the same as that line; the bays are what differs. A
+  job of 1 km out, 3 km loaded and back between two yards is 23 minutes for
+  a van with 1 t, 54 for a rigid lorry with 6 t and 132 for an articulated
+  one with 20 t, where the line says 43 for each (`HaulierTimesTests`).
 - **Delays.** The goods leave when the last vehicle is at the door (in the
   economy's hour in which it arrives before the half hour); until then the
   shipment waits, sold and counted as on its way. A busy or distant fleet
