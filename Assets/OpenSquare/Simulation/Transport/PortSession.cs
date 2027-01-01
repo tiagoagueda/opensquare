@@ -423,7 +423,6 @@ namespace OpenSquare.Simulation.Transport
 
                 // Each cargo ship's call pays the harbour dues (#570).
                 freight.Sea.Called = m_Dues;
-                if (hasClock) freight.Sea.StandsFor = Core.Transit.TransitSampling.Factor(clock.CalendarMsPerTick, 1);
             }
         }
 

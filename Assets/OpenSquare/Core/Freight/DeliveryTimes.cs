@@ -67,9 +67,11 @@ namespace OpenSquare.Core.Freight
         {
             pace = Math.Max(1, pace);
             double alongside = (double)SeaFreight.BerthSeconds(0, 0, service.Port) / pace;
-            double round = SeaFreight.RoundSecondsAt(service.VoyageSeconds, pace);
+            // At a day an hour the limits on its way are left out: they are minutes of a day.
+            int voyage = pace > 1 ? service.ReckonedSeconds : service.VoyageSeconds;
+            double round = SeaFreight.RoundSecondsAt(voyage, pace);
             double lorry = Metres(service.Port.Gate, firm) * RoadDetour / (LorryKmh / 3.6);
-            return (int)Math.Ceiling(round / Math.Max(1, service.Ships) + service.VoyageSeconds + alongside + lorry);
+            return (int)Math.Ceiling(round / Math.Max(1, service.Ships) + voyage + alongside + lorry);
         }
 
         static double Metres(MapPoint a, MapPoint b)
