@@ -5940,6 +5940,17 @@ shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 
+**The port's card (#2124).** A click on a quay section, a crane, a jetty
+or a tank farm of a port for cargo opens one card for the whole line
+(`PortInspector`, texts in `PortFacts`; docs/UI.md "The port's card").
+For it each line keeps what its ships lifted off and on, by kind of goods,
+and the dues they paid, this month and the one before (`PortLedger`): the
+fleet says what it lifts (`SeaFreightFleet.Lifted`, off as a ship comes
+alongside, on as it leaves), the tankers' shipments and the gas a
+regasification terminal sends out are noted as they are booked. The months
+go when the lowest-numbered section of the quay is taken away, for the
+line then has another number.
+
 **For the ships.** `PortSession.Refresh(em)` (or `PortSession.Current`,
 refreshed every tick by `PortSystem` before the economy and the traffic)
 gives the `PortFacilities`: `All`, `Lines`, `Handling(cargo)`,

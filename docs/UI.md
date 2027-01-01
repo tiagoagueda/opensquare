@@ -829,6 +829,28 @@ frame.Open();
 Used by the selected card, the dam and river cards and every panel
 listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 
+### The port's card
+
+`PortInspector` (issue #2124, docs/TRANSIT.md "Ports and piers") opens on a click
+on any quay section, crane, jetty or tank farm of a port for cargo, one card for the
+whole line; a quay only for cruise ships, ferries or fishing has none. Ships, vehicles
+and buildings under the pointer are picked before it, and it before a quay wall under
+the deck. Everything is a picture, its figures on mouse-over (`PortFacts`):
+
+- one amber line with the first thing that is missing (`PortNeed`): water deep enough
+  for its ships, a way to the open sea, a road within a lorry's reach, a container crane
+  (without one the ships still unload, three times slower);
+- a tile for each ship with a mark for where it is (beyond the map, coming in, at
+  anchor, alongside, going out) and the calendar days until it is there or leaves, and a
+  tile for the next one. Tankers are seen only while they are on the map: a call is
+  known when its load is complete;
+- the goods waiting by kind, at the port and beyond the map;
+- the goods lifted off and on by kind, last month and this month so far;
+- the berths and their depth, the cranes, the tanks, the harbour dues (not at a jetty:
+  tankers pay none) and the upkeep with wages.
+
+Edit takes another of its sections in hand.
+
 ### The freight terminal's card
 
 `FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of

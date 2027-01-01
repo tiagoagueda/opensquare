@@ -534,7 +534,8 @@ namespace OpenSquare.Simulation.Traffic
             // Liquids and gases by sea go by tanker to a jetty that handles them (issue #428): voyage and pumping, no container ship.
             // The tank farm holds the cargo between the ship and the land: the firm's end goes by tank lorry to or from the jetty's gate.
             if (shipment.Mode == TransportMode.Sea && (cargo == CargoClass.Liquid || cargo == CargoClass.Gas)
-                && OpenSquare.Simulation.Transport.TankerSession.TryShip(cargo, GoodOf(shipment.Good)?.FoodGrade ?? false, shipment.MassKg, out double _, out MapPoint jettyGate))
+                && OpenSquare.Simulation.Transport.TankerSession.TryShip(cargo, GoodOf(shipment.Good)?.FoodGrade ?? false, shipment.MassKg, out double _, out MapPoint jettyGate,
+                    Core.Freight.StockClasses.Of(GoodOf(shipment.Good), false), shipment.FromFirm < 0))
             {
                 Shipment landLeg = shipment;
                 landLeg.Mode = TransportMode.Road;

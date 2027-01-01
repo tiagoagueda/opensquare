@@ -336,6 +336,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EuropePeoplePackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropePortsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortFacilitiesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PortCardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeAirportsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeRailwaysPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeBlocksPackTests.cs" />

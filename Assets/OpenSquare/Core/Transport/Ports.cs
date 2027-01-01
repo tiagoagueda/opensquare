@@ -830,6 +830,9 @@ namespace OpenSquare.Core.Transport
         // Handled this hour, by line: the hour (calendar ms / MsPerHour) and the count by PortUnit.
         readonly SortedDictionary<int, (long hour, double[] used)> m_Handled = new SortedDictionary<int, (long, double[])>();
 
+        /// <summary>What each line's ships lifted and paid this month and the one before (#2124).</summary>
+        public PortLedger Ledger { get; } = new PortLedger();
+
         /// <summary>Changes whenever the facilities, their lines or the bookings change.</summary>
         public uint Revision { get; private set; }
 
@@ -848,6 +851,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>The line a facility is on (a crane's: its quay's), or null.</summary>
         public PortLine LineOf(int facilityId) => Get(facilityId) is PortFacility f ? Line(f.LineId) : null;
+
+        /// <summary>Everything of a line: its facilities along it, its cranes and its tank farms.</summary>
+        public IEnumerable<PortFacility> Parts(PortLine line) => line.Facilities.Concat(line.Cranes).Concat(line.Tanks).Select(Get).Where(f => f != null);
 
         /// <summary>A berth by key, or null.</summary>
         public PortBerth? Berth(long key)
@@ -946,6 +952,7 @@ namespace OpenSquare.Core.Transport
 
             foreach (long key in gone) m_Bookings.Remove(key);
             foreach (int line in m_Handled.Keys.Where(id => !m_LineById.ContainsKey(id)).ToList()) m_Handled.Remove(line);
+            Ledger.Keep(m_LineById.ContainsKey);
             Revision++;
             FacilitiesRevision++;
         }
@@ -1209,9 +1216,10 @@ namespace OpenSquare.Core.Transport
 
         // ------------------------------------------------------------------ saving
 
-        public const byte FormatVersion = 1;
+        /// <summary>2 adds the lines' months (<see cref="Ledger"/>, #2124).</summary>
+        public const byte FormatVersion = 2;
 
-        /// <summary>The state: the bookings (berth key, vessel, until), then the hour's handling by line (id, hour, five counts). Facilities are worked out again from the placed assets.</summary>
+        /// <summary>The state: the bookings (berth key, vessel, until), the hour's handling by line (id, hour, five counts), then the lines' months (<see cref="PortLedger.Write"/>). Facilities are worked out again from the placed assets.</summary>
         public void Write(BinaryWriter w)
         {
             w.Write(FormatVersion);
@@ -1230,6 +1238,8 @@ namespace OpenSquare.Core.Transport
                 w.Write(kv.Value.hour);
                 foreach (double u in kv.Value.used) w.Write(u);
             }
+
+            Ledger.Write(w);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote, replacing the state. Bookings of berths that are not there are dropped at the next <see cref="SetFacilities"/>.</summary>
@@ -1255,14 +1265,16 @@ namespace OpenSquare.Core.Transport
                 m_Handled[id] = (hour, used);
             }
 
+            if (version >= 2) Ledger.Read(r);
             Revision++;
         }
 
-        /// <summary>Forgets the bookings and the hour's handling (not the facilities).</summary>
+        /// <summary>Forgets the bookings, the hour's handling and the months (not the facilities).</summary>
         public void ClearState()
         {
             m_Bookings.Clear();
             m_Handled.Clear();
+            Ledger.Clear();
             Revision++;
         }
 
@@ -1340,11 +1352,13 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>The ports' monthly cost, cents: every facility's upkeep and its staff's wages (<paramref name="wages"/>, by post id; null: none known).</summary>
-        public static long MonthlyCents(PortFacilities ports, Func<int, long> wages)
+        public static long MonthlyCents(PortFacilities ports, Func<int, long> wages) => ports == null ? 0 : MonthlyCentsOf(ports.All, wages);
+
+        /// <summary>The same of some facilities, such as one port's (<see cref="PortFacilities.Parts"/>).</summary>
+        public static long MonthlyCentsOf(IEnumerable<PortFacility> facilities, Func<int, long> wages)
         {
-            if (ports == null) return 0;
             long yearly = 0, monthlyWages = 0;
-            foreach (PortFacility f in ports.All)
+            foreach (PortFacility f in facilities)
             {
                 yearly += Math.Max(0, f.Spec?.UpkeepCentsPerYear ?? 0);
                 if (wages != null && f.Jobs > 0) monthlyWages += wages(PostId(f.Id));

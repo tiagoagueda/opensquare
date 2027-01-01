@@ -219,7 +219,7 @@ namespace OpenSquare.Simulation.Transport
             if (!working && berthed != null && line != null)
             {
                 // A cargo ship of #216 alongside the line's cargo port.
-                working = berthed(CargoPort.KeyOf(new MapPoint((int)math.round(line.X), (int)math.round(line.Z)))) > 0;
+                working = berthed(KeyOf(line)) > 0;
             }
 
             work = working ? 1f : 0f;
@@ -389,6 +389,38 @@ namespace OpenSquare.Simulation.Transport
             return s_CargoPorts.Count > 0 ? s_CargoPorts : null;
         }
 
+        /// <summary>The line of the cargo port with a key (<see cref="CargoPort.Key"/>), or null.</summary>
+        public static PortLine LineOfPort(long key)
+        {
+            PortFacilities ports = s_Ports;
+            if (ports == null) return null;
+            foreach (PortLine l in ports.Lines)
+            {
+                if (KeyOf(l) == key) return l;
+            }
+
+            return null;
+        }
+
+        /// <summary>The key of the cargo port a line is (<see cref="CargoPorts"/>).</summary>
+        public static long KeyOf(PortLine line) => CargoPort.KeyOf(new MapPoint((int)math.round(line.X), (int)math.round(line.Z)));
+
+        /// <summary>The month now, as the ports' figures count it (<see cref="PortLedger"/>).</summary>
+        public static long Month => Core.Calendar.GameCalendar.MonthNumber(NowMs);
+
+        /// <summary>Notes what a cargo ship paid at its port (#2124).</summary>
+        internal static void NoteDues(in SeaService service, long cents)
+        {
+            if (LineOfPort(service.Port.Key) is PortLine line) s_Ports.Ledger.Pay(line.Id, Month, cents);
+        }
+
+        /// <summary>Notes the goods a cargo ship lifted at its port, by class (#2124).</summary>
+        internal static void NoteLifted(SeaService service, long[] kg, bool off)
+        {
+            if (!(LineOfPort(service.Port.Key) is PortLine line)) return;
+            for (int i = 0; i < kg.Length; i++) s_Ports.Ledger.Lift(line.Id, Month, (Core.Freight.StockClass)i, kg[i], off);
+        }
+
         /// <summary>Cargo ships berthed at the cargo port with a key (#216, <c>SeaFreightFleet.Berthed</c>); null until the ships say.</summary>
         public static System.Func<long, int> CargoShipsBerthed { get; set; }
 
@@ -437,6 +469,7 @@ namespace OpenSquare.Simulation.Transport
     {
         static readonly PortSession.FishingHarbours s_Harbours = new PortSession.FishingHarbours();
 
+        static readonly System.Action<SeaService, long[], bool> s_Lifted = PortSession.NoteLifted;
         System.Action<Core.Transit.SeaService, long, long> m_Dues;
         Traffic.TrafficFreightCarrier m_Freight;
         MunicipalBudget m_Budget;
@@ -469,11 +502,17 @@ namespace OpenSquare.Simulation.Transport
                     m_Freight = freight;
                     PortSession.CargoShipsBerthed = freight.Sea.Berthed;
                     Core.Transit.SeaFreightFleet sea = freight.Sea;
-                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service)));
+                    m_Dues = (service, kgOff, kgOn) =>
+                    {
+                        long cents = PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service));
+                        EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, cents);
+                        PortSession.NoteDues(service, cents);
+                    };
                 }
 
                 // Each cargo ship's call pays the harbour dues (#570).
                 freight.Sea.Called = m_Dues;
+                freight.Sea.Lifted = s_Lifted;
             }
         }
 

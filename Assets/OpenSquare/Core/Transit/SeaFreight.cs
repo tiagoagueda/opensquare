@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Shipping;
 
 namespace OpenSquare.Core.Transit
@@ -450,6 +451,12 @@ namespace OpenSquare.Core.Transit
         public Action<SeaService, long, long> Called;
 
         /// <summary>
+        /// Called with the kilograms by <see cref="StockClass"/> a ship lifts at the port, or null: what comes off (true) as it comes
+        /// alongside, what it takes as it leaves (#2124, the port's month). Not saved, as <see cref="Called"/>.
+        /// </summary>
+        public Action<SeaService, long[], bool> Lifted;
+
+        /// <summary>
         /// Calendar days in an hour of play, at least 1 (#1694): what a ship's time beyond the map and alongside is divided by.
         /// Saved, as the ships' times are.
         /// </summary>
@@ -758,6 +765,7 @@ namespace OpenSquare.Core.Transit
                 case ShipPhase.Berthed:
                     // Goods handed in while it was worked go too, as far as it has room.
                     Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
+                    Lifted?.Invoke(s, Book.AboardByClass(s.Line, ship.Index), false);
                     if (ship.BoatId > 0 && BoatsReady && Boats.SailOut(Boats.Find(ship.BoatId, ship.Line, ship.Index), s))
                     {
                         Set(i, ShipPhase.Outbound, t, ulong.MaxValue);
@@ -909,6 +917,7 @@ namespace OpenSquare.Core.Transit
             CargoShip ship = m_Ships[i];
             long off = Book.KgToUnload(s.Line, ship.Index, s.Port.Key);
             ulong unloaded = t + Alongside(SeaFreight.MooringMinutes * 60 + SeaFreight.HandlingSeconds(off, s.Port.CranesPerBerth, s.Port.SecondsPerMove));
+            Lifted?.Invoke(s, Book.ToUnloadByClass(s.Line, ship.Index, s.Port.Key), true);
             Book.Unload(s.Line, ship.Index, s.Port.Key, unloaded);
             long on = Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
             Stats.PortCalls++;
