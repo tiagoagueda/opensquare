@@ -586,7 +586,7 @@ namespace OpenSquare.Tests
             Assert.That(math.min(a, b), Is.EqualTo(-300f + 1f).Within(0.6f), "in line with it, a metre short");
         }
 
-        static Track Ramp(float metres, bool twoPieces = false) => new Track { Role = FreightTrackRole.Loading, Metres = metres, Ramp = true, TwoPieces = twoPieces };
+        static Track Ramp(float metres, bool twoPieces = false) => new Track { Role = FreightTrackRole.Loading, Metres = metres, Place = true, Ramp = true, TwoPieces = twoPieces };
 
         /// <summary>#2069: the locomotive in front, away from the ramp at x = <paramref name="foot"/>, and the last wagon a metre from its foot.</summary>
         static void ExpectWagonsAtTheRamp(Site site, float foot)
@@ -640,6 +640,7 @@ namespace OpenSquare.Tests
         public void ADividedLorryTrainHasWagonsAtEachRamp()
         {
             var site = new Site(new[] { Ramp(180f), Ramp(180f) }, goods: 0, lorries: 1);
+            Assert.That(site.Length, Is.GreaterThan(150f), "longer than either track has beside its ramp");
             site.StepUntil(() => site.There == 1, 5, "a new train is there");
             site.StepUntil(() => site.Away == 1, 240, "it leaves the map");
             site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it comes in from the edge");
