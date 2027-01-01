@@ -3391,7 +3391,7 @@ the highlighted button while there is no save to continue.
   each time.
 - **The generated map's preview is computed off the main thread** (issue
   #815): `MapPreview.Make` runs on a worker through
-  `UI/Common/LatestJob`, where a newer choice cancels the one before, and
+  `Core/LatestJob`, where a newer choice cancels the one before, and
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
 - **What the picture says** (issue #1822, `UI/Menu/MapPreview`,
