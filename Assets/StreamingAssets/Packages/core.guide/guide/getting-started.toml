@@ -15,8 +15,8 @@ text = "Lay a few streets. Zone homes beside them, then jobs a little away. Brin
 
 [[section]]
 title = "The camera"
-text = "Move with W, A, S and D, turn with Q and E or by dragging with the right mouse button, and zoom with the wheel."
+text = "Move with {key:camera.panUp}, {key:camera.panLeft}, {key:camera.panDown} and {key:camera.panRight}, turn with {key:camera.turnLeft} and {key:camera.turnRight} or by dragging with the right mouse button, and zoom with the wheel."
 
 [[section]]
 title = "When you are stuck"
-text = "[City problems](city-problems) names the worst problems and takes you to them. The [Next goals](next-goals) card suggests what to do next. Every panel has a ? button that opens its guide page, and the first tutorial, Your first town, plays the whole start."
+text = "[City problems](city-problems) names the worst problems and takes you to them. The [Next goals](next-goals) card suggests what to do next. Every panel has a button with an open book that opens its guide page, and the first tutorial, Your first town, plays the whole start."

@@ -13,7 +13,7 @@ picture = "bus-front"
 
 [[section]]
 title = "The panel"
-text = "Open **Lines and timetables** (key B). Each line has a chip in its own colour; the plus starts a new line. Other buttons open the fleet, the fares and the robotaxi areas. Pick a line to see its vehicle, how many vehicles run, its timetable, its stops in order, and yesterday's figures."
+text = "Open **Lines and timetables** (key {key:panel.lines}). Each line has a chip in its own colour; the plus starts a new line. Other buttons open the fleet, the fares and the robotaxi areas. Pick a line to see its vehicle, how many vehicles run, its timetable, its stops in order, and yesterday's figures."
 
 [[section]]
 title = "What a line needs"

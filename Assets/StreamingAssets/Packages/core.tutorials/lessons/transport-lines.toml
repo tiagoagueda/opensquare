@@ -13,7 +13,7 @@ needs = "population >= 50"
 
 [before]
 title = "What a line needs"
-text = "A bus line runs from a depot and calls at stops, so it needs a bus depot. Open Buses on the dock and place one beside a street if you have not. The tool lists what a type needs before you place it. The stops can wait: the line tool puts them where they are missing. Press Next when the depot stands."
+text = "A bus line runs from a depot and calls at stops, so it needs a bus depot. Open Transport on the dock, then Buses, and place one beside a street if you have not. The tool lists what a type needs before you place it. The stops can wait: the line tool puts them where they are missing. Press Next when the depot stands."
 highlight = "transport.bus.depot"
 
 [draw]
@@ -24,7 +24,7 @@ command = "AddBusLineCommand"
 
 [lines-panel]
 title = "Lines and timetables"
-text = "Open Lines and timetables (key B). Each line has a chip in its colour. Pick yours to see its vehicles, timetable, stops and figures."
+text = "Open Lines and timetables (key {key:panel.lines}). Each line has a chip in its colour. Pick yours to see its vehicles, timetable, stops and figures."
 highlight = "transport.lines.panel"
 tool = "transport.lines.panel"
 

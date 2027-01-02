@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Guide;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Tutorials;
 using OpenSquare.Core.Modding;
 using OpenSquare.Scripting;
 
@@ -73,8 +74,8 @@ namespace OpenSquare.UI
         /// <summary>Facts are in the player's language: after a language change they are made again.</summary>
         internal static void ForgetFacts() => s_Facts = null;
 
-        /// <summary>A page's English text as the player reads it: the package's own translation, then the ruleset's numbers filled in.</summary>
-        public static string Show(GuidePage page, string english) => Facts.Resolve(Translations.TP(page.PackageId, english));
+        /// <summary>A page's English text as the player reads it: the package's own translation, then the keys in force (<c>{key:id}</c>, as in lessons) and the ruleset's numbers filled in.</summary>
+        public static string Show(GuidePage page, string english) => Facts.Resolve(TutorialText.Expand(Translations.TP(page.PackageId, english), TutorialSession.KeyText));
 
         /// <summary>Whether a loaded page explains the panel (the "?" shows only then).</summary>
         public static bool HasPageFor(string panelId) => Catalog.ForPanel(panelId) != null;
