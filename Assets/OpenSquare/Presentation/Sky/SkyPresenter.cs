@@ -6,6 +6,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Sky;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Presentation.Tools;
@@ -435,7 +436,8 @@ namespace OpenSquare.Presentation.Sky
             RenderSettings.ambientProbe = probe;
 
             RenderSettings.fogColor = Color.Lerp(sky, overcast * daylight, 0.3f + 0.4f * Mathf.Clamp01(m_Fog * 500f));
-            RenderSettings.fogDensity = m_Fog;
+            // Thinner the higher the camera is (#2136); the colour stays the weather's.
+            RenderSettings.fogDensity = FogHeight.Density(m_Fog, CameraHeight());
 
             if (m_Skybox != null)
             {
@@ -453,6 +455,20 @@ namespace OpenSquare.Presentation.Sky
                 float sunDisc = sunEl < -2f ? 0f : Mathf.Lerp(0.03f, 0.04f, Mathf.InverseLerp(-4f, 0f, sunEl));
                 m_Skybox.SetFloat("_SunSize", sunDisc * (1f - m_Cloud));
             }
+        }
+
+        /// <summary>Height of the camera above the ground below it, or above the sea over water; 0 with no camera.</summary>
+        static float CameraHeight()
+        {
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                return 0f;
+            }
+
+            Vector3 at = camera.transform.position;
+            float sea = MapSession.Current?.Definition.SeaLevel ?? 0f;
+            return at.y - Mathf.Max(MapSession.GroundHeight(at.x, at.z), sea);
         }
 
         void UpdateLightning(in WeatherState weather)

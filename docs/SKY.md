@@ -496,7 +496,18 @@ One directional light follows the sun, with its colour going orange near the
 horizon, and fades over to the moon at night (brightness by phase). The
 procedural sky, the ambient light and the haze follow the sun and the clouds;
 fog density comes from the visibility (3.912 / visibility, so 30 km on a
-clear day is a light haze at 1:1 scale). Lightning flashes light the scene in
+clear day is a light haze at 1:1 scale). That is the density near the ground:
+it thins as the camera rises (#2136; `Core/Sky/FogHeight.cs`), with the
+camera's height above the ground below it (above the sea over water), as if the
+fog were a shallow layer a sixth of the visibility deep. Seen from straight
+above, more than half of the town's colour therefore comes through at any
+height, so it can still be played from 1,400 m up in 180 m visibility, while
+the street stays as thick as the weather says and clear days hardly change.
+This is drawing only; the weather and the simulation keep their visibility.
+The fog is the exponential kind, turned on from code, so the project's fog
+stripping is set to custom and keeps that kind (`ProjectSettings/GraphicsSettings.asset`);
+`SkyTests` holds the setting, and a player build that compiles the ground
+without fog fails (`Editor/FogShaderCheck.cs`). Lightning flashes light the scene in
 storms and raise `SkyPresenter.LightningFlashed`, which the thunder follows;
 the rain's sound follows the weather (both in [AUDIO.md](AUDIO.md)). With
 **Reduced motion** on (Settings, General; `MotionComfort`) a flash shows 12 %

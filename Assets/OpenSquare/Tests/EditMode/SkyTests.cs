@@ -8,6 +8,73 @@ namespace OpenSquare.Tests
 {
     public class SkyTests
     {
+        // #2136: fog thins as the camera rises.
+        static float FogAt(float visibility, float height) => FogHeight.Density(3.912f / visibility, height);
+
+        [TestCase(50f)]
+        [TestCase(180f)]
+        [TestCase(900f)]
+        public void FogIsFullAtStreetLevel(float visibility)
+        {
+            float full = 3.912f / visibility;
+            Assert.AreEqual(full, FogAt(visibility, -3f), "under the ground");
+            Assert.AreEqual(full, FogAt(visibility, 0f));
+            Assert.That(FogAt(visibility, 1.7f), Is.InRange(full * 0.97f, full));
+            if (visibility >= 180f) Assert.That(FogAt(visibility, 5f), Is.InRange(full * 0.98f, full));
+        }
+
+        [TestCase(50f)]
+        [TestCase(180f)]
+        [TestCase(30000f)]
+        public void FogOnlyThinsWithHeightAndNeverJumps(float visibility)
+        {
+            float last = FogAt(visibility, 0f);
+            for (float h = 0.5f; h <= 5000f; h += 0.5f)
+            {
+                float now = FogAt(visibility, h);
+                Assert.LessOrEqual(now, last, $"at {h} m");
+                Assert.Less(last - now, last * 0.05f, $"a jump at {h} m");
+                last = now;
+            }
+        }
+
+        [TestCase(50f)]
+        [TestCase(180f)]
+        public void ATownShowsThroughFogFrom1400MetresUp(float visibility)
+        {
+            // Straight down: more than half of the town's colour comes through.
+            Assert.Greater(Math.Exp(-FogAt(visibility, 1400f) * 1400), 0.5);
+            // Looking down at 45 degrees.
+            Assert.Greater(Math.Exp(-FogAt(visibility, 1400f) * 1400 * Math.Sqrt(2)), 0.35);
+            // And the fog is still there.
+            Assert.Less(Math.Exp(-FogAt(visibility, 1400f) * 1400), 0.6);
+        }
+
+        [Test]
+        public void ClearAirHardlyChangesWithHeight()
+        {
+            Assert.Greater(FogAt(30000f, 1400f), 0.95f * 3.912f / 30000f);
+        }
+
+        [Test]
+        public void TheGroundPassTheBuildCheckCountsHasFog()
+        {
+            // Editor/FogShaderCheck looks at this pass by name; renamed, it would check nothing.
+            string shader = FirstLaunchPrivacyTests.ProjectFile("Assets", "OpenSquare", "Resources", "Shaders", "Terrain.shader");
+            string[] passes = shader.Split(new[] { "Name \"" }, StringSplitOptions.None);
+            string lit = passes.Single(p => p.StartsWith("ForwardLit\"", StringComparison.Ordinal));
+            StringAssert.Contains("#pragma multi_compile_fog", lit);
+        }
+
+        [Test]
+        public void ThePlayerBuildKeepsTheFogTheSkyUses()
+        {
+            // No scene has fog on (SkyPresenter turns it on from code), so automatic stripping leaves it out of a build (#2136).
+            string settings = FirstLaunchPrivacyTests.ProjectFile("ProjectSettings", "GraphicsSettings.asset").Replace("\r", "");
+            StringAssert.Contains("\n  m_FogStripping: 1\n", settings, "fog stripping must be Custom");
+            StringAssert.Contains("\n  m_FogKeepExp: 1\n", settings, "exponential fog must be kept");
+        }
+
         const double LisbonLat = 38.7223, LisbonLon = -9.1393;
 
         static long Utc(int y, int mo, int d, int h = 0, int mi = 0) => GameCalendar.ToMilliseconds(y, mo, d, h, mi);

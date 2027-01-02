@@ -178,6 +178,7 @@ namespace OpenSquare.Editor
             }
             Debug.Log($"OpenSquare: building version {PlayerSettings.bundleVersion}{(IsReleaseBuild ? ", a release build" : "")}");
 
+            FogShaderCheck.Reset();
             BuildReport report;
             try
             {
@@ -205,7 +206,14 @@ namespace OpenSquare.Editor
                 Debug.LogError($"OpenSquare: the build has no {BuildInfo.FileName} in StreamingAssets.");
             }
 
-            if (Application.isBatchMode && (report.summary.result != BuildResult.Succeeded || !licences || !stamped))
+            // A foggy day must be foggy in the player too (#2136).
+            bool fog = !FogShaderCheck.Lost;
+            if (!fog)
+            {
+                Debug.LogError("OpenSquare: the build compiled the ground without fog; see the fog settings in ProjectSettings/GraphicsSettings.asset.");
+            }
+
+            if (Application.isBatchMode && (report.summary.result != BuildResult.Succeeded || !licences || !stamped || !fog))
             {
                 EditorApplication.Exit(1);
             }

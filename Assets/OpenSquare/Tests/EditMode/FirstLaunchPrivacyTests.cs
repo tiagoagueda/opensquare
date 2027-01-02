@@ -10,7 +10,7 @@ namespace OpenSquare.Tests
     /// </summary>
     public class FirstLaunchPrivacyTests
     {
-        static string ProjectFile(params string[] parts)
+        internal static string ProjectFile(params string[] parts)
         {
             foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
             {
