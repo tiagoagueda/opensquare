@@ -1,0 +1,14 @@
+/* The first start screen (issue #1997): text size and colours over a live sample. Loaded after Menu.uss (Ui.Styles). */
+.os-modal.os-first-start { width: 520px; align-items: center; }
+.os-first-sample { align-self: stretch; align-items: center; padding: 10px; margin-bottom: 12px; border-radius: 8px; background-color: var(--os-panel-2); }
+.os-first-figures { align-items: center; flex-wrap: wrap; justify-content: center; }
+.os-first-figures > .os-stat-value { margin: 0 10px 0 4px; }
+.os-first-warn { color: var(--os-warn); }
+.os-first-sample > .os-note { -unity-text-align: middle-center; margin: 6px 0; }
+.os-first-row { justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+.os-root .unity-button.os-first-choice { flex-direction: row; align-items: center; justify-content: center; min-width: 56px; height: 52px; margin: 3px; padding: 4px 8px; border-width: 2px; }
+.os-root .unity-button.os-first-choice.os-on { border-color: var(--os-accent); }
+.os-first-a0 { font-size: var(--os-size-body); }
+.os-first-a1 { font-size: var(--os-size-title); }
+.os-first-a2 { font-size: var(--os-size-display); }
+.os-first-swatch { width: 14px; height: 24px; }

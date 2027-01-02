@@ -553,7 +553,7 @@
 .os-fc-days { margin-top: 6px; }
 .os-fc-day { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
 .os-fc-day.os-fc-far { opacity: 0.8; }
-.os-fc-day-name { width: 54px; font-size: var(--os-size-tiny); }
+.os-fc-day-name { width: 80px; white-space: normal; font-size: var(--os-size-tiny); }
 .os-fc-day > .os-icon { width: 20px; height: 20px; margin: 0 8px; }
 .os-fc-high { width: 64px; font-size: var(--os-size-tiny); -unity-font-style: bold; }
 .os-fc-low { width: 64px; font-size: var(--os-size-tiny); }

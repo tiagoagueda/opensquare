@@ -8,8 +8,8 @@ using OpenSquare.Core.Setup;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The text sizes (issue #1997): every sheet takes them from the <c>--os-size-*</c> tokens, and Large and Larger
-    /// redefine all of them. Unity-free.
+    /// The text sizes (issue #1997): every sheet takes them from the <c>--os-size-*</c> tokens, Large and Larger redefine
+    /// all of them, and no text is drawn under 9 real pixels. Unity-free.
     /// </summary>
     public class UiTextSizeTests
     {
@@ -81,7 +81,39 @@ namespace OpenSquare.Tests
                     Assert.That(scaled[token.Key], Is.EqualTo(expected), selector + " " + token.Key);
                 }
 
+                Assert.That(scaled["tiny"], Is.EqualTo(TextFit.SmallestSize(size)), selector);
             }
+
+            Assert.That(designed["tiny"], Is.EqualTo(TextFit.SmallestSize(TextSize.Normal)));
+        }
+
+        [Test]
+        public void NoTextIsDrawnUnderNinePixels()
+        {
+            foreach (int height in new[] { 480, 600, 720, 768, 800, 900, 1080, 1440, 2160 })
+            {
+                foreach (float scale in new[] { 0.6f, 0.8f, 1f, 1.25f, 1.6f })
+                {
+                    foreach (TextSize chosen in new[] { TextSize.Normal, TextSize.Large, TextSize.Larger })
+                    {
+                        (TextSize text, float used) = TextFit.For(height, scale, chosen);
+                        string what = $"{height} lines, {scale}, {chosen}";
+                        Assert.That((int)text, Is.GreaterThanOrEqualTo((int)chosen), what + ": the choice is never lowered");
+                        Assert.That(used, Is.GreaterThanOrEqualTo(scale), what);
+                        Assert.That(TextFit.SmallestSize(text) * used * height / 1080f, Is.GreaterThanOrEqualTo(8.999f), what);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ARoomyWindowKeepsTheChoice()
+        {
+            Assert.That(TextFit.For(1080, 1f, TextSize.Normal), Is.EqualTo((TextSize.Normal, 1f)));
+            Assert.That(TextFit.For(768, 1f, TextSize.Normal), Is.EqualTo((TextSize.Normal, 1f)), "13 px at 768 lines is 9.2");
+            Assert.That(TextFit.For(720, 1f, TextSize.Normal), Is.EqualTo((TextSize.Large, 1f)));
+            Assert.That(TextFit.For(1080, 0.6f, TextSize.Normal), Is.EqualTo((TextSize.Large, 0.6f)));
+            Assert.That(TextFit.For(0, 0.6f, TextSize.Normal), Is.EqualTo((TextSize.Normal, 0.6f)), "no window");
         }
     }
 }

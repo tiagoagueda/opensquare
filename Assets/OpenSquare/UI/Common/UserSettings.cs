@@ -387,6 +387,12 @@ namespace OpenSquare.UI
         static bool s_DamagedNotice;
 
         /// <summary>
+        /// The first start screen is still to be shown (#1997): there was no settings file, and the game was started
+        /// by a player, not by tests or a script. The menu clears it when it shows the screen.
+        /// </summary>
+        public static bool FirstStartDue { get; set; }
+
+        /// <summary>
         /// The menu's notice, once: the settings file could not be read, so the defaults are in use and the
         /// damaged file is kept as <c>settings.json.bad</c> (#1026). Null when there is nothing to say.
         /// </summary>
@@ -518,6 +524,7 @@ namespace OpenSquare.UI
             {
                 FirstLaunchGraphics.Choose(settings);
                 settings.Save();
+                FirstStartDue = !ScriptedLaunch.HasSwitches(Environment.GetCommandLineArgs());
             }
             else if (Fresh && ScriptedLaunch.AsksMachinePreset(Environment.GetCommandLineArgs()))
             {
