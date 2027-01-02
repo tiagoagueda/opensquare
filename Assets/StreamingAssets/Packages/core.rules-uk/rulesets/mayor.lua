@@ -98,13 +98,15 @@ return {
   -- Statistics); no unitary council's own bill was looked up. The eight bands
   -- of April 1991 values are not modelled.
   taxes = {
+    -- Who lives in the home pays council tax, a tenant too (Local Government
+    -- Finance Act 1992, s. 6): rented_home_payer.
     -- A rise of 5 % or more, 2 % of it for adult social care, needs a local
     -- referendum (2026-27). The game has no yearly limit, so the range is a
     -- game value.
     { id = "council_tax_homes", name = "Council tax", base = "assessed_value",
-      default_rate = 0.0067, min_rate = 0.0050, max_rate = 0.0090 },
+      default_rate = 0.0067, min_rate = 0.0050, max_rate = 0.0090, rented_home_payer = "resident" },
     { id = "council_tax_precepts_homes", name = "Council tax, police and fire", base = "assessed_value",
-      set_by = "state", default_rate = 0.0012 },
+      set_by = "state", default_rate = 0.0012, rented_home_payer = "resident" },
     -- Business rates: the government sets the multiplier (43.2p or 48p in the
     -- pound of yearly rent for most premises in 2026-27). At a rent of about
     -- 5 % of the value (a game value) that is about 2 % of the value. The

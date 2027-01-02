@@ -121,15 +121,17 @@ return {
   -- (£311,000 in October 2026, Office for National Statistics) and the bands
   -- are not modelled.
   taxes = {
+    -- Who lives in the home pays council tax, a tenant too (Local Government
+    -- Finance Act 1992, s. 6): rented_home_payer.
     -- The district's own part. A rise of 3 % or more that is also over £5
     -- needs a local referendum (2026-27). The game has no yearly limit, so the
     -- range is a game value.
     { id = "council_tax_homes", name = "Council tax, district", base = "assessed_value",
-      default_rate = 0.0010, min_rate = 0.0007, max_rate = 0.0015 },
+      default_rate = 0.0010, min_rate = 0.0007, max_rate = 0.0015, rented_home_payer = "resident" },
     -- What the district collects for others: county, police and fire. It
     -- cannot change it and keeps none of it.
     { id = "council_tax_precepts_homes", name = "Council tax, county, police and fire", base = "assessed_value",
-      set_by = "state", default_rate = 0.0069 },
+      set_by = "state", default_rate = 0.0069, rented_home_payer = "resident" },
     -- Business rates: the government sets the multiplier (43.2p or 48p in the
     -- pound of yearly rent for most premises in 2026-27). At a rent of about
     -- 5 % of the value (a game value) that is about 2 % of the value. The

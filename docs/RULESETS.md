@@ -497,6 +497,8 @@ How England differs from what the game can do:
   the rate has a fixed range.
 - **The county or combined authority** takes the region's place, so every
   member town has the same one, whatever kind of council it is.
+- **Who pays.** Who lives in the home pays its council tax, a tenant too
+  (`rented_home_payer = "resident"`).
 - **The county's services.** In `core.rules-uk/district` the county pays for
   all of its schools, fire stations and care homes. They are `"state"` in the
   `services` table: the district cannot build, enlarge or close one, and asks

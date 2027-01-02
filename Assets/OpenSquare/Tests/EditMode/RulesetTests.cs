@@ -693,6 +693,16 @@ namespace OpenSquare.Tests
             using Ruleset fr = LoadShipped("core.rules-france");
             Assert.That(fr.Tax("tfpb").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Owner));
             Assert.That(fr.Tax("teom").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Resident), "recovered from the tenant with the charges");
+
+            using ModPackage uk = ModPackage.Open(Path.Combine(PackagesFolder, "core.rules-uk"));
+            foreach (string council in new[] { "district", "unitary", "mayor" })
+            {
+                using Ruleset r = NeighbourRules.Load(new[] { uk }, "core.rules-uk/" + council, Clock());
+                foreach (string tax in new[] { "council_tax_homes", "council_tax_precepts_homes" })
+                {
+                    Assert.That(r.Tax(tax).RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Resident), $"{council}, {tax}: who lives there pays");
+                }
+            }
         }
 
         [Test]
