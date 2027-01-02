@@ -4,7 +4,7 @@
     python3 Tools/ci/test_check_generated_extras.py
 
 Covers Tools/ci/check_pictures.py (with Tools/assets/pictures_sources.py), Tools/ci/check_audio.py,
-Tools/people/tables.py --check and Tools/icon/draw_icon.py --check.
+Tools/people/tables.py --check, Tools/people/countries.py --check and Tools/icon/draw_icon.py --check.
 """
 
 import hashlib
@@ -13,6 +13,8 @@ import os
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -21,6 +23,7 @@ for sub in ("Tools/ci", "Tools/assets", "Tools/people", "Tools/icon"):
 import asset_pictures  # noqa: E402
 import check_audio  # noqa: E402
 import check_pictures  # noqa: E402
+import countries  # noqa: E402
 import draw_icon  # noqa: E402
 import pictures_sources as ps  # noqa: E402
 import tables  # noqa: E402
@@ -149,6 +152,49 @@ class TablesTests(Temp):
     def test_every_table_is_read_from_the_source(self):
         found = tables.in_source()
         self.assertEqual([len(found[n]) for n in sorted(found)], [35, 111, 111])
+
+
+class CountryTests(Temp):
+    def test_the_committed_files_are_what_the_recorded_tables_make(self):
+        self.assertEqual(countries.differences(countries.load()), [])
+
+    def test_a_changed_figure_names_its_file(self):
+        table = countries.load()
+        values, source, year, stand_in = table["PT", "life_expectancy"]
+        table["PT", "life_expectancy"] = ([values[0] + 1, values[1]], source, year, stand_in)
+        found = countries.differences(table)
+        self.assertEqual(len(found), 1)
+        self.assertIn("europe.toml", found[0])
+
+    def test_shares_that_do_not_add_to_100_are_refused(self):
+        table = {("PT", "ages"): ([10, 10, 10, 10, 10, 10], "wpp2024", 2025, False)}
+        self.assertEqual(countries.problems(table), ["PT ages: does not add to 100"])
+
+    def test_percentages_add_to_100(self):
+        self.assertEqual(countries.percents([1, 1, 1]), [34, 33, 33])
+
+    def households(self, *rows):
+        """The household figures countries.py takes from rows of (code, year, average, four sizes, four kinds)."""
+        names = ("ISO2 Code", "Reference year", "Average household size (number of members)", "1 member",
+                 "2-3 members", "4-5 members", "6 or more members", "One-person", "Couple only", "Couple with children",
+                 "Single parent with children")
+        sheet = [dict(enumerate(row)) for row in (names,) + rows]
+        table = {}
+        with mock.patch.object(countries, "xlsx_rows", lambda path, name: iter(sheet)):
+            countries.households("", table, {"AA": Decimal(300), "BB": Decimal(300)})
+        return table
+
+    def test_an_average_its_own_sizes_contradict_gives_way_to_the_row_before(self):
+        kinds = (2, 3, 40, 5)
+        table = self.households(("AA", 2013, 6.8, 1, 13, 25, 61) + kinds, ("AA", 2017, 0.81, 2, 16, 27, 55) + kinds)
+        self.assertEqual(table["AA", "household_size"][0::2], ([680], 2013))
+        self.assertEqual(table["AA", "household_sizes"][0::2], ([2, 16, 27, 55], 2017))
+
+    def test_the_world_counts_households_not_people(self):
+        # 300 people in homes of 2 and 300 in homes of 6: 150 and 50 homes, so 600 people in 200.
+        table = self.households(("AA", 2020, 2, 40, 50, 10, 0, 40, 20, 20, 10), ("BB", 2020, 6, 0, 10, 30, 60, 0, 0, 40, 0))
+        self.assertEqual(table["world", "household_size"][0], [300])
+        self.assertEqual(table["world", "household_sizes"][0], [30, 40, 15, 15])
 
 
 class IconTests(unittest.TestCase):

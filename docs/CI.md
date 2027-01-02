@@ -18,7 +18,7 @@ tab.
 | `DotNet/OpenSquare.Pure.sln` | Builds the Unity-free game code as plain .NET and runs its tests with NUnit, including the string and translation checks. No Unity, no license, about a minute. |
 | `Tools/ci/unity.sh`, `Tools/ci/unity.ps1` | Run Unity in batch mode: edit-mode tests, or a Linux, Windows or macOS player of the game (`build`) or of the asset editor (`asset-editor`). Same commands on every OS. |
 | `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
-| `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
+| `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check`, `Tools/people/countries.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
 | `Tools/ci/tuple-equality/` | An analyzer that fails the .NET build on tuples in assertions that Unity's NUnit never takes as equal ([Tuples in tests](#tuples-in-tests)). Tests: `test_tuple_equality.py`. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
@@ -893,7 +893,7 @@ later.
 
 ## Generated files outside the generators' check
 
-`check_generated.py` runs the generators that write into the packages. Four
+`check_generated.py` runs the generators that write into the packages. Five
 generated things cannot run in the Linux job, so each has a check that needs
 only Python and compares what the generator recorded (check `generated-extras`
 of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
@@ -904,6 +904,7 @@ of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
 | The sounds (`core.audio`) | They need numpy and ffmpeg, whose versions decide the bytes. | A full run of `synth.py` writes `Tools/audio/synth.sha256` (the script's hash and the number of `.ogg` files). `check_audio.py` fails when `synth.py` changed or a sound came or went since. |
 | The icon (`Branding/Icon/*.svg`) | Nothing: it is plain Python. | `Tools/icon/draw_icon.py --check` redraws and compares. The PNG, ICO and ICNS files (`export_icons.py`, which needs Pillow) are not checked. |
 | The demography tables in `Core/People/Demography.cs` | They are pasted by hand. | `Tools/people/tables.py --check` computes the three arrays and compares them with the C#. |
+| The figures by country (`core.regions/people`) | They come from downloads of about 250 MB. | `Tools/people/countries.py --check` makes the `.toml` files again from the recorded tables (`Tools/people/recorded/`) and compares them; no network. [PEOPLE_SOURCES.md](PEOPLE_SOURCES.md). |
 
 `Tools/tides/build_tide_table.py` is left out: its input is a NetCDF file of
 tide data that is not in the repository.
