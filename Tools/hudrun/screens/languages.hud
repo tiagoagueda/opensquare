@@ -1,0 +1,57 @@
+# One picture in each language with letters of its own (#1997), and the list of languages.
+# Only a picture shows whether Arabic letters join, where Hindi and Thai put their
+# vowel signs, and whether lines are cut off. Played by Tools\hudrun\screens.ps1:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe -Only languages
+# The letters do not depend on the window's size:
+# hudrun-sizes: first
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+press status.money
+note One picture a language, with the treasury open; each needs a second for its font
+console language ar
+wait 2
+shot language-ar.png
+console language fa
+wait 2
+shot language-fa.png
+console language he
+wait 2
+shot language-he.png
+console language hi
+wait 2
+shot language-hi.png
+console language bn
+wait 2
+shot language-bn.png
+console language th
+wait 2
+shot language-th.png
+console language ja
+wait 2
+shot language-ja.png
+console language ko
+wait 2
+shot language-ko.png
+console language zh-Hans
+wait 2
+shot language-zh-Hans.png
+console language zh-Hant
+wait 2
+shot language-zh-Hant.png
+console language en-GB
+wait 2
+shot language-back-to-english.png
+press status.money
+note The settings' list: each language's name in its own letters
+key Escape
+wait 1
+press pause.menu#1
+wait 1
+press language
+wait 1
+shot language-list.png
+quit

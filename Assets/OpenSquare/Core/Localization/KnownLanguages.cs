@@ -26,21 +26,21 @@ namespace OpenSquare.Core.Localization
     /// <summary>
     /// The widely spoken languages the settings list even with no translation
     /// installed, greyed (issue #832), so a player sees what could be
-    /// translated. Each is named in its own language where it is written in the
-    /// Latin, Greek or Cyrillic alphabet, and in English otherwise: the
-    /// interface's font may not draw the other scripts (#775).
+    /// translated. Each is named in its own language and letters. The letters the
+    /// interface's own font lacks are in a small font made from this list
+    /// (#1997): run Tools/fonts/build_language_names.py after changing a name.
     /// </summary>
     public static class KnownLanguages
     {
         static readonly (string Code, string Name)[] s_All =
         {
-            ("ar", "Arabic"), ("bn", "Bengali"), ("ca", "Català"), ("cs", "Čeština"), ("da", "Dansk"), ("de", "Deutsch"),
-            ("el", "Ελληνικά"), ("es", "Español"), ("fa", "Persian"), ("fi", "Suomi"), ("fr", "Français"), ("he", "Hebrew"),
-            ("hi", "Hindi"), ("hu", "Magyar"), ("id", "Bahasa Indonesia"), ("it", "Italiano"), ("ja", "Japanese"),
-            ("ko", "Korean"), ("nb", "Norsk bokmål"), ("nl", "Nederlands"), ("pl", "Polski"), ("pt-BR", "Português (Brasil)"),
-            ("pt-PT", "Português (Portugal)"), ("ro", "Română"), ("ru", "Русский"), ("sv", "Svenska"), ("th", "Thai"),
-            ("tr", "Türkçe"), ("uk", "Українська"), ("vi", "Tiếng Việt"), ("zh-Hans", "Chinese (simplified)"),
-            ("zh-Hant", "Chinese (traditional)"),
+            ("ar", "العربية"), ("bn", "বাংলা"), ("ca", "Català"), ("cs", "Čeština"), ("da", "Dansk"), ("de", "Deutsch"),
+            ("el", "Ελληνικά"), ("es", "Español"), ("fa", "فارسی"), ("fi", "Suomi"), ("fr", "Français"), ("he", "עברית"),
+            ("hi", "हिन्दी"), ("hu", "Magyar"), ("id", "Bahasa Indonesia"), ("it", "Italiano"), ("ja", "日本語"),
+            ("ko", "한국어"), ("nb", "Norsk bokmål"), ("nl", "Nederlands"), ("pl", "Polski"), ("pt-BR", "Português (Brasil)"),
+            ("pt-PT", "Português (Portugal)"), ("ro", "Română"), ("ru", "Русский"), ("sv", "Svenska"), ("th", "ไทย"),
+            ("tr", "Türkçe"), ("uk", "Українська"), ("vi", "Tiếng Việt"), ("zh-Hans", "简体中文"),
+            ("zh-Hant", "繁體中文"),
         };
 
         /// <summary>
