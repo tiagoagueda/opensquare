@@ -9,7 +9,7 @@ namespace OpenSquare.Core.Tutorials
     /// <summary>
     /// The tutorial a city was playing when it was saved (issue #642), so a
     /// load brings the card back where it was: the tutorial's full id, the
-    /// step, the counts, whether the player had ended it (the pause menu can
+    /// step, the counts, whether the card was put aside, whether the player had ended it (the pause menu can
     /// take it up again), and the player who saved, so a joiner of a shared
     /// game starts without the saver's tutorial. Kept in the local-only save
     /// section <c>tutorial.run</c> (<c>TutorialSaveSection</c>), never in the
@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Tutorials
         public const string SectionId = "tutorial.run";
 
         /// <summary>The layout this build writes.</summary>
-        public const int Layout = 2; // 2: the streets followed (#1998)
+        public const int Layout = 3; // 2: the streets followed, 3: the card put aside (#1998)
 
         /// <summary>Most counts kept: far above the statistics and commands a tutorial counts.</summary>
         public const int MaxCounts = 256;
@@ -44,6 +44,9 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>True when the player had ended it: it comes back closed, and the pause menu offers Resume.</summary>
         public bool Ended { get; private set; }
 
+        /// <summary>True when the card was folded to its button: it comes back folded.</summary>
+        public bool Folded { get; private set; }
+
         /// <summary>The player who saved (<c>GovernanceSession.LocalPlayer</c> then).</summary>
         public int Player { get; private set; }
 
@@ -62,7 +65,7 @@ namespace OpenSquare.Core.Tutorials
                 return null;
             }
 
-            var state = new TutorialSaveState { FullId = run.Tutorial.FullId, Step = run.StepIndex, Ended = run.Abandoned, Player = player };
+            var state = new TutorialSaveState { FullId = run.Tutorial.FullId, Step = run.StepIndex, Ended = run.Abandoned, Folded = run.Folded, Player = player };
             foreach (KeyValuePair<string, long> c in run.Counts)
             {
                 if (c.Value > 0 && state.m_Counts.Count < MaxCounts)
@@ -105,6 +108,8 @@ namespace OpenSquare.Core.Tutorials
                     w.Write(p.Z);
                 }
             }
+
+            w.Write(state.Folded);
         }
 
         /// <summary>
@@ -179,6 +184,11 @@ namespace OpenSquare.Core.Tutorials
                 state.m_Streets.Add(new TutorialStreet(points));
             }
 
+            if (layout >= 3)
+            {
+                state.Folded = r.ReadBoolean();
+            }
+
             return state;
         }
 
@@ -202,7 +212,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             var run = new TutorialRun(tutorial, Step);
-            run.Restore(m_Counts.Where(c => c.Value > 0), Ended, m_Streets);
+            run.Restore(m_Counts.Where(c => c.Value > 0), Ended, m_Streets, Folded);
             return run;
         }
     }

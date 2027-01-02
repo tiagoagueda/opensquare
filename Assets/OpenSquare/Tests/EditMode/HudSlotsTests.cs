@@ -167,6 +167,22 @@ namespace OpenSquare.Tests
             Assert.That(card.Open, Is.True);
         }
 
+        /// <summary>Issue #1998: the newest frame is the lesson's, and Esc still goes past it.</summary>
+        [Test]
+        public void EscNeverTakesTheTutorialsCard()
+        {
+            var book = new HudSlotBook();
+            var stats = new Panel(book, "statistics");
+            var tutorial = new Panel(book, "tutorial");
+            stats.Show(HudSlot.Manage);
+            tutorial.Show(HudSlot.Tutorial);
+            Assert.That(book.CloseNewest(), Is.True);
+            Assert.That(stats.Open, Is.False, "the panel, though older");
+            Assert.That(book.CloseNewest(), Is.False, "then on to the pause menu");
+            Assert.That(tutorial.Open && tutorial.Shown, Is.True);
+            Assert.That(tutorial.Closes, Is.Zero);
+        }
+
         [Test]
         public void EscBringsBackWhatWasSetAside()
         {

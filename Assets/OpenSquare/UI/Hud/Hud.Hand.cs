@@ -22,7 +22,7 @@ namespace OpenSquare.UI
             EscLadder.Join(this, EscRung.Modal, EscCloseModal);
             EscLadder.Join(this, EscRung.Hand, EscDropTool);
             EscLadder.Join(this, EscRung.Tray, EscCloseTray);
-            EscLadder.Join(this, EscRung.Panel, HudLayout.CloseNewest);   // a frame in a slot (#455); the tutorial's ends it
+            EscLadder.Join(this, EscRung.Panel, HudLayout.CloseNewest);   // a frame in a slot (#455), never the tutorial's (#1998)
             EscLadder.Join(this, EscRung.Pause, EscOpenPauseMenu);
         }
 

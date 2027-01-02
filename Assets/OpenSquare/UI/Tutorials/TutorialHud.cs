@@ -8,6 +8,7 @@ using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Terrain;
@@ -53,7 +54,7 @@ namespace OpenSquare.UI
         public static TutorialRun Active { get; internal set; }
 
         /// <summary>The run the save being opened kept (<see cref="TutorialSaveSection"/>), until the city's card takes it up.</summary>
-        public static TutorialSaveState Saved { get; internal set; }
+        public static TutorialSaveState Saved { get; set; }
 
         /// <summary>True while a city's tutorial card is up (so <see cref="StartHere"/> has somewhere to go).</summary>
         public static bool InCity { get; internal set; }
@@ -79,17 +80,11 @@ namespace OpenSquare.UI
             return t;
         }
 
-        /// <summary>True when the city's tutorial was ended and can be taken up again where it stopped.</summary>
-        public static bool CanResume => Active != null && Active.Abandoned && !Active.Finished;
+        /// <summary>True when the city's tutorial was ended or put aside and can be taken up again where it stopped.</summary>
+        public static bool CanResume => Active != null && Active.CanResume;
 
-        /// <summary>Takes the city's ended tutorial up again at its step (the pause menu's Resume).</summary>
-        public static void Resume()
-        {
-            if (CanResume)
-            {
-                Active.Resume();
-            }
-        }
+        /// <summary>Takes the city's tutorial up again at its step (the pause menu's Resume).</summary>
+        public static void Resume() => Active?.Resume();
 
         /// <summary>
         /// The installed tutorials and lessons, read once a city (the guide
@@ -251,6 +246,7 @@ namespace OpenSquare.UI
                 EntityManager em = world.EntityManager;
                 string locked = TutorialAccess.LockedFeature(tutorial, FeatureOf, f => RulesStateAccess.IsUnlocked(em, f));
                 if (locked != null) return GameAchievements.WhyLocked(em, locked);
+                if (tutorial.Steps.Any(s => s.Command == nameof(EnactPolicyCommand)) && PoliciesLocked(em) is string closed) return closed;
             }
 
             string missing = TutorialAccess.MissingPermission(tutorial, PermissionOf, GovernanceSession.LocalMay);
@@ -267,6 +263,20 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A text in the tutorial session. {0} is the to string
             return Translations.T("Not yet: this lesson needs {0}.", c.ToString());
+        }
+
+        /// <summary>When a Career game has opened no policy yet: when the first opens, translated; else null.</summary>
+        static string PoliciesLocked(EntityManager em)
+        {
+            string first = null;
+            foreach (PolicyDefinition policy in PolicySession.Catalog.All)
+            {
+                string why = FeatureGate.CareerReason(em, Core.Setup.CareerMilestones.PolicyFeature(policy.Category));
+                if (why == null) return null;
+                first ??= why;
+            }
+
+            return first;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -289,22 +299,27 @@ namespace OpenSquare.UI
     /// <see cref="HudSlot.Tutorial"/>, the one place the tutorial, the
     /// scenario's objectives and the next goals share. The step's picture,
     /// title and text, a dot for each step, Next on the steps the player
-    /// reads, the bulb that shows the step's hint when asked (#642), Skip and
-    /// Restart as pictures with their words on mouse-over, its close button
-    /// to end it, and the HUD controls the step names lit up
+    /// reads, the bulb that shows the step's hint when asked (#642), Skip, End
+    /// and Restart (which asks first) as pictures with their words on
+    /// mouse-over, and the HUD controls the step names lit up
     /// (<see cref="HudRegistry.Highlight"/>, and any element by name with
     /// <c>#name</c>). A step that names a place gets a pointer on the map
     /// (<see cref="TutorialPointer"/>). It counts what the local player does
     /// from the applied commands (<see cref="CommandQueue.History"/>) and
     /// checks the step twice a second against those counts, the open panels
     /// and the city's statistics. Reads only; never changes the simulation.
-    /// See docs/TUTORIALS.md.
+    /// Its cross puts it aside (#1998): it folds to one button in the same
+    /// corner that brings it back; Esc leaves it alone. While it is folded what
+    /// the player does still counts, but the step waits. See docs/TUTORIALS.md.
     /// </summary>
     public sealed class TutorialHud : MonoBehaviour
     {
         const float CheckEverySeconds = 0.5f;
         const float FindNamesEverySeconds = 0.5f;
         public const string PanelId = "tutorial";
+
+        /// <summary>The HUD panel of the button a folded card leaves.</summary>
+        public const string FoldedId = "tutorial.folded";
 
         PanelFrame m_Frame;
         VisualElement m_Root;
@@ -316,7 +331,15 @@ namespace OpenSquare.UI
         Button m_Skip;
         Button m_Restart;
         Button m_Hint;
+        Button m_End;
+        Button m_Cross;
+        VisualElement m_Buttons;
+        VisualElement m_AskRow;
+        VisualElement m_KeyPictures;
+        VisualElement m_Folded;
+        Button m_Back;
         bool m_HintShown;
+        bool m_AskingRestart;
         bool m_Hiding;
         bool m_Moved;
         int m_MovedStep = -1;
@@ -325,12 +348,12 @@ namespace OpenSquare.UI
         int m_HistoryCursor;
         float m_NextCheck;
         bool m_Dirty = true;
-        bool m_Closed;
         readonly List<VisualElement> m_LitPanels = new List<VisualElement>();
 
         // The step a pointer and the hint were set up for, and the elements lit by name (#name), found again now and then.
         TutorialRun m_BegunRun;
         int m_BegunStep = -1;
+        int m_FlownStep = -1; // the camera flies once for a step, not again when its card comes back
         TutorialPointer m_Pointer;
         readonly List<VisualElement> m_Named = new List<VisualElement>();
         float m_NextFindNames;
@@ -365,16 +388,20 @@ namespace OpenSquare.UI
             m_Frame = new PanelFrame(PanelId, HudSlot.Tutorial, IconKind.Graduate, null, pinnable: false, scroll: false);
             m_Root = m_Frame.Root;
             m_Root.AddToClassList("os-tutorial");
-            // Its close button ends the tutorial, as End did.
+            // Its cross puts it aside, and so does anything else that takes its place: only End ends it.
             m_Frame.Closed += () =>
             {
-                if (!m_Hiding) EndOrClose();
+                if (!m_Hiding) m_Run?.PutAside();
             };
+            m_Cross = m_Root.Q<Button>(className: "os-frame-close");
+            m_Cross.name = "tutorial.close"; // for scripted runs (-osuiscript), as the names below
 
             m_Dots = Ui.Box("os-row", "os-tutorial-dots");
             m_Frame.Body.Add(m_Dots);
             m_Text = Ui.Raw(string.Empty, "os-tutorial-text");
             m_Frame.Body.Add(m_Text);
+            m_KeyPictures = Ui.Box();
+            m_Frame.Body.Add(m_KeyPictures);
             m_HintText = Ui.Raw(string.Empty, "os-note", "os-tutorial-hint");
             m_HintText.SetShown(false);
             m_Frame.Body.Add(m_HintText);
@@ -386,15 +413,40 @@ namespace OpenSquare.UI
             m_Next.name = "tutorial.next"; // for scripted runs (-osuiscript)
             // TRANSLATORS: A button label in the tutorial hud, beside the next icon. Short text: keep the translation short too
             m_Skip = Ui.IconButton(IconKind.Next, "Skip step", () => m_Run?.Next(), "os-quiet");
+            m_Skip.name = "tutorial.skip";
             // TRANSLATORS: A button label in the tutorial hud, beside the restore icon. Short text: keep the translation short too
-            m_Restart = Ui.IconButton(IconKind.Restore, "Restart", () => m_Run?.Restart(), "os-quiet");
+            m_Restart = Ui.IconButton(IconKind.None, "Restart", () => AskRestart(true), "os-quiet");
+            m_Restart.Q<Icon>().GlyphName = "refresh-ccw"; // round to the start again; the undo arrow is another button's
+            m_Restart.name = "tutorial.restart";
+            // TRANSLATORS: Mouse-over of the button on the tutorial card that ends the tutorial. "Tutorials" is the pause menu's page
+            m_End = Ui.IconButton(IconKind.Resign, "End the tutorial (Tutorials in the pause menu takes it up again)", () => m_Run?.Abandon(), "os-quiet");
+            m_End.name = "tutorial.end";
             // TRANSLATORS: A button label in the tutorial hud, beside the none icon. Short text: keep the translation short too
             // Hints come only when asked (the maintainer's decision on #642): the bulb shows the step's hint, a second press hides it.
-            m_Hint = Ui.IconButton(IconKind.None, "Hint", ToggleHint, "os-quiet");
+            m_Hint = Ui.IconButton(IconKind.None, "Hint", ToggleHint, "os-tutorial-bulb");
             m_Hint.Q<Icon>().GlyphName = "lightbulb";
             m_Hint.name = "tutorial.hint";
-            m_Frame.Body.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_Waiting, m_Hint, Ui.Box("os-grow"), m_Skip, m_Next));
+            m_Buttons = Ui.Box("os-row", "os-tutorial-buttons").With(m_End, m_Restart, m_Waiting, Ui.Box("os-grow"), m_Hint, m_Skip, m_Next);
+            m_Frame.Body.Add(m_Buttons);
+
+            // TRANSLATORS: Mouse-over of the tick beside "Start again from the first step?". Short text: keep the translation short too
+            Button yes = Ui.IconButton(IconKind.Check, "Start again", () => m_Run?.Restart(), "os-primary");
+            yes.name = "tutorial.restart.yes";
+            // TRANSLATORS: Mouse-over of the cross beside "Start again from the first step?". Short text: keep the translation short too
+            Button no = Ui.IconButton(IconKind.Close, "Go on", () => AskRestart(false));
+            no.name = "tutorial.restart.no";
+            m_AskRow = Ui.Box("os-row", "os-tutorial-ask").With(
+                // TRANSLATORS: Asked on the tutorial card before it starts over. Short text: keep the translation short too
+                Ui.Text("Start again from the first step?", "os-tutorial-ask-text", "os-grow"), yes, no);
+            m_AskRow.SetShown(false);
+            m_Frame.Body.Add(m_AskRow);
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
+
+            m_Back = Ui.IconButton(IconKind.Graduate, null, () => m_Run?.Resume(), "os-tutorial-back");
+            m_Back.name = "tutorial.resume";
+            m_Folded = Ui.Box("os-panel", "os-tutorial-folded", "os-hidden").With(m_Back);
+            HudLayout.Place(m_Folded, HudSlot.Tutorial);
+            HudRegistry.Register(new HudPanel { Id = FoldedId, Root = m_Folded });
 
             m_Pointer = new TutorialPointer(FlyTo);
             HudRegistry.Register(new HudPanel { Id = TutorialPointer.PanelId, Root = m_Pointer.Layer });
@@ -451,9 +503,9 @@ namespace OpenSquare.UI
             }
 
             m_Run = run;
-            m_Closed = run.Abandoned;
             m_BegunRun = null;
             m_BegunStep = -1;
+            m_FlownStep = -1;
             TutorialSession.Active = run;
             // What the player did before the tutorial began (or before the save was loaded) does not count.
             m_HistoryCursor = CommandQueue.History.Count;
@@ -467,11 +519,8 @@ namespace OpenSquare.UI
         void OnChanged(TutorialRun run)
         {
             m_Dirty = true;
-            if (run.Running)
-            {
-                m_Closed = false; // Restart or Resume brings the card back
-            }
-
+            m_AskingRestart = false;
+            if (run.StepIndex != m_FlownStep) m_FlownStep = -1;
             m_NextCheck = 0f; // a new step's skip_if is judged before the card shows it
 
             TutorialProfile profile = TutorialProfile.Local;
@@ -486,25 +535,18 @@ namespace OpenSquare.UI
             }
         }
 
-        void EndOrClose()
+        /// <summary>True while a step is on screen: played, and not put aside.</summary>
+        bool Playing => m_Run != null && m_Run.Running && !m_Run.Folded;
+
+        void AskRestart(bool ask)
         {
-            if (m_Run == null)
-            {
-                return;
-            }
-
-            if (m_Run.Running)
-            {
-                m_Run.Abandon();
-            }
-
-            m_Closed = true;
+            m_AskingRestart = ask;
             m_Dirty = true;
         }
 
         /// <summary>True when the showing step lights up the HUD element with this id.</summary>
         bool IsLit(string hudId) =>
-            m_Run != null && m_Run.Running && !m_Closed && TutorialHighlight.Any(m_Run.Current, hudId, ZoneGroupOf);
+            Playing && TutorialHighlight.Any(m_Run.Current, hudId, ZoneGroupOf);
 
         static string ZoneGroupOf(string zoneId) => ZoneCatalog.Find(zoneId)?.Group;
 
@@ -543,7 +585,8 @@ namespace OpenSquare.UI
                     m_Run.PanelOpen(open);
                 }
 
-                if (Time.unscaledTime >= m_NextCheck)
+                // Put aside, the step waits for its card: what is counted meanwhile passes it then (#1998).
+                if (!m_Run.Folded && Time.unscaledTime >= m_NextCheck)
                 {
                     m_NextCheck = Time.unscaledTime + CheckEverySeconds;
                     DropRemovedStreets();
@@ -551,17 +594,17 @@ namespace OpenSquare.UI
                 }
             }
 
-            if (m_Run.Running && !m_Closed && (m_BegunRun != m_Run || m_BegunStep != m_Run.StepIndex))
+            if (Playing && (m_BegunRun != m_Run || m_BegunStep != m_Run.StepIndex))
             {
                 StepBegins();
             }
-            else if (!m_Run.Running || m_Closed)
+            else if (!Playing)
             {
                 m_BegunStep = -1;
                 m_Pointer.Show(null);
             }
 
-            ShowPlan(m_Run.Running && !m_Closed && m_Run.Current.ShowPlan);
+            ShowPlan(Playing && m_Run.Current.ShowPlan);
             if (m_Keys != KeyBindings.Current || m_KeysVersion != KeyBindings.Current.Version)
             {
                 m_Keys = KeyBindings.Current;
@@ -570,12 +613,13 @@ namespace OpenSquare.UI
             }
 
             LightPanels();
-            if (m_Run.Running)
+            if (Playing)
             {
                 KeepClearOfLit();
             }
 
-            m_Pointer.Update(Camera.main, m_Run.Running && !m_Closed && !PhotoModeControls.IsOpen);
+            m_Pointer.Update(Camera.main, Playing && !PhotoModeControls.IsOpen);
+            m_Folded.SetShown(m_Run.Running && m_Run.Folded && HudLayout.Occupant(HudSlot.Selected) == null);
 
             if (m_Dirty)
             {
@@ -588,7 +632,7 @@ namespace OpenSquare.UI
         /// A step begins (or the card comes back on it): the hint is put
         /// away, the place it names is found once (so the pointer does not
         /// wander), and the camera flies there if the step asks and no tool is
-        /// in hand.
+        /// in hand (not when the card only comes back from being put aside).
         /// </summary>
         void StepBegins()
         {
@@ -620,10 +664,12 @@ namespace OpenSquare.UI
             }
 
             m_Pointer.Show(at);
-            if (at.HasValue && step.Camera && !ToolCoordinator.ToolInHand)
+            if (at.HasValue && step.Camera && m_FlownStep != m_BegunStep && !ToolCoordinator.ToolInHand)
             {
                 FlyTo(at.Value);
             }
+
+            m_FlownStep = m_BegunStep;
         }
 
         /// <summary>Draws the land-use plan while wanted, unless another map is on screen; takes it away again.</summary>
@@ -663,7 +709,7 @@ namespace OpenSquare.UI
 
         void Refresh()
         {
-            bool shown = !m_Closed && (m_Run.Running || m_Run.Finished);
+            bool shown = m_Run.CardUp;
             if (shown && !m_Frame.IsOpen)
             {
                 m_Frame.Open();
@@ -675,15 +721,24 @@ namespace OpenSquare.UI
                 m_Hiding = false;
             }
 
+            int total = m_Run.Tutorial.Steps.Count;
             if (!shown)
             {
+                if (m_Run.Folded) RefreshFolded(total);
                 return;
             }
 
-            int total = m_Run.Tutorial.Steps.Count;
+            m_AskRow.SetShown(m_AskingRestart);
+            m_Buttons.SetShown(!m_AskingRestart);
+            m_KeyPictures.Clear();
+            m_End.SetShown(!m_Run.Finished);
+            // TRANSLATORS: Mouse-over of the cross on the tutorial card. Short text: keep the translation short too
+            if (m_Run.Running) Ui.LocaliseTooltip(m_Cross, "Put the lesson aside: a button here brings it back");
+            else Ui.LocaliseTooltip(m_Cross, "Close");
+
             if (m_Run.Finished)
             {
-                m_Frame.SetTitle(IconKind.Graduate, Translations.T(m_Run.Tutorial.Name));
+                m_Frame.SetTitle(IconKind.Graduate, Translations.TP(m_Run.Tutorial.PackageId, m_Run.Tutorial.Name));
                 ShowDots(total, total);
                 m_Text.text = Translations.T("Tutorial finished. Carry on with your city, or start another from Tutorials in the pause menu.");
                 m_HintText.SetShown(false);
@@ -707,6 +762,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: A tooltip in the tutorial hud. {0} is the step index; {1} is the total
             m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
             m_Text.text = TutorialText.Expand(Translations.TP(package, step.Text), TutorialSession.KeyText);
+            if (step.CameraKeys) m_KeyPictures.Add(CameraKeysView.Build(TutorialSession.KeyText));
             bool hasHint = !string.IsNullOrEmpty(step.Hint);
             m_Hint.SetShown(hasHint);
             m_Hint.SetSelected(hasHint && m_HintShown);
@@ -718,7 +774,16 @@ namespace OpenSquare.UI
             m_Restart.SetShown(m_Run.StepIndex > 0);
         }
 
-        /// <summary>One dot for each step: the ones done and this one filled, the rest empty.</summary>
+        /// <summary>The button a card put aside leaves: the lesson's picture, its name and step on mouse-over.</summary>
+        void RefreshFolded(int total)
+        {
+            Tutorial tutorial = m_Run.Tutorial;
+            m_Back.Q<Icon>().GlyphName = GlyphPictures.Has(tutorial.Icon) ? tutorial.Icon : Tutorial.DefaultIcon;
+            // TRANSLATORS: Mouse-over of the button that brings a lesson's card back. {0} is the lesson's name; {1} is its step; {2} is how many steps it has
+            m_Back.tooltip = Translations.T("Go on with the lesson: {0} ({1} of {2})", Translations.TP(tutorial.PackageId, tutorial.Name), m_Run.StepIndex + 1, total);
+        }
+
+        /// <summary>One dot for each step: the ones done filled, this one ringed, the rest empty.</summary>
         void ShowDots(int done, int total)
         {
             if (m_Dots.childCount != total)
@@ -787,7 +852,7 @@ namespace OpenSquare.UI
         void LightPanels()
         {
             Unlight();
-            bool on = m_Run.Running && !m_Closed;
+            bool on = Playing;
             foreach (HudPanel panel in HudRegistry.Panels)
             {
                 if (on && panel.Root != null && panel.Id != PanelId && IsLit(panel.Id))

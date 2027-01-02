@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Tutorials;
 using OpenSquare.UI;
@@ -130,6 +131,89 @@ namespace OpenSquare.Tests
                 CheckDialog("prompt before leaving", view, root, toolbar, clearOfToolbar: true);
                 CheckButtons("prompt before leaving", view, prompt, ref heights);
             }
+        }
+
+        /// <summary>
+        /// Issue #1998: the goals card is away while a lesson is played or put aside, and back within seconds of its end;
+        /// loading a city whose lesson was ended shows it too. Esc and the cross never end a lesson.
+        /// </summary>
+        [UnityTest]
+        [Timeout(15 * 60 * 1000)]
+        public IEnumerator TheGoalsCardComesBackAfterALessonAndAfterALoad()
+        {
+            previousProfile = TutorialProfile.Local;
+            previousTarget = Ui.Panel.targetTexture;
+            TutorialProfile.Local = new TutorialProfile();
+            GameSetup previousSetup = GameSetup.Current;
+            bool previousCard = UserSettings.Current.SandboxGoalCard;
+            try
+            {
+                GameSetup.Current = new GameSetup { Mode = GameMode.Sandbox };
+                UserSettings.Current.SandboxGoalCard = true;
+                Tutorial lesson = TutorialSession.Installed.Find("core.tutorials/first-town");
+                Assert.That(lesson, Is.Not.Null);
+                TutorialSession.Next = lesson;
+                yield return SceneManager.LoadSceneAsync(GameFlow.CityScene);
+                yield return null;
+                yield return null;
+                Assert.That(Shown(TutorialHud.PanelId), Is.True);
+
+                HudLayout.CloseNewest(); // what Esc does to the panels
+                Assert.That(TutorialSession.Active.CardUp, Is.True, "Esc leaves the lesson alone");
+
+                Press(Root(TutorialHud.PanelId).Q<Button>("tutorial.close"));
+                yield return null;
+                yield return null;
+                Assert.That(TutorialSession.Active.Running, Is.True, "put aside, not ended");
+                Assert.That(Shown(TutorialHud.PanelId), Is.False);
+                Assert.That(Shown(TutorialHud.FoldedId), Is.True);
+                Assert.That(Shown(NextGoalsHud.PanelId), Is.False);
+
+                Press(Root(TutorialHud.FoldedId).Q<Button>("tutorial.resume"));
+                yield return null;
+                yield return null;
+                Assert.That(Shown(TutorialHud.PanelId), Is.True);
+                Assert.That(Shown(TutorialHud.FoldedId), Is.False);
+
+                Press(Root(TutorialHud.PanelId).Q<Button>("tutorial.end"));
+                yield return WaitForGoals();
+                Assert.That(Shown(TutorialHud.PanelId), Is.False);
+                Assert.That(Shown(NextGoalsHud.PanelId), Is.True, "the goals card after the lesson ended");
+
+                // As a save of this city hands it over on loading.
+                TutorialSaveState saved = TutorialSaveState.Of(TutorialSession.Active, GovernanceSession.LocalPlayer);
+                Assert.That(saved.Ended, Is.True);
+                TutorialSession.Saved = saved;
+                yield return SceneManager.LoadSceneAsync(GameFlow.CityScene);
+                yield return null;
+                yield return WaitForGoals();
+                Assert.That(TutorialSession.CanResume, Is.True, "the lesson can still be taken up");
+                Assert.That(Shown(NextGoalsHud.PanelId), Is.True, "the goals card after the load");
+            }
+            finally
+            {
+                GameSetup.Current = previousSetup;
+                UserSettings.Current.SandboxGoalCard = previousCard;
+            }
+        }
+
+        static VisualElement Root(string panel) => HudRegistry.Panels.First(p => p.Id == panel).Root;
+
+        static bool Shown(string panel) => !Root(panel).ClassListContains("os-hidden");
+
+        static void Press(Button button)
+        {
+            Assert.That(button, Is.Not.Null);
+            using var submit = NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+
+        /// <summary>The card looks every five seconds.</summary>
+        static IEnumerator WaitForGoals()
+        {
+            float until = Time.realtimeSinceStartup + 10f;
+            while (!Shown(NextGoalsHud.PanelId) && Time.realtimeSinceStartup < until) yield return null;
         }
 
         /// <summary>Lays the game's interface out for a window of this size, by drawing it into a texture (as <see cref="OffscreenShots"/> does).</summary>

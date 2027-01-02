@@ -15,7 +15,7 @@ namespace OpenSquare.UI
     /// menu, Start opens the new-game page with that tutorial chosen; from
     /// the pause menu (issue #642), Start here plays it in the running city,
     /// a lesson the city is not ready for is greyed with the reason on
-    /// mouse-over, and Resume takes up the city's ended tutorial. See
+    /// mouse-over, and Resume takes up the city's tutorial, ended or put aside. See
     /// docs/TUTORIALS.md.
     /// </summary>
     public static class TutorialsPage
@@ -40,7 +40,7 @@ namespace OpenSquare.UI
         /// <param name="inCity">
         /// True for the pause menu's page: the list read once a city
         /// (<see cref="TutorialSession.Installed"/>), Start here, the lessons'
-        /// needs, and Resume for the city's ended tutorial.
+        /// needs, and Resume for the city's tutorial, ended or put aside.
         /// </param>
         public static VisualElement Build(Action<Tutorial> start, bool inCity = false)
         {
@@ -105,7 +105,7 @@ namespace OpenSquare.UI
             return page;
         }
 
-        /// <summary>The city's ended tutorial, with Resume: back to the step it stopped on.</summary>
+        /// <summary>The city's tutorial, ended or put aside, with Resume: back to the step it stopped on.</summary>
         static VisualElement ResumeItem(TutorialRun run, Action<Tutorial> start)
         {
             Tutorial t = run.Tutorial;
@@ -114,7 +114,10 @@ namespace OpenSquare.UI
             var text = Ui.Box("os-col", "os-grow");
             text.Add(Ui.Raw(Translations.TP(t.PackageId, t.Name), "os-list-item-title"));
             // TRANSLATORS: A text in the tutorials page (element os-tiny). {0} is the min; {1} is the count
-            text.Add(Ui.Raw(Translations.T("Ended at step {0} of {1}", Math.Min(run.StepIndex + 1, t.Steps.Count), t.Steps.Count), "os-tiny", "os-faint"));
+            string ended = Translations.T("Ended at step {0} of {1}", Math.Min(run.StepIndex + 1, t.Steps.Count), t.Steps.Count);
+            // TRANSLATORS: A text in the tutorials page. {0} is the min; {1} is the steps
+            string reached = Translations.T("Reached step {0} of {1}", Math.Min(run.StepIndex + 1, t.Steps.Count), t.Steps.Count);
+            text.Add(Ui.Raw(run.Abandoned ? ended : reached, "os-tiny", "os-faint"));
             item.Add(text);
             // TRANSLATORS: A button label in the tutorials page (element os-primary). Short text: keep the translation short too
             Button resume = Ui.Button("Resume", () =>
@@ -182,8 +185,9 @@ namespace OpenSquare.UI
             {
                 // Greyed, the reason on mouse-over: on the row, as a disabled button shows no tooltip.
                 button.SetEnabled(false);
+                item.AddToClassList("os-lesson-locked");
                 item.tooltip = refusal;
-                text.Add(Ui.Raw(refusal, "os-tiny", "os-dim"));
+                text.Add(Ui.Raw(refusal, "os-lesson-reason"));
             }
 
             item.Add(button);

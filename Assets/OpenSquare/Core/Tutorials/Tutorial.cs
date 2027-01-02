@@ -72,6 +72,9 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>True when the land-use plan is drawn on the map while the step shows (<c>plan = true</c>).</summary>
         public bool ShowPlan { get; internal set; }
 
+        /// <summary>True when the card shows the keys and mouse moves of the camera as pictures (<c>camera_keys = true</c>).</summary>
+        public bool CameraKeys { get; internal set; }
+
         /// <summary>A hint, English, shown only when the player asks for it (the bulb on the card); empty for none.</summary>
         public string Hint { get; internal set; } = string.Empty;
 
@@ -284,6 +287,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             step.ShowPlan = ReadBool(table, "plan", where);
+            step.CameraKeys = ReadBool(table, "camera_keys", where);
             step.Open = ReadString(table, "open", where);
             if (step.Open != null && step.Open.Trim().Length == 0)
             {

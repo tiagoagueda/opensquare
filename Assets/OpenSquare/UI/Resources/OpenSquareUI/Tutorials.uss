@@ -1,0 +1,70 @@
+/* Tutorials and the goals card (issue #1998). Loaded after Panels.uss (Ui.Styles). */
+
+/* A dot for each step: done ones full, this one ringed, those to come empty. */
+.os-tutorial .os-tutorial-dots { align-items: center; }
+.os-tutorial .os-tutorial-dot.os-done { background-color: var(--os-accent); }
+.os-tutorial .os-tutorial-dot.os-now {
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    border-width: 3px;
+    border-color: var(--os-text);
+    background-color: var(--os-accent);
+}
+
+/* The bulb of a step with a hint stands out from the quiet buttons beside it. */
+.os-root .unity-button.os-icon-button.os-tutorial-bulb {
+    border-width: 1px;
+    border-color: var(--os-accent);
+    background-color: var(--os-accent-tint);
+    color: var(--os-accent);
+}
+.os-root .unity-button.os-icon-button.os-tutorial-bulb:hover { background-color: var(--os-accent-dark); }
+.os-root .unity-button.os-icon-button.os-tutorial-bulb.os-selected { background-color: var(--os-accent); color: var(--os-on-accent); }
+
+.os-tutorial-ask { align-items: center; margin-top: 8px; }
+.os-root .os-tutorial-ask-text { white-space: normal; flex-shrink: 1; font-size: 15px; }
+
+/* The lesson put aside: one button in the card's corner. */
+.os-tutorial-folded { padding: 4px; border-width: 2px; border-color: var(--os-accent); }
+.os-root .unity-button.os-icon-button.os-tutorial-back { width: 44px; height: 44px; margin: 0; }
+.os-tutorial-back > .os-icon { width: 28px; height: 28px; color: var(--os-accent); }
+
+/* The camera's keys and mouse moves as pictures (CameraKeysView). */
+.os-camera-keys { align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.os-camera-keys-group { align-items: center; margin-right: 12px; margin-bottom: 4px; }
+.os-keycap-cross { align-items: center; margin-right: 8px; }
+.os-keycap {
+    min-width: 26px;
+    height: 26px;
+    margin: 1px;
+    padding: 0 4px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    border-width: 1px;
+    border-bottom-width: 3px;
+    border-color: var(--os-hover-line);
+    background-color: var(--os-panel-3);
+}
+.os-root .os-keycap-text { font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; }
+.os-mouse {
+    width: 22px;
+    height: 30px;
+    margin-left: 10px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: var(--os-dim);
+}
+.os-mouse-button { position: absolute; right: 0; top: 0; width: 9px; height: 12px; border-top-right-radius: 8px; }
+.os-mouse-roller { position: absolute; left: 7px; top: 4px; width: 4px; height: 8px; border-radius: 2px; background-color: var(--os-dim); }
+.os-mouse-right > .os-mouse-button { background-color: var(--os-accent); }
+.os-mouse-wheel > .os-mouse-roller { background-color: var(--os-accent); }
+
+/* A lesson that cannot start yet: greyed, the reason still readable. */
+.os-lesson-locked > .os-icon { opacity: 0.4; }
+.os-lesson-locked .os-list-item-title, .os-lesson-locked .os-note { opacity: 0.5; }
+.os-root .os-lesson-reason { font-size: 13px; white-space: normal; color: var(--os-warn); }
+
+/* An idea's tool that cannot be used yet. */
+.os-goals .unity-button.os-locked { opacity: 0.4; }

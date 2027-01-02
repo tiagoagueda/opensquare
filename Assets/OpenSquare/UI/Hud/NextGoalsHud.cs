@@ -72,7 +72,8 @@ namespace OpenSquare.UI
     /// for each one met (<see cref="ObjectiveCard"/>, issue #477); in a
     /// sandbox up to three soft suggestions from the city's state
     /// (<see cref="NextGoals"/>), each dismissable, the card too. It steps
-    /// aside for a tutorial and for the selected card. In any game, above the
+    /// aside for a tutorial being played and for the selected card. Each has a
+    /// button that takes the tool that does it in hand (<see cref="ToolPick"/>). In any game, above the
     /// suggestions, the player's party's open promises as goals with progress
     /// bars (issue #657). In a career game, at the top, the next step with a
     /// bar of residents (issue #647); in a game with state challenges, the
@@ -145,8 +146,9 @@ namespace OpenSquare.UI
             m_NextLook = 0f;
         }
 
+        /// <summary>Not while a lesson is played or its last card is up (#1998), nor under the selected card.</summary>
         static bool RoomForCard() =>
-            !GameSession.IsScenarioEditor && TutorialSession.Active == null && HudLayout.Occupant(HudSlot.Selected) == null;
+            !GameSession.IsScenarioEditor && !(TutorialSession.Active?.HoldsCorner ?? false) && HudLayout.Occupant(HudSlot.Selected) == null;
 
         /// <summary>A scenario game (not its editor) with objectives, and the player has not hidden them.</summary>
         bool ObjectivesWanted() =>
@@ -209,7 +211,7 @@ namespace OpenSquare.UI
             List<Promise> promises = m_OpenPromises > 0 && politics != null ? politics.OpenPlayerPromises() : new List<Promise>();
 
             // Built again only when what it says changes, so a button is not replaced under the pointer.
-            var says = new List<string>(goals.ConvertAll(g => g.Id + " " + g.Text));
+            var says = new List<string>(goals.ConvertAll(g => g.Id + " " + g.Text + " " + ToolPick.Of(g.Tools)?.Id + " " + ToolPick.Of(g.Tools)?.Locked));
             if (career.HasValue) says.Add(career.Value.Says);
             foreach (ChallengeEntry c in challenges) says.Add(ChallengeViews.Says(book, c));
             foreach (GoalCard c in cards) says.Add(GoalCardViews.Says(c));
@@ -372,6 +374,7 @@ namespace OpenSquare.UI
                     row.Add(show);
                 }
 
+                if (ToolPick.Of(g.Tools) is ToolPick pick) row.Add(ToolButton(g, pick));
                 row.Add(Ui.IconButton(IconKind.Close, "Not this one", () =>
                 {
                     m_Dismissed.Add(g.Id);
@@ -379,6 +382,22 @@ namespace OpenSquare.UI
                 }, "os-quiet"));
                 m_Root.Add(row);
             }
+        }
+
+        /// <summary>The picture of the tool that does it; a click takes it in hand. Greyed with the reason while it is locked.</summary>
+        static Button ToolButton(NextGoal goal, ToolPick pick)
+        {
+            // Asked again on the click: what was free a moment ago may not be now.
+            var button = Ui.Plain(new Button(() =>
+            {
+                if (ToolPick.Of(goal.Tools) is ToolPick now && now.Locked == null) now.Take();
+            }));
+            button.AddToClassList("os-icon-button");
+            button.EnableInClassList("os-locked", pick.Locked != null);
+            button.name = "goals.tool." + goal.Id; // for scripted runs (-osuiscript)
+            button.Add(pick.Picture());
+            button.tooltip = pick.Locked ?? pick.Name;
+            return button;
         }
 
         // ---------- Career (issue #647) ----------

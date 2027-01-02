@@ -588,6 +588,7 @@ namespace OpenSquare.Tests
                 w.Write(0);
                 w.Write(0);
                 w.Write(0); // no streets
+                w.Write(false); // not put aside
             }));
             Assert.That(far.ToRun(Catalog(), 0), Is.Null);
         }
@@ -668,6 +669,75 @@ namespace OpenSquare.Tests
             facts.Known["zone-here-jobs"] = new TutorialPoint(1, 2);
             Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("zone-here-jobs"), facts), Is.EqualTo(new TutorialPoint(1, 2)));
             Assert.That(Catalog("name = \"x\"\n[a]\ntext = \"t\"\nplace = \"zone-here-jobs\"\n").Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheCrossPutsALessonAsideAndItsButtonBringsItBack()
+        {
+            Tutorial t = Catalog("name = \"x\"\n[tool]\ntext = \"t\"\ntool = \"road.straight\"\n" +
+                "[roads]\ntext = \"t\"\ncondition = \"roads_built >= 1\"\n[read]\ntext = \"t\"\nskip_if = \"power_sources >= 1\"\n[end]\ntext = \"t\"\n").All.Single();
+            var run = new TutorialRun(t);
+            int changes = 0;
+            run.Changed += _ => changes++;
+            Assert.That(run.CardUp && run.HoldsCorner && !run.CanResume, Is.True);
+
+            run.PutAside();
+            Assert.That(run.Folded, Is.True);
+            Assert.That(run.Running, Is.True, "put aside, not ended");
+            Assert.That(run.Abandoned, Is.False);
+            Assert.That(run.CardUp, Is.False);
+            Assert.That(run.HoldsCorner, Is.True, "its button is there");
+            Assert.That(run.CanResume, Is.True);
+            Assert.That(changes, Is.EqualTo(1));
+            run.PutAside();
+            Assert.That(changes, Is.EqualTo(1), "already aside");
+
+            // What the player does meanwhile counts, but no step goes by unseen.
+            run.ToolTurnedOn("road.straight");
+            run.StreetBuilt(Line(1));
+            Assert.That(run.Check(Stats(("power_sources", 1))), Is.Zero);
+            Assert.That(run.Current.Id, Is.EqualTo("tool"));
+
+            run.Resume();
+            Assert.That(run.CardUp, Is.True);
+            Assert.That(run.Check(Stats(("power_sources", 1))), Is.EqualTo(3), "both done, one left out");
+            Assert.That(run.Current.Id, Is.EqualTo("end"));
+
+            // Ended from aside or not, the corner is free; finished, once its card is closed.
+            run.PutAside();
+            run.Abandon();
+            Assert.That(run.Folded || run.CardUp || run.HoldsCorner, Is.False);
+            run.Resume();
+            run.Next();
+            Assert.That(run.Finished && run.CardUp && run.HoldsCorner, Is.True);
+            run.PutAside();
+            Assert.That(run.CardUp || run.HoldsCorner || run.CanResume, Is.False);
+            run.Restart();
+            Assert.That(run.CardUp, Is.True);
+        }
+
+        [Test]
+        public void ALessonPutAsideOrEndedComesBackSoFromASave()
+        {
+            TutorialCatalog catalog = Catalog();
+            var run = new TutorialRun(catalog.All[0], startStep: 1);
+            run.PutAside();
+            TutorialSaveState read = Read(Bytes(TutorialSaveState.Of(run, 0)));
+            TutorialRun back = read.ToRun(catalog, 0);
+            Assert.That(back.Folded && back.HoldsCorner && !back.CardUp, Is.True);
+            Assert.That(back.StepIndex, Is.EqualTo(1));
+
+            run.Abandon();
+            back = Read(Bytes(TutorialSaveState.Of(run, 0))).ToRun(catalog, 0);
+            Assert.That(back.Abandoned && back.CanResume, Is.True);
+            Assert.That(back.Folded || back.HoldsCorner, Is.False, "an ended lesson leaves the corner to the goals");
+        }
+
+        [Test]
+        public void AStepMayShowTheCamerasKeys()
+        {
+            Tutorial t = Catalog("name = \"x\"\n[a]\ntext = \"t\"\ncamera_keys = true\n[b]\ntext = \"t\"\n").All.Single();
+            Assert.That(t.Steps.Select(s => s.CameraKeys), Is.EqualTo(new[] { true, false }));
         }
 
         static List<TutorialPoint> Line(float z) => new List<TutorialPoint> { new TutorialPoint(1, z), new TutorialPoint(3, z), new TutorialPoint(5, z), new TutorialPoint(7, z) };

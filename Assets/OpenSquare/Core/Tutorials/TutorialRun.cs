@@ -455,12 +455,31 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>True once the player ended the tutorial early.</summary>
         public bool Abandoned { get; private set; }
 
-        /// <summary>True while a step is showing.</summary>
+        /// <summary>True while it is being played, its card folded or not.</summary>
         public bool Running => !Finished && !Abandoned;
+
+        /// <summary>
+        /// True while the player has put the card aside (#1998). What the
+        /// player does still counts, but no step is passed or left out until
+        /// the card is back, so nothing it says is missed.
+        /// </summary>
+        public bool Folded { get; private set; }
+
+        /// <summary>True once the player closed the card that says it is finished.</summary>
+        public bool Dismissed { get; private set; }
+
+        /// <summary>True while the card is up: a step, or the word that it is finished.</summary>
+        public bool CardUp => (Running && !Folded) || (Finished && !Dismissed);
+
+        /// <summary>True while it needs the HUD's corner, as the card or the button that brings it back; then the goals card steps aside.</summary>
+        public bool HoldsCorner => Running || CardUp;
+
+        /// <summary>True when it stopped or was put aside and can be taken up where it was.</summary>
+        public bool CanResume => !Finished && (Abandoned || Folded);
 
         public TutorialStep Current => Running ? Tutorial.Steps[StepIndex] : null;
 
-        /// <summary>Raised after the step changes, the tutorial finishes, restarts or is ended.</summary>
+        /// <summary>Raised after the step changes, the card is put aside or comes back, and the tutorial finishes, restarts or is ended.</summary>
         public event Action<TutorialRun> Changed;
 
         public TutorialRun(Tutorial tutorial, int startStep = 0)
@@ -624,12 +643,13 @@ namespace OpenSquare.Core.Tutorials
         /// Moves past every step that is done, so a player ahead of the
         /// tutorial is not held back, and leaves out a step whose
         /// <see cref="TutorialStep.SkipIf"/> holds as it begins (judged once,
-        /// at the first check of the step). Returns how many steps were passed.
+        /// at the first check of the step). Returns how many steps were passed;
+        /// none while the card is folded.
         /// </summary>
         public int Check(Func<string, double?> read)
         {
             int passed = 0;
-            while (Running)
+            while (Running && !Folded)
             {
                 if (!m_SkipJudged)
                 {
@@ -676,6 +696,8 @@ namespace OpenSquare.Core.Tutorials
         {
             StepIndex = 0;
             Abandoned = false;
+            Folded = false;
+            Dismissed = false;
             m_ToolSeen = false;
             m_OpenSeen = false;
             m_SkipJudged = false;
@@ -684,23 +706,48 @@ namespace OpenSquare.Core.Tutorials
             Changed?.Invoke(this);
         }
 
-        /// <summary>Takes an ended tutorial up again at the step it ended on (the pause menu's Resume).</summary>
-        public void Resume()
+        /// <summary>
+        /// The card's cross: a step folds to the button that brings it back,
+        /// a finished tutorial's card goes for good. Never ends a tutorial.
+        /// </summary>
+        public void PutAside()
         {
-            if (!Abandoned || Finished)
+            if (!CardUp)
             {
                 return;
             }
 
-            Abandoned = false;
-            m_ToolSeen = false;
-            m_OpenSeen = false;
-            m_SkipJudged = false;
+            if (Finished) Dismissed = true;
+            else Folded = true;
             Changed?.Invoke(this);
         }
 
-        /// <summary>Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended.</summary>
-        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended, IEnumerable<TutorialStreet> streets = null)
+        /// <summary>
+        /// Takes a tutorial put aside or ended up again at its step (the
+        /// folded card's button, the pause menu's Resume). One that was put
+        /// aside keeps what the step has seen since.
+        /// </summary>
+        public void Resume()
+        {
+            if (!CanResume)
+            {
+                return;
+            }
+
+            if (Abandoned)
+            {
+                Abandoned = false;
+                m_ToolSeen = false;
+                m_OpenSeen = false;
+                m_SkipJudged = false;
+            }
+
+            Folded = false;
+            Changed?.Invoke(this);
+        }
+
+        /// <summary>Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended or put aside.</summary>
+        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended, IEnumerable<TutorialStreet> streets = null, bool folded = false)
         {
             m_Streets.Clear();
             if (streets != null) m_Streets.AddRange(streets);
@@ -717,6 +764,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             Abandoned = ended && !Finished;
+            Folded = folded && Running;
         }
 
         /// <summary>Ends the tutorial where it is.</summary>
@@ -728,6 +776,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             Abandoned = true;
+            Folded = false;
             Changed?.Invoke(this);
         }
 

@@ -221,22 +221,6 @@ namespace OpenSquare.UI
             World world = World.DefaultGameObjectInjectionWorld;
             bool open = world != null && world.IsCreated;
             bool Unlocked(string feature) => string.IsNullOrEmpty(feature) || !open || RulesStateAccess.IsUnlocked(world.EntityManager, feature);
-            // The toolbar's own rule (#602, HudAvailability), so the search greys what the toolbar does.
-            string Why(string translatedName, string feature, string toolId, string permission, string refusal = null)
-            {
-                permission ??= ToolPermissions.For(toolId);
-                return HudAvailability.Of(false, Unlocked(feature), refusal, GovernanceSession.LocalMay(permission) || RegionalOffice.LocalMayAsRegion(permission), permission) switch
-                {
-                    HudBlock.None => null,
-                    HudBlock.Locked => Hud.LockedBecause(translatedName, Scripting.GameAchievements.WhyLocked(world.EntityManager, feature)),
-                    // TRANSLATORS: A text in the tool search box. {0} is the translated name; {1} is the t
-                    HudBlock.Refused => Translations.T("{0} ({1})", translatedName, Translations.T(refusal)),
-                    // TRANSLATORS: A text in the tool search box. {0} is the translated name
-                    HudBlock.States => Translations.T("{0} (the state's)", translatedName),
-                    _ => Hud.NotYoursTool(translatedName, toolId),
-                };
-            }
-
             // The dock's tab it is in, by name (#460): "Rail", "Electricity".
             string GroupName(string category, string tab)
             {
@@ -251,7 +235,7 @@ namespace OpenSquare.UI
                 entries.Add(new HudSearchEntry
                 {
                     Kind = HudSearchKind.Tool, Id = tool.Id, Name = name, EnglishName = tool.Name, Group = GroupName(tool.Category, tool.Tab),
-                    Locked = Why(name, tool.Feature, tool.Id, null, tool.Refusal?.Invoke()), Target = tool,
+                    Locked = ToolPick.WhyNot(name, tool.Feature, tool.Id, null, tool.Refusal?.Invoke()), Target = tool,
                 });
             }
 
@@ -261,7 +245,7 @@ namespace OpenSquare.UI
                 string lockedWhy = option.LockedWhy?.Invoke(); // null: nothing locks it now (a service type's, #828)
                 string locked = lockedWhy != null
                     ? Hud.LockedBecause(name, lockedWhy)
-                    : Why(name, option.Feature, option.Id, option.Permission?.Invoke(), option.Refusal?.Invoke());
+                    : ToolPick.WhyNot(name, option.Feature, option.Id, option.Permission?.Invoke(), option.Refusal?.Invoke());
                 entries.Add(new HudSearchEntry
                 {
                     Kind = HudSearchKind.Option, Id = option.Id, Name = name, EnglishName = option.Name, Group = GroupName(option.Category, option.Tab),
