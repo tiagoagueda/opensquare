@@ -136,7 +136,7 @@ namespace OpenSquare.UI
             var page = Ui.Box("os-col", "os-grow");
             // TRANSLATORS: A label in the settings page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Settings", "os-h2"));
-            page.Add(Ui.TabView(new List<(Tab, string)>(Tabs),
+            TabView tabs = Ui.TabView(new List<(Tab, string)>(Tabs),
                 tab ?? s_LastTab,
                 (t, body) =>
                 {
@@ -158,7 +158,14 @@ namespace OpenSquare.UI
                 },
                 t => s_LastTab = t,
                 // "Accessibility" is a map lens too, how easily places are reached: the tab has its own context (#1997).
-                english => english == "Accessibility" ? Translations.TC("settings tab", english) : Translations.T(english)));
+                english => english == "Accessibility" ? Translations.TC("settings tab", english) : Translations.T(english));
+            // The tabs' names, for scripted runs (-osuiscript): settings.tab.accessibility...
+            foreach (UnityEngine.UIElements.Tab t in tabs.Query<UnityEngine.UIElements.Tab>().ToList())
+            {
+                t.tabHeader.name = "settings.tab." + ((Tab)t.userData).ToString().ToLowerInvariant();
+            }
+
+            page.Add(tabs);
             return page;
         }
 

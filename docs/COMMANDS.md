@@ -532,7 +532,7 @@ Given to the game's executable, for scripted checks.
 | `-oscamerademo` | Cars, residents and a tower to follow, until traffic and people arrive |
 | `-ostransportdemo` | With `-osdemo`: multi-storey, underground and surface car parks, a bus depot, four stops, a bus line with three buses and 400 car trips that park |
 | `-osfollow kind[,view]` | Follow a `vehicle`, `citizen` or `building` near the view; view `orbit`, `chase` or `eyes` |
-| `-osuipage new\|editor\|load\|content\|achievements\|tutorials\|settings\|credits` | Open a menu page (`mods` still opens Content; `editor` is the Scenario editor) |
+| `-osuipage new\|editor\|load\|content\|achievements\|tutorials\|settings\|credits\|first-start` | Open a menu page (`mods` still opens Content; `editor` is the Scenario editor; `first-start` is the screen of the very first start, which a scripted launch otherwise never shows) |
 | `-osuitab real\|generated\|existing` | Open a new-game tab |
 | `-osuitab interface\|accessibility\|graphics\|camera\|sound\|music\|keys` | Open a settings tab (with `-osuipage settings`) |
 | `-osuitab licence\|credits\|thirdparty\|support` | Open a credits tab (with `-osuipage credits`) |

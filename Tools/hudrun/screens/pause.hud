@@ -22,4 +22,21 @@ wait 1
 key Escape
 wait 1
 shot pause-closed.png
+note Larger text (#1997): chosen in the pause menu's settings, then the status bar, the treasury and the menu
+key Escape
+wait 1
+press pause.settings
+press settings.tab.accessibility
+press settings.textsize#2
+wait 1
+shot larger-settings.png
+key Escape
+wait 1
+press status.money
+wait 1
+shot larger-treasury.png
+press status.money
+key Escape
+wait 1
+shot larger-pause-menu.png
 quit

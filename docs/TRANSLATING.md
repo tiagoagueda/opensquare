@@ -133,6 +133,7 @@ them apart and each gets its own translation:
 | `unit` | Unit symbols around a number: `{0} km`, `{0} ft`, `{0} km/h`. Change only if your language writes them differently |
 | `month`, `weekday` | Month names and short day names |
 | `date` | The order of a date's parts, e.g. `{0} {1} {2} {3}` is weekday, day, month, year: write `{0}, {1} de {2} de {3}` for "qui, 1 de janeiro de 2026" |
+| `settings tab` | A tab of the Settings page whose word also means something else ("Accessibility" is a map lens too) |
 | `verb` and others | Added by programmers where a word is ambiguous |
 
 **Notes for translators** appear as `#.` lines above a text (Weblate shows

@@ -2315,12 +2315,24 @@ as it is made), so a change shows at once with nothing rebuilt:
 | Deuteranopia, Protanopia | `os-pal-deuteranopia`, `os-pal-protanopia` | the tokens that carry a meaning (`--os-on`, `--os-warn`, `--os-danger`, `--os-info`) move to colours that stay apart |
 | Tritanopia | `os-pal-tritanopia` | the same, for blue-yellow |
 | High contrast | `os-pal-contrast` | black ground, white text and lines, brighter accents; button hover and pressed shades follow |
-| Large, Larger | `os-text-large`, `os-text-larger` | the root text size and the shared classes (`os-small`, `os-note`, `os-tiny`, `os-h1` to `os-h3`) grow by 15 % or 30 % |
+| Large, Larger | `os-text-large`, `os-text-larger` | the text size tokens `--os-size-*` grow (about 15 % or 30 %) |
 
 The rules are the palettes block under `:root` in `Common.uss`. A rule in any
 sheet that uses `var(--os-...)` follows the palette for free; one with a literal
-colour does not, and a rule with a `font-size` of its own does not follow the
-text size. Colours drawn in C# (map lenses, charts) ask
+colour does not.
+
+**Text sizes** (#1997) are eight tokens in `Common.uss`: `--os-size-tiny` 13,
+`-small` 14, `-body` 15, `-heading` 17, `-title` 20, `-figure` 24, `-display`
+30 and `-hero` 64 px, redefined for Large and Larger. Every sheet uses them: a
+test (`UiTextSizeTests`) refuses a plain `font-size`, and 13 px is the
+smallest. Red words use `--os-danger-text`, set in each palette to read at
+4.5:1 or better on `--os-panel` and `--os-panel-2`; bars, icons and grounds
+keep `--os-danger`.
+
+**At least 9 real pixels** (`Core/Setup/TextFit.cs`). In a small window the
+text size is raised first, never below the one chosen; if Larger is still too
+small, the whole interface is drawn bigger, up to 200 %. The saved settings do
+not change. It is off in batch runs without a window. Colours drawn in C# (map lenses, charts) ask
 `Core/Setup/ColourPalettes.cs`: `ColourPalettes.Ramp(t)` for a number from low
 to high and `ColourPalettes.Series(i)` for the i-th line of a chart, both in the
 palette in force (`ColourPalettes.Current`, set by `UserSettings.Apply`). The
@@ -2838,6 +2850,14 @@ panel). Map mode legends add the same button beside Hide. The tool search lists
 pages in a "Guide" group. Text is plain labels: a package's page can never add
 a tag.
 
+## The first start
+
+The very first start, when there is no settings file, shows one screen over the
+main menu (`UI/Menu/FirstStartPage.cs`, `FirstStart.uss`): text size and
+colours over a live sample. **Skip** leaves things as they were, **Done** saves.
+A launch with any `-os...` switch, or a batch run, does not show it;
+`-osuipage first-start` shows it for a picture.
+
 ## Settings and accessibility
 
 Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented
@@ -2860,7 +2880,7 @@ same.
 
 - **General**: language (a dropdown: English and every installed translation at least half translated, see [TRANSLATING.md](TRANSLATING.md); one less translated is listed greyed with its share on hover, unless it is in use (#1509), and widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), multiplayer (save the city when it goes out of sync, [MULTIPLAYER.md](MULTIPLAYER.md#desync-detection)), map data servers.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
-- **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
+- **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`; `settings.textsize` for scripts, its tab `settings.tab.accessibility`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: **Screen** (issues #1220, #1268): **Window mode** (Windowed, Borderless, Exclusive, Maximized; `UserSettings.WindowMode`, Borderless by default), **Monitor** (only with more than one), **Resolution** (Borderless and Exclusive only) and **Refresh rate** (Exclusive only), see "Window mode, monitor and refresh rate" below; then vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
@@ -2882,6 +2902,7 @@ Issue #1268 replaced the *Full screen* checkbox. The choices, in `UserSettings`:
 The stylesheets are the one place for the look (maintainer's decision, 23 November 2026): `UI/Resources/OpenSquareUI/`: `Common.uss` (the colour tokens at its top,
 buttons, fields, menus), `Hud.uss` (top bar, toolbar, submenus, timeline,
 console) and `Panels.uss` (in-game panels and windows), with `os-` classes,
+then `Menu.uss` (the pause menu's pages), `FirstStart.uss` and `Tutorials.uss`,
 added in that order (`Ui.Styles`), so a later rule wins as in one sheet. C# adds classes (`Ui.Box("os-row")`, `.Classes(...)`,
 `AddToClassList`); it sets `element.style` only for what is computed while
 playing: positions, a bar's length, a colour from the data (a line's
