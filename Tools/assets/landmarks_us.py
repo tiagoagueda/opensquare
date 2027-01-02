@@ -652,6 +652,7 @@ BB_PROMENADE = 5.5                               # the promenade over the roads 
 BB_TRUSS = 5.0                                   # estimate
 BB_SADDLE = 80.0                                 # estimate
 BB_CABLES = (12.4, 2.9)                          # the four cables' planes, either side (estimate)
+BB_BROOKLYN_X, BB_MANHATTAN_X = 7.5, 9.55         # the middle of each roadway's free width
 BB_BIKE_X = 4.6                                  # the bicycle path's centre line (OSM)
 BB_PATH_X = 4.1                                  # the promenade's branches round the towers (OSM)
 
@@ -825,14 +826,19 @@ def bb_tables(at):
     ts = cuts_between(0.0, BB_END, 40.0, list(BB_TOWERS) + [BB_ANCHOR_B[1], BB_ANCHOR_M[0]])
     deck = [(t - tm, bb_road(t) - BB_TRUSS) for t in ts]
     line = cuts_between(0.0, BB_END, 40.0, [BB_MID])
-    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 3]"],
-            [(0.0, bb_road(t), t - tm) for t in line])
+    # One deck a roadway, each one way: one deck in the middle would drive its third lane down the gap under the promenade
+    # (#1601). +x is the right of a line towards Manhattan. Brooklyn-bound: x -12.55 to -2.4, its line towards Brooklyn;
+    # Manhattan-bound: two narrower lanes clear of the cycle path's barrier, x 6.6 to 12.55.
+    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [3, 0]", "lane_width_m = 3.0"],
+            [(-BB_BROOKLYN_X, bb_road(t), t - tm) for t in reversed(line)])
+    back = ("road-manhattan", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 0]", "lane_width_m = 2.9"],
+            [(BB_MANHATTAN_X, bb_road(t), t - tm) for t in line])
     bike = ("cycle", ['network = "path"', 'preset = "core.cycle-track"'],
             [(BB_BIKE_X, bb_road(t), t - tm) for t in line])
     pline = cuts_between(0.0, BB_END, 40.0, [p + d for p in BB_TOWERS for d in (-30.0, -12.0, 12.0, 30.0)])
     prom = ("path-promenade", ['network = "path"', 'preset = "core.footpath"'],
             [(bb_promenade_x(t), bb_road(t) + BB_PROMENADE, t - tm) for t in pline])
-    return bridge_tables(at, solids, deck, BB_HALF, BB_TRUSS + 1.0, [road, bike, prom])
+    return bridge_tables(at, solids, deck, BB_HALF, BB_TRUSS + 1.0, [road, bike, prom, back])
 
 
 register_piece(

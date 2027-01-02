@@ -218,16 +218,24 @@ namespace OpenSquare.Tests
             Assert.That(a.WidthMetres, Is.EqualTo(31).Within(1));
             Assert.That(a.DepthMetres, Is.GreaterThan(250));
             // Decks read in name order: the public walk on the spine's top (OSM way 332163730), then the road.
-            Assert.That(a.Decks.Select(d => d.Name), Is.EqualTo(new[] { "path-spine", "road" }));
+            Assert.That(a.Decks.Select(d => d.Name), Is.EqualTo(new[] { "path-spine", "road", "road-back" }));
             StructureDeck walk = a.Decks[0], road = a.Decks[1];
             Assert.That(walk.Network, Is.EqualTo(DeckNetwork.Path));
             Assert.That(walk.Preset, Is.EqualTo("core.shared-path"), "people walking and cycling");
             Assert.That(walk.Line[0].Y, Is.EqualTo(13.6).Within(0.01), "on the spine, 1.6 m above the road");
             Assert.That(walk.Line[1].Z - walk.Line[0].Z, Is.EqualTo(191.1).Within(0.5));
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
-            Assert.That(road.Preset, Is.EqualTo("core.avenue"));
-            Assert.That(road.LanesForward, Is.EqualTo(3));
-            Assert.That(road.LanesBackward, Is.EqualTo(3));
+            // One road each way, either side of the spine (#1601).
+            StructureDeck back = a.Decks[2];
+            foreach (StructureDeck way in new[] { road, back })
+            {
+                Assert.That(way.Preset, Is.EqualTo("core.rural-road"), way.Name);
+                Assert.That(way.LanesForward, Is.EqualTo(3), way.Name);
+                Assert.That(way.LanesBackward, Is.EqualTo(0), way.Name);
+            }
+
+            Assert.That(back.Line[0].Z, Is.EqualTo(road.Line[road.Line.Count - 1].Z), "running the other way");
+            Assert.That(back.Line[0].X, Is.EqualTo(-road.Line[0].X));
             Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(60), "OSM: the A-8083 is signed 60 km/h");
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(253.8).Within(0.5), "abutment to abutment, as OSM's road decks run");
             // The pylon stands on the west bank at the deck's west end (OSM: the river runs from 69.1 m west of the origin),

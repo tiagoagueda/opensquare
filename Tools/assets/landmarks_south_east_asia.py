@@ -1040,18 +1040,20 @@ def lb_tables(bridge):
         # Westbound, south of the rails, the whole length (ways 163049860 and 1576542464): one lane, one way, east to west.
         "[deck-road-westbound]",
         'network = "road"',
-        'preset = "core.one-way-street"',
+        'preset = "core.rural-road"',     # one lane in the middle of its 2.5 m (#1601)
         "lanes = [1, 0]",
         "lane_width_m = 2.5",
+        "speed_kmh = 50",
         'lane_users = ["driving motorcycle+bike"]',
         f"line = {line(LB_ROAD_X, LB_RAIL, LB_T1, LB_T0)}",
         "",
         # Eastbound, north of the rails, from chainage 0 (way 452316545): one lane, one way, west to east.
         "[deck-road-eastbound]",
         'network = "road"',
-        'preset = "core.one-way-street"',
+        'preset = "core.rural-road"',     # one lane in the middle of its 2.5 m (#1601)
         "lanes = [1, 0]",
         "lane_width_m = 2.5",
+        "speed_kmh = 50",
         'lane_users = ["driving motorcycle+bike"]',
         f"line = {line(-LB_ROAD_X, LB_RAIL, LB_SOUTH0, LB_T1)}",
         "",

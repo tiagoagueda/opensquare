@@ -202,13 +202,14 @@ namespace OpenSquare.Tests
             AssetDefinition b = Assets()[Brooklyn];
             Assert.That(b.Structure.SeaDatum, Is.True);
             Assert.That(b.Structure.RoadSpeedKmh, Is.EqualTo(48), "30 mph");
-            Assert.That(b.Decks.Count, Is.EqualTo(3), "the roadways, the bike path and the promenade");
+            Assert.That(b.Decks.Count, Is.EqualTo(4), "the two roadways, the bike path and the promenade");
             // Three lanes towards Brooklyn and two towards Manhattan (OSM), the length of the bridge.
-            StructureDeck road = b.Decks.First(d => d.Network == DeckNetwork.Road);
-            Assert.That(road.Preset, Is.EqualTo("core.trunk-road"));
-            Assert.That(road.LanesForward + road.LanesBackward, Is.EqualTo(5));
-            Assert.That(new[] { road.LanesForward, road.LanesBackward }, Is.EquivalentTo(new[] { 2, 3 }));
-            Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(1210.5).Within(1));
+            // One one-way deck a roadway (#1601): towards Brooklyn, then towards Manhattan.
+            List<StructureDeck> roadways = b.Decks.Where(d => d.Network == DeckNetwork.Road).ToList();
+            Assert.That(roadways.Select(d => d.Preset), Is.All.EqualTo("core.trunk-road"));
+            Assert.That(roadways.Select(d => (d.LanesForward, d.LanesBackward)), Is.EqualTo(new[] { (3, 0), (2, 0) }));
+            StructureDeck road = roadways[1];
+            foreach (StructureDeck way in roadways) Assert.That(Math.Abs(way.Line[way.Line.Count - 1].Z - way.Line[0].Z), Is.EqualTo(1210.5).Within(1), way.Name);
             StructureDeck cycle = b.Decks.First(d => d.Preset == "core.cycle-track");
             StructureDeck promenade = b.Decks.First(d => d.Preset == "core.footpath");
             Assert.That(cycle.Network, Is.EqualTo(DeckNetwork.Path));

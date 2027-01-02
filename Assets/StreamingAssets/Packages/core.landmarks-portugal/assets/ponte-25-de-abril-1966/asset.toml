@@ -45,7 +45,7 @@ beacon = [[12.2, 191.07, -506.44], [15.67, 126.5, -506.44], [-12.2, 191.07, -506
 
 [deck-motorway]
 network = "road"
-preset = "core.motorway"
+preset = "core.trunk-road"
 lanes = [2, 2]
 lane_width_m = 3.4
 line = [[0.0, 71.01, -1198.0], [0.0, 81.27, 0.0], [0.0, 72.0, 1138.82]]

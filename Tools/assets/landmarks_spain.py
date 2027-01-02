@@ -778,6 +778,7 @@ def alamillo(m):
 
 
 UNDER = DECK_Y - 3.0
+ROAD_X = (SPINE_HALF + HALF_DECK) / 2      # the middle of each roadway
 EXTRA[ALAMILLO_ID] = "\n".join([
     "[clearance]",
     f"solids = {rows([(0.0, Z_PYLON, 6.0, 6.5, 30.0), (0.0, Z_PYLON + MAIN_SPAN, HALF_DECK - 2.0, 2.0, DECK_Y - 3.0), (0.0, Z_EAST - 4.0, HALF_DECK, 4.0, DECK_Y)])}",
@@ -796,12 +797,21 @@ EXTRA[ALAMILLO_ID] = "\n".join([
     "",
     # Its road: three lanes each way either side of the spine, at the deck's level, abutment to abutment. OSM (ways 31828385
     # and 311743582, read 8 December 2026): the A-8083, highway=secondary, motorroad=yes, three lanes each way, maxspeed 60.
+    # One deck a roadway, each one way, in the middle of its side of the spine (#1601): core.avenue's reserve is narrower
+    # than the spine, and put the inner lanes under it. Traffic on the right: towards +z on -x.
     "[deck-road]",
     'network = "road"',
-    'preset = "core.avenue"',
-    "lanes = [3, 3]",
+    'preset = "core.rural-road"',
+    "lanes = [3, 0]",
     "lane_width_m = 3.5",
-    f"line = {rows([(0.0, DECK_Y, Z_WEST), (0.0, DECK_Y, (Z_WEST + Z_EAST) / 2), (0.0, DECK_Y, Z_EAST)])}",
+    f"line = {rows([(-ROAD_X, DECK_Y, Z_WEST), (-ROAD_X, DECK_Y, (Z_WEST + Z_EAST) / 2), (-ROAD_X, DECK_Y, Z_EAST)])}",
+    "",
+    "[deck-road-back]",
+    'network = "road"',
+    'preset = "core.rural-road"',
+    "lanes = [3, 0]",
+    "lane_width_m = 3.5",
+    f"line = {rows([(ROAD_X, DECK_Y, Z_EAST), (ROAD_X, DECK_Y, (Z_WEST + Z_EAST) / 2), (ROAD_X, DECK_Y, Z_WEST)])}",
     "",
 ])
 

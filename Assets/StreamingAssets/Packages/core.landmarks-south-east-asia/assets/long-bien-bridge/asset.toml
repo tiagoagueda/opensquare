@@ -57,17 +57,19 @@ line = [[0.0, 13.5, -865.35], [0.0, 13.5, 0.0], [0.0, 13.5, 865.35]]
 
 [deck-road-westbound]
 network = "road"
-preset = "core.one-way-street"
+preset = "core.rural-road"
 lanes = [1, 0]
 lane_width_m = 2.5
+speed_kmh = 50
 lane_users = ["driving motorcycle+bike"]
 line = [[-3.8, 13.5, 865.35], [-3.8, 13.5, 0.0], [-3.8, 13.5, -865.35]]
 
 [deck-road-eastbound]
 network = "road"
-preset = "core.one-way-street"
+preset = "core.rural-road"
 lanes = [1, 0]
 lane_width_m = 2.5
+speed_kmh = 50
 lane_users = ["driving motorcycle+bike"]
 line = [[3.8, 13.5, -825.25], [3.8, 13.5, 20.05], [3.8, 13.5, 865.35]]
 

@@ -47,7 +47,7 @@ deck_depth_m = 6.5
 
 [deck-road]
 network = "road"
-preset = "core.motorway"
+preset = "core.trunk-road"
 lanes = [4, 4]
 lane_width_m = 3.0
 speed_kmh = 80

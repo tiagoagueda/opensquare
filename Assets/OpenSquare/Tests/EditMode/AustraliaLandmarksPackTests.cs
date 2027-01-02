@@ -142,7 +142,7 @@ namespace OpenSquare.Tests
             // Eight road lanes: the Bradfield Highway's four northbound and two southbound, the Cahill Expressway's two southbound.
             List<StructureDeck> roads = a.Decks.Where(d => d.Network == DeckNetwork.Road).ToList();
             Assert.That(roads.Count, Is.EqualTo(2));
-            Assert.That(roads.All(d => d.Preset == "core.motorway"), Is.True);
+            Assert.That(roads.All(d => d.Preset == "core.trunk-road"), Is.True); // lanes in the middle of the asphalt (#1601)
             Assert.That(roads.Sum(d => d.LanesForward), Is.EqualTo(4), "northbound");
             Assert.That(roads.Sum(d => d.LanesBackward), Is.EqualTo(4), "southbound");
             Assert.That(roads.Any(d => d.LanesForward == 4 && d.LanesBackward == 2), Is.True, "the Bradfield Highway");

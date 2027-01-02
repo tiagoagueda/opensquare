@@ -188,7 +188,7 @@ namespace OpenSquare.Tests
             Assert.That(a.Structure, Is.Not.Null);
             Assert.That(a.Structure.SeaDatum, Is.True);
             Assert.That(a.Decks.Count, Is.EqualTo(3));
-            Assert.That(a.Decks.All(d => d.Network == DeckNetwork.Road && d.Preset == "core.motorway"), Is.True);
+            Assert.That(a.Decks.All(d => d.Network == DeckNetwork.Road && d.Preset == "core.trunk-road"), Is.True);
             // Eight lanes: two northbound on the west clip-on, four in the middle (two of them reversible, two each way here),
             // two southbound on the east clip-on.
             Assert.That(a.Decks.Sum(d => d.LanesForward), Is.EqualTo(4), "northbound");
@@ -217,7 +217,7 @@ namespace OpenSquare.Tests
             Assert.That(a.Structure.SeaDatum, Is.True);
             StructureDeck deck = a.Decks.Single();
             Assert.That(deck.Network, Is.EqualTo(DeckNetwork.Road));
-            Assert.That(deck.Preset, Is.EqualTo("core.motorway"));
+            Assert.That(deck.Preset, Is.EqualTo("core.trunk-road"));
             Assert.That(deck.LanesForward, Is.EqualTo(2), "northbound");
             Assert.That(deck.LanesBackward, Is.EqualTo(2), "southbound");
             StructureDeck today = all[Harbour].Decks.Single(d => d.Name == deck.Name);

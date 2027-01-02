@@ -288,7 +288,7 @@ namespace OpenSquare.Tests
             Assert.That(roads.Count, Is.EqualTo(2));
             foreach (StructureDeck road in roads)
             {
-                Assert.That(road.Preset, Is.EqualTo("core.one-way-street"), road.Name);
+                Assert.That(road.Preset, Is.EqualTo("core.rural-road"), road.Name);
                 Assert.That(road.LanesForward, Is.EqualTo(1), road.Name);
                 Assert.That(road.LanesBackward, Is.EqualTo(0), road.Name);
                 // For motorcycles and bicycles only (OSM: motorcar=no, hgv=no, motorcycle=yes; issue #926).

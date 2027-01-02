@@ -551,7 +551,7 @@ def rn_tables(line_road, t0, t1, piers, at):
     if steel:
         ts = [t0] + [t for a, b in zip(piers, piers[1:]) for t in rn_stations(a, b, True)[1:]]
         deck = [(t - tm, line_road(t) - rn_steel_depth(t)) for t in ts]
-    decks = [("road", ['network = "road"', 'preset = "core.motorway"', "lanes = [4, 4]", "lane_width_m = 3.0", "speed_kmh = 80"],
+    decks = [("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [4, 4]", "lane_width_m = 3.0", "speed_kmh = 80"],
               [(0.0, line_road(t), t - tm) for t in ts])]
     return bridge_tables(at, solids, deck, RN_HALF, (RN_STEEL_DEPTH[1] if steel else RN_CONCRETE_DEPTH) + 1.5, decks)
 

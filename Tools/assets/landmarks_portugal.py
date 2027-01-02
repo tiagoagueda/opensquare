@@ -1156,7 +1156,8 @@ def deck_table(name, line, **keys):
 # The motorway (A2, three lanes each way, 70 km/h, 40 advised) on the upper deck and the
 # Linha do Sul (double track, Iberian gauge, 25 kV 50 Hz, 60 km/h) on the lower one: the
 # limits are [structure]'s. Lanes as the model's markings, about 3.4 m.
-MOTORWAY = dict(network="road", preset="core.motorway", lanes=[3, 3], lane_width_m=3.4)
+# core.trunk-road: core.motorway's reserve and shoulders would put the outer lanes off the deck's asphalt (#1601).
+MOTORWAY = dict(network="road", preset="core.trunk-road", lanes=[3, 3], lane_width_m=3.4)
 MOTORWAY_1966 = MOTORWAY | dict(lanes=[2, 2])      # two lanes each way, until the fifth lane of 1990 and the sixth of 1998
 LINHA_DO_SUL = dict(network="rail", rail="heavy", tracks=2, electrification="overhead", power="25kV 50Hz", gauge_mm=1668)
 

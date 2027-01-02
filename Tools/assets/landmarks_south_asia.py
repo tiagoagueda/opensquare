@@ -324,8 +324,9 @@ def padma_tables(at, c):
         # OSM, from end to end: the expressway, two lanes each way (lanes=2 on each one-way carriageway) ...
         "[deck-road]",
         'network = "road"',
-        'preset = "core.motorway"',
+        'preset = "core.trunk-road"',     # core.motorway's reserve puts the outer lanes over the parapets (#1601)
         "lanes = [2, 2]",
+        "speed_kmh = 120",
         f"line = {rows(road)}",
         "",
         # ... and below it the railway, one track of 1676 mm, not electrified.

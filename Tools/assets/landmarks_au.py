@@ -478,8 +478,8 @@ def shb_tables():
           + [SHB_BEND + (SHB_Z1 - SHB_BEND) * k / curve for k in range(curve + 1)])
     text = ""
     for name, x, rise, keys in (
-            ("road", SHB_ROAD_X, 0.0, dict(network="road", preset="core.motorway", lanes=[4, 2], lane_width_m=2.9)),
-            ("cahill", SHB_CAHILL_X, 0.0, dict(network="road", preset="core.motorway", lanes=[0, 2], lane_width_m=3.0)),
+            ("road", SHB_ROAD_X, 0.0, dict(network="road", preset="core.trunk-road", lanes=[4, 2], lane_width_m=2.85)),
+            ("cahill", SHB_CAHILL_X, 0.0, dict(network="road", preset="core.trunk-road", lanes=[0, 2], lane_width_m=3.0)),
             ("railway", SHB_RAIL_X, 0.0, dict(network="rail", rail="heavy", tracks=2, electrification="overhead",
                                                power="1.5kV DC", gauge_mm=1435)),
             ("cycleway", SHB_CYCLE_X, 0.2, dict(network="path", preset="core.cycle-track")),

@@ -168,7 +168,7 @@ namespace OpenSquare.Tests
                 AssetDefinition piece = a[id];
                 Assert.That(piece.Decks.Count, Is.EqualTo(2), id);
                 StructureDeck road = piece.Decks.Single(d => d.Network == DeckNetwork.Road);
-                Assert.That(road.Preset, Is.EqualTo("core.motorway"), id);
+                Assert.That(road.Preset, Is.EqualTo("core.trunk-road"), id);
                 Assert.That(road.LanesForward, Is.EqualTo(2), id);
                 Assert.That(road.LanesBackward, Is.EqualTo(2), id);
                 StructureDeck rail = piece.Decks.Single(d => d.Network == DeckNetwork.Rail);

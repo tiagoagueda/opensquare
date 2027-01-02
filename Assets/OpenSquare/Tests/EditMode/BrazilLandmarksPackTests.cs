@@ -126,7 +126,7 @@ namespace OpenSquare.Tests
                 Assert.That(piece.Decks.Count, Is.EqualTo(1), $"{id}: the BR-101 motorway, no rail or path");
                 StructureDeck road = piece.Decks[0];
                 Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road), id);
-                Assert.That(road.Preset, Is.EqualTo("core.motorway"), id);
+                Assert.That(road.Preset, Is.EqualTo("core.trunk-road"), id); // no reserve on the real bridge (#1601)
                 Assert.That(road.LanesForward, Is.EqualTo(4), $"{id}: OSM lanes=4 each way");
                 Assert.That(road.LanesBackward, Is.EqualTo(4), $"{id}: OSM lanes=4 each way");
                 Assert.That(road.SpeedKmh, Is.EqualTo(80), id);
