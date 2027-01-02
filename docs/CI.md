@@ -690,7 +690,10 @@ items 3 and 4):
    since the previous `v*` tag (read from the Forgejo API with the workflow's
    own token), grouped as New (`type/feature`, `type/enhancement`), Fixed
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
-   tracking issues are left out. The notes also carry the download, a
+   tracking issues are left out. Every link to Forgejo in them uses its public
+   address (`--public-server`): `github.server_url` is the runner's own
+   address, good for the API only, and notes that hold any other address of the
+   server are refused (issue #2107). The notes also carry the download, a
    thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
    not-affiliated notice. When `docs/releases/<version>.md` is there (plain
    Markdown points, on `main` before the tag), they carry it as "Known
@@ -712,7 +715,10 @@ items 3 and 4):
    Unity's build target, and sharing the Windows clone would make every later
    Windows build import all assets again. The first run imports everything, so
    it is slow; after that its Library is kept. The player folder is passed on
-   as an artifact.
+   as an artifact. **Every runner with the label `unity` needs Unity's Linux
+   (Mono) build support module**, as this job may land on any of them. Without
+   it Unity stays on the Windows target, and the build stops at once
+   (`PlayerBuild.BuildFromCommandLine`, issue #2107).
 4. *Linux player (start it, pack it)* (Linux runner, a plain Debian
    container): starts the player with `-batchmode -nographics` for 40 seconds
    and fails if it exits or logs a crash. Then it runs the same state-hash
@@ -732,8 +738,8 @@ items 3 and 4):
    commit has, it makes the tag there at the same commit), makes the GitHub
    Release as a draft, uploads the zip and the Linux archive (`--asset`), then
    publishes it; then makes the Forgejo release. Both carry the SHA-256 of
-   each file. Run again, it updates the
-   releases and replaces the zip.
+   each file. On a draft or releases left
+   by an earlier run, it updates them and replaces the files.
    Last of the uploads is `OpenSquare-<version>-SHA256SUMS.txt`, one
    `<sha-256>  <file>` line per archive (sha256sum's format): the game's
    self-upgrade checks a download against it and against the notes' lines,
@@ -744,7 +750,7 @@ items 3 and 4):
    signature of each archive (issue #2050), which `Tools/ci/release_sign.py`
    makes and uploads from the machine that holds the key
    ([UPDATES.md](UPDATES.md), "Signatures"). Unsigned, the release stays a
-   draft and nothing is published.
+   draft and nothing is published (step 6 below publishes it once signed).
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -771,12 +777,43 @@ are not release builds.
 
 4. Watch **Actions > Release**. When the last job says so, sign the archives
    with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
-5. If publishing fails (the mirror was late, a
-   token expired), fix the cause and re-run the run's jobs; a manual run on the
-   tag with "Dry run" unticked does the same. Once the GitHub release is
-   public, re-run only the last job, *Publish on GitHub and Forgejo*: a new
-   build has other files, and a public release is never given others (the job
-   stops and changes nothing).
+5. If the run fails before the archives are on GitHub (the mirror was late, a
+   token expired), fix the cause, then use **Re-run all jobs**, or start a
+   manual run on the tag with "Dry run" unticked. **Never re-run one job:**
+   Forgejo (17.0.3) deletes every file a run has stored when any of its jobs is
+   retried, so the later jobs find no players, no notes and no state-hash file.
+   A run of all jobs builds other archives: on a draft they replace the earlier
+   ones and must be signed anew, and a public release is never given them (the
+   job stops and changes nothing).
+6. **Publishing archives that are already on GitHub**, when the signatures came
+   after the 45 minutes, or the GitHub release went public and the Forgejo one
+   failed: run the publishing script by hand on those same archives. Do it
+   before retrying anything, as a retry deletes the run's notes.
+
+   - Download the `release-notes` artifact from the run's page and unzip it
+     into a folder, here `publish`.
+   - Check out the tag, and fetch the archives of the release (`gh` reads
+     drafts too):
+
+     ```
+     git checkout v0.1.0-alpha
+     gh release download v0.1.0-alpha --repo tiagoagueda/opensquare --pattern "OpenSquare-*-x64*" --dir publish
+     ```
+
+   - If they are not signed yet, sign them with the command the job printed
+     ([UPDATES.md](UPDATES.md), "Signatures").
+   - With `GH_RELEASE_TOKEN` (as under "Set up once" below) and
+     `FORGEJO_TOKEN` (a Forgejo access token with the repository scope, read
+     and write) set:
+
+     ```
+     python3 Tools/ci/release_publish.py --tag v0.1.0-alpha --version 0.1.0-alpha --zip publish/OpenSquare-0.1.0-alpha-windows-x64.zip --asset publish/OpenSquare-0.1.0-alpha-linux-x64.tar.gz --notes publish/release-notes.md --sha <the tag's commit> --prerelease false --sign-minutes 0
+     ```
+
+     `--prerelease true` for a release candidate. The script checks the
+     signatures as the job does, uploads the same archives to a draft again,
+     publishes it and makes the Forgejo release. Then upload to itch.io by hand
+     ([ITCH.md](ITCH.md)).
 
 **A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
