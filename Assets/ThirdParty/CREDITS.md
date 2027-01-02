@@ -133,6 +133,11 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
     https://data.worldbank.org/. Licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/). Changes: the mean of men's and women's age
     at first marriage stands in for the age of leaving home.
+  - Chances of dying by age (`Assets/OpenSquare/Core/People/LifeTables.cs`): The World Bank, *World Development
+    Indicators* (SP.DYN.IMRT.IN, SH.DYN.MORT, SP.DYN.AMRT.MA, SP.DYN.AMRT.FE), 1970-2023.
+    https://data.worldbank.org/. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/). Changes: medians over countries of like life
+    expectancy, rounded, smoothed and fitted to curves.
   - Leaving home in European countries: Eurostat, *Estimated average age of young persons
     leaving the parental household* (yth_demo_030), https://doi.org/10.2908/YTH_DEMO_030,
     accessed 2 January 2027. Licensed under CC BY 4.0
