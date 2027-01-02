@@ -10,6 +10,7 @@ using OpenSquare.Core.Rules;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Tutorials;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Scripting;
@@ -658,16 +659,20 @@ namespace OpenSquare.UI
             return city;
         }
 
-        /// <summary>Metres of road a generated map started with: what stands on it that nobody paid for (#637).</summary>
+        /// <summary>Metres of road a generated map started with (#637): what nobody paid for along the line it was given.</summary>
         static double ReadMapRoad(EntityManager em)
         {
             if (!MapSession.HasMap || !(MapSession.Current.Source is ProceduralHeightSource)) return 0;
             double metres = 0;
+            IReadOnlyList<TutorialPoint> line = MapOwnRoad.Line;
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
             using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
             foreach (Entity segment in segments)
             {
-                if (em.GetComponentData<RoadBuilt>(segment).PaidCents == 0) metres += em.GetComponentData<RoadSegment>(segment).Length;
+                if (em.GetComponentData<RoadBuilt>(segment).PaidCents != 0) continue;
+                // Where building is free the player's own roads cost nothing either (#1998); until the line is known, all free road is the map's.
+                RoadSegment road = em.GetComponentData<RoadSegment>(segment);
+                if (line == null || TutorialStreets.RunsAlong(line, MapOwnRoad.PointsOf(road.Curve))) metres += road.Length;
             }
 
             return metres;

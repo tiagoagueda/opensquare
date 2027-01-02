@@ -60,10 +60,10 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>Water connections and water sources standing in the city.</summary>
         public const string WaterSources = "water_sources";
 
-        /// <summary>Pieces of road the city or the player paid for with no power cable under them.</summary>
+        /// <summary>Streets with no power cable under them (<see cref="TutorialStreets"/>): bought, free or imported, not the map's own road.</summary>
         public const string StreetsWithoutPower = "streets_without_power";
 
-        /// <summary>Pieces of road the city or the player paid for with no water main under them.</summary>
+        /// <summary>Streets with no water main under them, as <see cref="StreetsWithoutPower"/>.</summary>
         public const string StreetsWithoutWater = "streets_without_water";
 
         /// <summary>The counts kept by <see cref="TutorialRun.Count"/>.</summary>

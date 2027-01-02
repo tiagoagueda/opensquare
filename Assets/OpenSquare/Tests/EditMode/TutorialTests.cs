@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Tutorials;
 
 namespace OpenSquare.Tests
@@ -703,6 +704,27 @@ namespace OpenSquare.Tests
             var longRoad = new List<TutorialPoint>();
             for (int i = 0; i < 10; i++) longRoad.AddRange(Line(i));
             Assert.That(new TutorialStreet(longRoad).Points.Select(p => p.Z).Distinct(), Is.EqualTo(new[] { 0f, 5f, 9f }));
+        }
+
+        [Test]
+        public void ABareStreetCountsBoughtFreeOrImportedButNotTheMapsOwnRoad()
+        {
+            var mapRoad = new List<TutorialPoint> { new TutorialPoint(0, 0), new TutorialPoint(500, 0), new TutorialPoint(900, 400) };
+            TutorialPoint[] onIt = { new TutorialPoint(450, 1), new TutorialPoint(500, 0), new TutorialPoint(600, 100) };
+            TutorialPoint[] across = { new TutorialPoint(300, -50), new TutorialPoint(300, 0), new TutorialPoint(300, 50) };
+            Assert.That(TutorialStreets.Counts(0, mapRoad, onIt), Is.False, "the map's own");
+            Assert.That(TutorialStreets.Counts(0, mapRoad, across), Is.True, "built free, or imported");
+            Assert.That(TutorialStreets.Counts(-1, mapRoad, across), Is.True, "of an older save");
+            Assert.That(TutorialStreets.Counts(500, mapRoad, onIt), Is.True, "bought");
+            Assert.That(TutorialStreets.Counts(0, new TutorialPoint[0], onIt), Is.True, "a map that starts with no road");
+            Assert.That(TutorialStreets.Counts(0, null, across), Is.Null, "not known yet");
+            Assert.That(TutorialStreets.Counts(500, null, across), Is.True);
+
+            Assert.That(TutorialStreets.IsStreet(RoadClass.Local, true, 12f), Is.True);
+            Assert.That(TutorialStreets.IsStreet(RoadClass.Local, false, 5f), Is.False, "track");
+            Assert.That(TutorialStreets.IsStreet(RoadClass.Motorway, true, 30f), Is.False);
+            Assert.That(TutorialStreets.IsStreet(RoadClass.Footway, false, 10f), Is.True, "a walking street");
+            Assert.That(TutorialStreets.IsStreet(RoadClass.Footway, false, 2f), Is.False, "a path");
         }
 
         [Test]

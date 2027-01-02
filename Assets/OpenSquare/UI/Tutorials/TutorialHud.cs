@@ -172,9 +172,9 @@ namespace OpenSquare.UI
                 case TutorialStats.WaterSources:
                     return Facilities(world.EntityManager, UtilityKind.Water, FacilityRole.OutsideConnection, FacilityRole.Producer);
                 case TutorialStats.StreetsWithoutPower:
-                    return StreetsWithout(world.EntityManager, UtilityKind.Power);
+                    return TutorialCityStats.StreetsWithout(world.EntityManager, UtilityKind.Power, MapOwnRoad.Line);
                 case TutorialStats.StreetsWithoutWater:
-                    return StreetsWithout(world.EntityManager, UtilityKind.Water);
+                    return TutorialCityStats.StreetsWithout(world.EntityManager, UtilityKind.Water, MapOwnRoad.Line);
                 default:
                     return null;
             }
@@ -189,28 +189,6 @@ namespace OpenSquare.UI
             {
                 FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
                 if (type != null && type.Kind == kind && (type.Role == role || type.Role == other)) n++;
-            }
-
-            return n;
-        }
-
-        /// <summary>Pieces of road that were paid for (so not the map's own road) with no line of this kind under them.</summary>
-        static int StreetsWithout(EntityManager em, UtilityKind kind)
-        {
-            int n = 0;
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
-            using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
-            foreach (Entity segment in segments)
-            {
-                if (em.GetComponentData<RoadBuilt>(segment).PaidCents <= 0) continue;
-                bool has = false;
-                if (em.HasBuffer<SegmentUndergroundModule>(segment))
-                {
-                    DynamicBuffer<SegmentUndergroundModule> modules = em.GetBuffer<SegmentUndergroundModule>(segment, true);
-                    for (int i = 0; i < modules.Length && !has; i++) has = modules[i].Module.Kind == kind;
-                }
-
-                if (!has) n++;
             }
 
             return n;
@@ -455,6 +433,7 @@ namespace OpenSquare.UI
 
             TutorialSession.InCity = false;
             TutorialSession.TakeStartHere();
+            MapOwnRoad.Forget();
             ShowPlan(false);
             HudRegistry.Highlight = null;
             Unlight();
@@ -480,6 +459,8 @@ namespace OpenSquare.UI
             m_HistoryCursor = CommandQueue.History.Count;
             run.Changed += OnChanged;
             HudRegistry.Highlight = IsLit;
+            // Found on a worker, so it is known by the time a step asks which streets are bare.
+            _ = MapOwnRoad.Line;
             OnChanged(run);
         }
 
