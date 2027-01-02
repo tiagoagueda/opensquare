@@ -274,7 +274,7 @@ namespace OpenSquare.UI
             dofToggle.EnableInClassList("os-on", m_DofOn);
             dofRow.Add(dofToggle);
             // Aperture on a log scale: f/1.4 to f/22, wide open on the left.
-            var aperture = new Slider(math.log(1.4f), math.log(22f)) { value = math.log(m_Aperture) };
+            var aperture = new Slider(math.log(1.4f), math.log(22f)) { value = math.log(m_Aperture), fill = true };
             var apertureValue = Ui.Raw($"f/{m_Aperture:0.0}", "os-photo-value");
             aperture.RegisterValueChangedCallback(e =>
             {
@@ -298,7 +298,7 @@ namespace OpenSquare.UI
             });
             autoFocus.EnableInClassList("os-on", m_AutoFocus);
             focusRow.Add(autoFocus);
-            m_FocusSlider = new Slider(math.log(0.5f), math.log(5000f)) { value = math.log(m_FocusDistance) };
+            m_FocusSlider = new Slider(math.log(0.5f), math.log(5000f)) { value = math.log(m_FocusDistance), fill = true };
             m_FocusSlider.SetEnabled(!m_AutoFocus);
             m_FocusValue = Ui.Raw(string.Empty, "os-photo-value");
             m_FocusSlider.RegisterValueChangedCallback(e =>
@@ -396,7 +396,7 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-photo-row");
             var i = new Icon(icon).Classes("os-icon-spaced");
             row.Add(i);
-            var slider = new Slider(min, max) { value = get() };
+            var slider = new Slider(min, max) { value = get(), fill = true };
             var value = Ui.Raw(format(get()), "os-photo-value");
             slider.RegisterValueChangedCallback(e =>
             {

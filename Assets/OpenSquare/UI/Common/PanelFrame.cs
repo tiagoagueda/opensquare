@@ -119,6 +119,7 @@ namespace OpenSquare.UI
             if (scroll)
             {
                 Scroll = new ScrollView(ScrollViewMode.Vertical);
+                Scroll.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible; // keeps its width (#1993)
                 Scroll.AddToClassList("os-grow");
                 Scroll.AddToClassList("os-frame-scroll");
                 Root.Add(Scroll);

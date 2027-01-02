@@ -244,7 +244,7 @@ namespace OpenSquare.Core.Setup
                 case UiTone.Accent: return Rgb.Hex(contrast ? 0xFFD400 : 0xF2B544);
                 case UiTone.Text: return Rgb.Hex(contrast ? 0xFFFFFF : 0xE9EFF3);
                 case UiTone.Dim: return Rgb.Hex(contrast ? 0xE6E6E6 : 0x93A8B8);
-                case UiTone.Faint: return Rgb.Hex(contrast ? 0xBDBDBD : 0x5F7889);
+                case UiTone.Faint: return Rgb.Hex(contrast ? 0xBDBDBD : 0x7D95A6);
                 case UiTone.Line: return Rgb.Hex(contrast ? 0xFFFFFF : 0x2F4658);
                 case UiTone.Ground: return Rgb.Hex(contrast ? 0x0A0A0A : 0x1B2A37);
                 case UiTone.Raised: return Rgb.Hex(contrast ? 0x1A1A1A : 0x233646);

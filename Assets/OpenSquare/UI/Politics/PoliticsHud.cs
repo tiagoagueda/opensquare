@@ -929,7 +929,7 @@ namespace OpenSquare.UI
                 }
 
                 long funds = w.PlayerParty.FundsCents;
-                var spend = new SliderInt(0, (int)System.Math.Min(int.MaxValue, funds / 100)) { value = (int)(w.PlayerParty.CampaignCents / 100) };
+                var spend = new SliderInt(0, (int)System.Math.Min(int.MaxValue, funds / 100)) { value = (int)(w.PlayerParty.CampaignCents / 100), fill = true };
                 spend.RegisterCallback<PointerCaptureOutEvent>(_ => Act(new SetCampaignSpendingCommand(spend.value * 100L)));
                 var spendRow = Ui.Box("os-row");
                 spendRow.Add(new Icon(IconKind.Megaphone).Classes("os-lead"));

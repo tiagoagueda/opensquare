@@ -140,6 +140,7 @@ namespace OpenSquare.UI
                 (t, body) =>
                 {
                     var scroll = new ScrollView(ScrollViewMode.Vertical);
+                    scroll.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible; // keeps its width (#1993)
                     switch (t)
                     {
                         case Tab.Interface: BuildInterface(scroll); break;
@@ -208,7 +209,7 @@ namespace OpenSquare.UI
         /// <summary>A slider whose change is saved once it rests, and on leaving the page.</summary>
         static Slider SavedSlider(float low, float high, float value)
         {
-            var slider = new Slider(low, high) { value = value };
+            var slider = new Slider(low, high) { value = value, fill = true };
             slider.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 if (s_SaveOwner == slider) SaveNow();

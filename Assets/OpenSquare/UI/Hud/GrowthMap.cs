@@ -62,7 +62,7 @@ namespace OpenSquare.UI
             m_Play.name = "growth.play"; // for scripted runs
             m_PlayIcon = m_Play.Q<Icon>();
             controls.Add(m_Play);
-            m_Slider = new Slider(0f, 1f) { value = 1f };
+            m_Slider = new Slider(0f, 1f) { value = 1f, fill = true };
             m_Slider.AddToClassList("os-grow");
             m_Slider.RegisterValueChangedCallback(e =>
             {

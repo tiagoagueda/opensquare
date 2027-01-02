@@ -770,7 +770,7 @@ namespace OpenSquare.UI
             // The sliders: the water level as a share, hills and mountains as heights.
             VisualElement SliderRow(string name, float min, float max, Func<float> get, Action<float> set, Func<float, string> format)
             {
-                var slider = new Slider(min, max) { name = name, value = get() };
+                var slider = new Slider(min, max) { name = name, value = get(), fill = true };
                 slider.AddToClassList("os-grow");
                 Label value = Ui.Raw(format(get()), "os-dim");
                 value.AddToClassList("os-slider-value");
@@ -1197,7 +1197,7 @@ namespace OpenSquare.UI
                 here.SetShown(here.text.Length > 0);
             };
             side.Add(here);
-            var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
+            var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency, fill = true };
             var frequencyLabel = Ui.Raw(string.Empty, "os-dim");
             frequencyLabel.AddToClassList("os-slider-value");
             void ShowFrequency() => frequencyLabel.text = $"×{m_Setup.DisasterFrequency:0.0}";
@@ -1777,7 +1777,7 @@ namespace OpenSquare.UI
         VisualElement AddPercentSlider(VisualElement parent, [Localised] string english, string name, int min, int max, int step,
             Func<int> get, Action<int> set)
         {
-            var slider = new SliderInt(min, max) { name = name };
+            var slider = new SliderInt(min, max) { name = name, fill = true };
             slider.AddToClassList("os-grow");
             var value = Ui.Raw(string.Empty, "os-dim");
             value.AddToClassList("os-slider-value");

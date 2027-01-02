@@ -62,9 +62,9 @@ namespace OpenSquare.UI
             }
 
             // TRANSLATORS: Tooltip of a slider: how strongly a reference picture (a plan or old map on the ground) shows, from faint to solid
-            var opacity = new Slider(ReferenceImage.MinOpacity, ReferenceImage.MaxOpacity) { tooltip = Translations.T("Opacity") };
+            var opacity = new Slider(ReferenceImage.MinOpacity, ReferenceImage.MaxOpacity) { tooltip = Translations.T("Opacity"), fill = true };
             // TRANSLATORS: Tooltip of a slider that turns (rotates) a reference picture on the ground
-            var turn = new Slider(0f, 359.9f) { tooltip = Translations.T("Turn") };
+            var turn = new Slider(0f, 359.9f) { tooltip = Translations.T("Turn"), fill = true };
             var width = new FloatField { tooltip = Translations.T("Width on the ground, metres"), isDelayed = true };
             var distance = new FloatField { tooltip = Translations.T("How far apart the two points really are, metres") };
             opacity.RegisterValueChangedCallback(e => tool.Edit(r => r.SetOpacity(e.newValue)));

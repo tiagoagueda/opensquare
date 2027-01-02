@@ -28,7 +28,7 @@ namespace OpenSquare.UI
 
             var gap = Ui.Box("os-photo-row");
             gap.Add(new Icon(IconKind.Clock).Classes("os-icon-spaced"));
-            var slider = new Slider(CinematicPath.MinGap, 30f) { value = CinematicCamera.Gap };
+            var slider = new Slider(CinematicPath.MinGap, 30f) { value = CinematicCamera.Gap, fill = true };
             var value = Ui.Raw(Seconds(CinematicCamera.Gap), "os-photo-value");
             slider.RegisterValueChangedCallback(e =>
             {

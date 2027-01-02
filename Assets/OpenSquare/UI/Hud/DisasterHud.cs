@@ -136,7 +136,7 @@ namespace OpenSquare.UI
                 () => GameSetup.Current.Disasters,
                 v => CommandQueue.Enqueue(new SetDisastersCommand(v == DisasterSetting.On, Frequency())));
             body.Add(s_Disasters);
-            s_Slider = new Slider(SetDisastersCommand.MinFrequency, SetDisastersCommand.MaxFrequency) { value = Frequency() };
+            s_Slider = new Slider(SetDisastersCommand.MinFrequency, SetDisastersCommand.MaxFrequency) { value = Frequency(), fill = true };
             s_Slider.AddToClassList("os-grow");
             s_SliderLabel = Ui.Raw(string.Empty, "os-dim");
             s_SliderLabel.AddToClassList("os-slider-value");
@@ -360,7 +360,7 @@ namespace OpenSquare.UI
             s_Kinds = Ui.Box("os-col");
             panel.Add(s_Kinds);
 
-            s_Severity = new Slider(0f, 1f) { value = s_Tool.Severity };
+            s_Severity = new Slider(0f, 1f) { value = s_Tool.Severity, fill = true };
             s_Severity.AddToClassList("os-grow");
             s_SeverityLabel = Ui.Raw(string.Empty, "os-dim");
             s_SeverityLabel.AddToClassList("os-slider-value");

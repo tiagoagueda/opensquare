@@ -9,7 +9,7 @@
     --os-line: #2F4658;
     --os-text: #E9EFF3;
     --os-dim: #93A8B8;
-    --os-faint: #5F7889;
+    --os-faint: #7D95A6;
     --os-accent: #F2B544;
     --os-accent-dark: #3A2E14;
     --os-on: #4FC3A1;
@@ -181,6 +181,9 @@
 .os-root.os-text-larger .os-h2 { font-size: 26px; }
 .os-root.os-text-larger .os-h1 { font-size: 39px; }
 
+/* The default text colour sits on the root and is inherited, never set on every text element: a rule such as
+   ".os-root .unity-text-element" has two classes and beats every one-class colour (os-dim, os-error,
+   os-econ-bad; issue #1984). The default theme colours a few parts by hand; each of those has its own rule below. */
 .os-root {
     flex-grow: 1;
     color: var(--os-text);
@@ -302,8 +305,10 @@
     padding: 4px 6px;
 }
 .os-root .unity-base-text-field__input:focus { border-color: var(--os-accent); }
-.os-root .unity-text-element { color: var(--os-text); }
-.os-root .unity-base-field__label.unity-text-element { color: var(--os-dim); }
+.os-root .unity-base-popup-field__text,
+.os-root .unity-enum-field__text { color: var(--os-text); }
+/* A text that can be selected takes the focus, which the default theme paints dark teal. */
+.unity-label:focus { color: var(--os-text); }
 .os-root .unity-toggle__checkmark {
     background-color: var(--os-sunken);
     border-color: var(--os-line);
@@ -315,10 +320,40 @@
 .os-root .os-checkbox > .unity-toggle__input { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
 .os-root .os-checkbox .unity-toggle__checkmark { width: 16px; height: 16px; flex-shrink: 0; margin-right: 8px; }
 .os-root .os-checkbox .unity-toggle__text { min-width: 0; flex-shrink: 1; white-space: normal; margin-left: 0; }
-.os-root .unity-slider__tracker { background-color: var(--os-line); border-color: var(--os-line); }
-.os-root .unity-slider__dragger { background-color: var(--os-accent); border-color: var(--os-accent); border-radius: 6px; }
+/* Sliders (#1993): a thin groove, the chosen part in the accent colour and a round 16 px handle. The names
+   are the base slider's; ".unity-slider__tracker" matches nothing. */
+.os-root .unity-base-slider__tracker { background-color: var(--os-line); border-width: 0; border-radius: 3px; }
+.os-root .unity-base-slider__fill { background-color: var(--os-accent); border-radius: 3px; }
+.os-root .unity-base-slider__dragger {
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    background-color: var(--os-accent);
+    border-width: 0;
+    border-radius: 8px;
+}
+.os-root .unity-base-slider__dragger:hover { background-color: var(--os-accent-hover); }
+
 .os-root .unity-scroll-view { flex-grow: 1; }
-.os-root .unity-scroller { opacity: 0.6; }
+
+/* Scroll bars (#1993), as in the dropdown menus (Theme.tss): 8 px, rounded, no arrow buttons, lighter on
+   mouse-over. Three classes beat the slider rules above, which the scroll bar's inner slider matches too. */
+.os-root .unity-scroller { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.os-root .unity-scroller--vertical { width: 8px; }
+.os-root .unity-scroller--horizontal { height: 8px; }
+.os-root .unity-scroller__low-button,
+.os-root .unity-scroller__high-button { display: none; }
+.os-root .unity-scroller .unity-scroller__slider { margin: 0; }
+.os-root .unity-scroller--vertical .unity-scroller__slider { width: 8px; }
+.os-root .unity-scroller--horizontal .unity-scroller__slider { height: 8px; }
+.os-root .unity-scroller .unity-base-slider__tracker { background-color: var(--os-sunken); border-width: 0; border-radius: 4px; }
+.os-root .unity-scroller .unity-base-slider__dragger { background-color: var(--os-line); border-width: 0; border-radius: 4px; margin: 0; }
+.os-root .unity-scroller--vertical .unity-base-slider__dragger { left: 0; width: 8px; }
+.os-root .unity-scroller--horizontal .unity-base-slider__dragger { top: 0; height: 8px; }
+.os-root .unity-scroller .unity-base-slider__dragger:hover { background-color: var(--os-hover-line); }
+.os-root.os-pal-contrast .unity-scroller .unity-base-slider__dragger:hover { background-color: var(--os-accent); }
+/* A bar that is always there keeps its width, so a page does not reflow; with nothing to scroll it is blank. */
+.os-root .unity-scroller:disabled .unity-scroller__slider { visibility: hidden; }
 .os-root .unity-progress-bar__background { background-color: var(--os-sunken); border-color: var(--os-line); border-radius: 6px; }
 .os-root .unity-progress-bar__progress { background-color: var(--os-on); border-radius: 5px; }
 .os-root .unity-progress-bar__title { color: var(--os-text); }
@@ -558,7 +593,7 @@
 .os-badge--compatible { background-color: var(--os-on-dark); color: var(--os-on); }
 .os-badge--untested { background-color: var(--os-accent-dark); color: var(--os-warn); }
 .os-badge--missing { background-color: var(--os-danger-dark); color: var(--os-danger-text); }
-.os-badge--incompatible { background-color: var(--os-danger-darker); color: var(--os-danger); }
+.os-badge--incompatible { background-color: var(--os-danger-darker); color: var(--os-danger-text); }
 .os-package-reason { color: var(--os-danger-text); white-space: normal; }
 
 /* Modal overlay (loading, pause menu) */
