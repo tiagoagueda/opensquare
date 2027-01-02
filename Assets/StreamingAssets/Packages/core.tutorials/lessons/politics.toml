@@ -13,7 +13,7 @@ panel = "politics.panel"
 
 [open]
 title = "Open Politics"
-text = "Open Politics (key P). Its tabs are Assembly, Parties, Public opinion, Proposals, Campaign and promises, The state, Policies, Agreements, and Permits and heritage."
+text = "Open Politics from its tile on the rail on the right (key {key:panel.politics}). Its tabs run across the top of the panel."
 highlight = "politics.panel"
 tool = "politics.panel"
 

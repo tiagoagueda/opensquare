@@ -247,7 +247,8 @@ namespace OpenSquare.Presentation.Cameras
 
         void Update()
         {
-            Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
+            // Not under the pause menu either (#1995): Ctrl and a digit would write over a saved view.
+            Keyboard keyboard = ToolCoordinator.TextInputActive || ToolCoordinator.MenuOpen ? null : Keyboard.current;
             if (keyboard == null || m_Camera == null)
             {
                 return;

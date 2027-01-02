@@ -10,14 +10,18 @@ order = 1
 
 [welcome]
 title = "Welcome"
-text = "This tutorial walks you through starting a town: streets, zones for homes and jobs, electricity and water. Move the camera with W, A, S and D, turn it with Q and E or by dragging with the right mouse button, and zoom with the wheel. Press Next when you are ready."
+text = "This tutorial walks you through starting a town: streets, zones for homes and jobs, electricity and water. Try moving the camera, then press Next."
+camera_keys = true
+hint = "The arrow keys move the camera too. {key:camera.zoomOut} and {key:camera.zoomIn} zoom, like the mouse wheel."
 
 [road-tool]
 title = "The road tool"
-text = "Open Roads on the dock and pick the road (key 1)."
+text = "Open Roads on the dock and pick the road (key {key:road.straight})."
 highlight = "road.straight"
 tool = "road.straight"
-hint = "The dock is the row of tiles at the bottom of the screen; the one to press is outlined in gold. Pressing 1 picks the road too."
+place = "start"
+camera = true
+hint = "The dock is the row of tiles at the bottom of the screen; the one to press is outlined in gold. Pressing {key:road.straight} picks the road too."
 
 [roads]
 title = "Lay some streets"
@@ -25,62 +29,81 @@ text = "Click where a street starts, then where it ends. Lay three streets or mo
 highlight = "road.straight"
 condition = "roads_built >= 3"
 place = "start"
-camera = true
 hint = "The arrow on the map shows where the road to the outside ends. Click there to start a street, then click where it ends; the next street can start where this one ended."
 
 [homes]
 title = "Zone homes"
-text = "Open Zones and plan on the dock and pick a residential zone, then paint along your streets. Houses grow only where the zone fronts a street."
+text = "Open Zones and plan on the dock, pick a residential zone and paint along your streets. If the map shows its plan in colours, homes go on the green side."
 highlight = "zone:residential"
 condition = "home_zone_cells >= 40"
 place = "zone-here"
+plan = true
 hint = "The arrow points beside your last street. Drag along the street with the zone picked: the cells that face it take the colour."
 
 [jobs]
 title = "Zone jobs"
-text = "People need work. Paint a zone for shops and offices or for industry along another street, a little away from the homes."
+text = "People need work. Paint a zone for shops and offices or for industry along a street, a little away from the homes. Where the map shows a plan, shops go on blue and light industry on yellow."
 highlight = ["zone:commercial", "zone:industrial"]
 condition = "job_zone_cells >= 20"
+place = "zone-here-jobs"
+plan = true
 hint = "Pick a zone for shops, offices or industry in the same group of the dock, then drag it along a street other than the homes' one."
 
 [power-source]
 title = "Electricity"
-text = "The national grid arrives at 15,000 volts; streets use 400 volts, so a transformer stands between them. A new generated map has both already at the town end of its main road. On another map, open Utilities on the dock, then Electricity, and place a 15 kV connection (or a power plant), then a transformer kiosk beside a street junction, and draw a 15 kV line between them. Press Next."
-highlight = ["power.connection", "power.plant", "power.transformer"]
+text = "This town has no source of electricity yet. Open Utilities on the dock, then Electricity, and place a connection to the national grid or a power plant."
+highlight = ["power.connection", "power.plant"]
+condition = "power_sources >= 1"
+
+[transformer]
+title = "A transformer"
+text = "The grid's voltage is too high for streets. Place a transformer beside a street junction."
+highlight = "power.transformer"
+condition = "power_transformers >= 1"
+
+[power-link]
+title = "Join them"
+text = "Draw a 15 kV power line from the grid connection or plant to the transformer. Then press Next."
+highlight = ["power.overhead", "power.cable"]
+skip_if = "power_facilities <= 0"
 
 [power-lines]
 title = "Power to the streets"
-text = "Buildings take electricity from cables under the street they front. Your town streets already have one, and a street is fed only when cabled roads lead all the way back to the transformer. If your streets join the main road farther along, or you built bare streets, pick the power cable under roads (400 V) and click each bare one, working outwards from the junction beside the transformer. Press Next."
+text = "A transformer feeds the cables under the streets joined to it, and plain town streets come with them. A new generated map has one at the town end of its main road, which has no cable itself. If your streets start farther along, pick Power cable under roads and click that stretch and any bare street. Press Next."
 highlight = ["power.road", "power.overhead"]
+skip_if = "streets_without_power <= 0 and powered_buildings >= 1"
 
 [water-source]
 title = "Water"
-text = "A new generated map has a bulk water connection at the town end of its main road, named on the map. On another map, open Utilities on the dock, then Water, and place a water source (a bulk connection or a well) within 20 metres of a street junction, or draw a water main from it to one. Press Next."
+text = "This town has no source of water yet. Open Utilities on the dock, then Water, and place a bulk connection or a well within 20 metres of a street junction."
 highlight = "water.source"
+condition = "water_sources >= 1"
 
 [water-mains]
 title = "Water to the streets"
-text = "Water reaches a building through the main under its street, in an unbroken run back to the water connection. Your town streets already have one; lay a main under any bare street on the way, as with the cables. Press Next."
+text = "Water reaches a building through the main under its street, unbroken back to the source, and plain town streets come with one. A new generated map has its water connection at the town end of its main road, which has no main. Pick Water main under roads and click any gap on the way. Press Next."
 highlight = ["water.road", "water.main"]
+skip_if = "streets_without_water <= 0 and watered_buildings >= 1"
 
 [time]
 title = "Let time run"
 text = "Builders arrive once a zone has a street, power and water. Make time pass faster with the speed button and wait for the first building to be finished."
 highlight = "speed"
 condition = "buildings >= 1"
-hint = "Builders need a zone that fronts a street with power and water. If nothing comes, check the services in the next step's overlays, or zone a little more."
+hint = "Builders need a zone along a street that has power and water. If nothing comes, check that your streets are joined to both sources, or zone a little more."
 
 [served]
 title = "Check the services"
-text = "The overlays show which buildings have electricity and water. A building that has neither is not connected to the mains under its street."
+text = "Press the layers button (Overlays) and pick Electricity. Buildings show whether they have power."
 highlight = "overlays"
-condition = "powered_buildings >= 1 and watered_buildings >= 1"
-hint = "Open the overlays and pick Electricity, then Water. A dark building is cut off: follow its street back towards the road to the outside and fill the gap with a cable or a main."
+open = "utility-key-Power"
+hint = "A dark building is cut off: follow its street back to the transformer and fill the gap with a cable."
 
 [grow]
 title = "Watch the town grow"
 text = "People move in as homes are finished, and look for work in your shops and industry. Wait for a population of 50."
 condition = "population >= 50"
+hint = "Check the water too: press the layers button and pick Water. A dark building is cut off from the main."
 
 [done]
 title = "Well done"

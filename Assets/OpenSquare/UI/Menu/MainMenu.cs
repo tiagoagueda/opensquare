@@ -19,7 +19,7 @@ namespace OpenSquare.UI
     ///
     /// Developer switches: any map switch of <see cref="DevCommandLine"/>
     /// (-osmap, -osnewmap, -osrealmap, -osdemo) skips the menu straight to the
-    /// city. -osuipage new|editor|load|multiplayer|mods|achievements|tutorials|settings|credits opens a page, -osuitab
+    /// city. -osuipage new|editor|load|multiplayer|mods|achievements|tutorials|settings|credits|first-start opens a page, -osuitab
     /// real|generated|existing a new-game tab (graphics|sound|music a settings
     /// tab, licence|credits|thirdparty a credits tab), -osuiconsole "command" opens the console and runs it, -osuistart presses Start on
     /// it, -oschallenge code plays another player's challenge (#658), and -osuishot file.png saves a screenshot after a few seconds and quits.
@@ -110,6 +110,7 @@ namespace OpenSquare.UI
                 case "achievements": Show(Page.Achievements); break;
                 case "tutorials": Show(Page.Tutorials); break;
                 case "multiplayer": Show(Page.Multiplayer); break;
+                case "first-start": UserSettings.FirstStartDue = true; break; // its picture: a scripted launch never shows it (#1997)
             }
 
             FirstStartPage.OpenIfDue(gameObject); // #1997

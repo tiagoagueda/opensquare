@@ -26,6 +26,8 @@ namespace OpenSquare.UI
         readonly VisualElement m_Paper = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
         readonly VisualElement m_LineLayer = Layer(), m_StationLayer = Layer(), m_NameLayer = Layer();
         readonly VisualElement m_Ghost = Ui.Box("os-diagram-ghost");
+        readonly Label m_Measure = Ui.Raw("A", "os-diagram-name"); // never seen: its size is that of the names (#1997)
+        float m_TextSize = DiagramLabels.MeasuredTextSize;
         readonly Dictionary<int, VisualElement> m_LineElements = new Dictionary<int, VisualElement>();
 
         NetworkDiagram m_Diagram;
@@ -68,6 +70,17 @@ namespace OpenSquare.UI
             m_Ghost.SetShown(false);
             m_Paper.Add(m_Ghost);
             Add(m_Paper);
+            m_Measure.pickingMode = PickingMode.Ignore;
+            m_Measure.style.visibility = Visibility.Hidden;
+            // A text size chosen, or raised in a small window: the names are placed again.
+            m_Measure.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float size = m_Measure.resolvedStyle.fontSize;
+                if (float.IsNaN(size) || size <= 0f || Mathf.Approximately(size, m_TextSize)) return;
+                m_TextSize = size;
+                WriteNames();
+            });
+            Add(m_Measure);
 
             RegisterCallback<GeometryChangedEvent>(_ =>
             {
@@ -292,8 +305,7 @@ namespace OpenSquare.UI
             {
                 DiagramStation s = m_Diagram.Stations[order[i]];
                 Vector2 at = ToPaper(s.X, s.Y);
-                // Near enough for making room: measuring each text would take a pass of layout.
-                labels[i] = new DiagramLabels.Label { X = at.x, Y = at.y, Reach = MarkPixels(order[i]), Width = m_Names[order[i]].Length * 6.2f + 4f, Height = 14f };
+                labels[i] = DiagramLabels.Named(at.x, at.y, MarkPixels(order[i]), m_Names[order[i]].Length, m_TextSize);
             }
 
             DiagramLabels.Place(labels);

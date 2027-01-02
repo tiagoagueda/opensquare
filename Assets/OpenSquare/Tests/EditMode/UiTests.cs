@@ -414,6 +414,64 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// Issue #1995: with the pause menu open, Enter presses the menu, what stands over it and a drop-down's
+        /// popup, and nothing behind it; released (the city left from under the menu), everything answers again.
+        /// </summary>
+        [Test]
+        public void ThePauseMenuHoldsOnlyWhatIsBehindIt()
+        {
+            var hosts = new[] { new GameObject("HUD"), new GameObject("Over") };
+            UIDocument modalDocument = null;
+            try
+            {
+                VisualElement hud = Ui.CreateDocument(hosts[0], HudLayers.Hud);
+                VisualElement over = Ui.CreateDocument(hosts[1], 95);
+                VisualElement modal = HudLayout.ModalRoot();
+                modalDocument = Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Single(d => d.rootVisualElement == modal);
+                var menu = new VisualElement();
+                modal.Add(menu);
+                var popup = new VisualElement();
+                hud.panel.visualTree.Add(popup);
+
+                var pressed = new System.Collections.Generic.List<string>();
+                Button Add(VisualElement parent, string name)
+                {
+                    var button = new Button(() => pressed.Add(name)) { name = name };
+                    parent.Add(button);
+                    return button;
+                }
+
+                Button[] all = { Add(hud, "hud"), Add(menu, "menu"), Add(modal, "modal"), Add(over, "over"), Add(popup, "popup") };
+                void PressAll()
+                {
+                    pressed.Clear();
+                    foreach (Button button in all)
+                    {
+                        using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+                        submit.target = button;
+                        button.SendEvent(submit);
+                    }
+                }
+
+                var hold = new MenuSubmitHold(() => menu);
+                hold.Hold(hud.panel.visualTree);
+                PressAll();
+                Assert.That(pressed, Is.EqualTo(new[] { "menu", "modal", "over", "popup" }));
+                hud.RemoveFromHierarchy(); // the HUD's root is gone by the time the hold is released
+                hold.Release();
+                modal.Add(all[0]);
+                PressAll();
+                Assert.That(pressed, Has.Count.EqualTo(5));
+                popup.RemoveFromHierarchy();
+            }
+            finally
+            {
+                if (modalDocument != null) Object.DestroyImmediate(modalDocument.gameObject);
+                foreach (GameObject host in hosts) Object.DestroyImmediate(host);
+            }
+        }
+
         [Test]
         public void IconsCoverEveryKind()
         {

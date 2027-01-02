@@ -27,7 +27,7 @@
 .os-politics-bar-fill.os-politics-bad { background-color: var(--os-danger); }
 /* A vote's forecast and what is asked beside what is in force (UI/Politics/VoteForecasts.cs, issue #1791). */
 .os-seat-arc { width: 52px; height: 27px; margin: 0 8px 0 2px; flex-shrink: 0; }
-.os-forecast, .os-pending { align-items: center; min-height: 28px; }
+.os-vote-forecast, .os-pending { align-items: center; min-height: 28px; }
 .os-pending { padding: 1px 4px 1px 26px; border-radius: 5px; background-color: var(--os-panel-2); }
 .os-politics-card .os-pending { padding-left: 4px; }
 .os-forecast-pass { color: var(--os-on); }
@@ -990,7 +990,7 @@
 /* The network diagram (#675): wide, for a drawing; marks and names are laid out by NetworkDiagramView. */
 .os-diagram-frame.os-slot-manage { width: 980px; }
 .os-diagram-map { flex-grow: 1; min-height: 420px; overflow: hidden; background-color: var(--os-sunken); border-radius: 6px; }
-.os-diagram-name { position: absolute; font-size: var(--os-size-tiny); height: 14px; margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-diagram-name { position: absolute; font-size: var(--os-size-tiny); margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
 .os-diagram-ghost { position: absolute; border-width: 2px; border-color: var(--os-accent); border-radius: 20px; }
 .os-diagram-tip { position: absolute; max-width: 300px; padding: 6px 8px; }
 .os-diagram-tip-name { -unity-font-style: bold; margin-bottom: 2px; white-space: normal; }

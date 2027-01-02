@@ -321,6 +321,11 @@ namespace OpenSquare.Core.Guide
                             errors?.Add($"{package.Id}: {path}: unknown placeholder {{rule:{name}}}; it will show as written");
                         }
 
+                        foreach (string problem in page.Texts().Select(Tutorials.TutorialText.Problem).Where(p => p != null).Distinct())
+                        {
+                            errors?.Add($"{package.Id}: {path}: {problem}");
+                        }
+
                         if (seen.Add(page.FullId)) all.Add(page);
                         else errors?.Add($"{package.Id}: {path}: guide page '{page.Id}' is defined twice");
                     }

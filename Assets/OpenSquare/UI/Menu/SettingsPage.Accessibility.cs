@@ -69,8 +69,10 @@ namespace OpenSquare.UI
             // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("TEXT", "os-h3"));
             // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
-            scroll.Add(Ui.Field("Text size", Ui.Segmented(new List<(TextSize, string)>(TextSizeChoices),
-                () => settings.TextSize, v => { settings.TextSize = v; Changed(); })));
+            VisualElement textSize = Ui.Segmented(new List<(TextSize, string)>(TextSizeChoices),
+                () => settings.TextSize, v => { settings.TextSize = v; Changed(); });
+            textSize.name = "settings.textsize"; // for scripted runs (-osuiscript): #2 is Larger
+            scroll.Add(Ui.Field("Text size", textSize));
             scroll.Add(Ui.Text("Makes the text bigger without making the buttons and panels bigger; Interface size, in the Interface tab, scales everything.", "os-note"));
 
             scroll.Add(Ui.Text("MOTION AND KEYS", "os-h3"));

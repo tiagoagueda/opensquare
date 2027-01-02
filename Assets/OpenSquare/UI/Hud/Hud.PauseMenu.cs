@@ -70,7 +70,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             items.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            items.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
+            Button settings = Ui.Button("Settings", ShowSettings, "os-menu-item");
+            settings.name = "pause.settings";
+            items.Add(settings);
             if (!GameSession.IsScenarioEditor)
             {
                 // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
@@ -461,23 +463,18 @@ namespace OpenSquare.UI
         }
 
         // A button of the HUD that still has the keyboard must not be pressed through the menu (#1995): the menu takes
-        // the focus from it, and Enter or Space submit nothing outside the menu while it is open.
+        // the focus from it, and Enter or Space submit nothing behind the menu while it is open.
         void HoldButtonsBehind(bool hold)
         {
-            VisualElement all = m_Root?.panel?.visualTree;
             if (!hold)
             {
-                all?.UnregisterCallback<NavigationSubmitEvent>(HoldSubmit, TrickleDown.TrickleDown);
+                m_SubmitHold?.Release();
                 return;
             }
 
             (m_Root?.focusController?.focusedElement as VisualElement)?.Blur();
-            all?.RegisterCallback<NavigationSubmitEvent>(HoldSubmit, TrickleDown.TrickleDown);
-        }
-
-        void HoldSubmit(NavigationSubmitEvent e)
-        {
-            if (m_PauseMenu != null && e.target is VisualElement target && !m_PauseMenu.Contains(target)) e.StopImmediatePropagation();
+            m_SubmitHold ??= new MenuSubmitHold(() => m_PauseMenu);
+            m_SubmitHold.Hold(m_Root?.panel?.visualTree);
         }
 
         static long CalendarNow()

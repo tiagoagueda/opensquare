@@ -6,7 +6,7 @@ press mode-scenario
 press newgame.start
 waitcity
 wait 3
-note Esc opens the pause menu (a tutorial's first Esc may end the card: up to three presses)
+note Esc opens the pause menu (it may first put a tool or panel away: up to three presses)
 key-until Escape pause.menu 3
 expect-modal
 shot quit-scenario-pause.png

@@ -24,6 +24,16 @@ namespace OpenSquare.Core.Transit
 
         const float Square = 64f, Air = 2f;
 
+        /// <summary>The text size the room for a name was measured at, and that room: a letter's width and a line's height, pixels.</summary>
+        public const float MeasuredTextSize = 11f, LetterWidth = 6.2f, LineHeight = 14f;
+
+        /// <summary>The label of a name of so many letters at a text size (#1997): near enough for making room, without a pass of layout.</summary>
+        public static Label Named(float x, float y, float reach, int letters, float textSize)
+        {
+            float scale = textSize / MeasuredTextSize;
+            return new Label { X = x, Y = y, Reach = reach, Width = letters * LetterWidth * scale + 4f, Height = LineHeight * scale };
+        }
+
         /// <summary>Places the labels in the order given: the ones that matter most first. No label covers another, or another station's mark.</summary>
         public static void Place(Label[] labels)
         {

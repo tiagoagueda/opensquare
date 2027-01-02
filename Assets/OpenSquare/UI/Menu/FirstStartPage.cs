@@ -103,6 +103,9 @@ namespace OpenSquare.UI
                 settings.Palette = palette;
                 settings.TextSize = size;
                 Apply();
+                // Something else may have saved the settings while a choice was only being looked at (the update
+                // notice does): the file takes back what was there (#1997).
+                settings.Save();
                 closed();
             }, "os-big");
             skip.name = "first-start.skip";

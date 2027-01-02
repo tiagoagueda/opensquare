@@ -233,6 +233,7 @@ namespace OpenSquare.UI
             VisualElement root = document.rootVisualElement;
             AddStyles(root);
             root.AddToClassList("os-root");
+            root.EnableInClassList(MenuSubmitHold.AboveClass, sortingOrder >= HudLayers.Modal); // answers over the pause menu
             root.EnableInClassList("os-show-keys", s_ShowKeyHints);
             ApplyAppearanceClasses(root);
             // The window may be made smaller or bigger (#1997).

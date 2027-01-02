@@ -100,6 +100,9 @@ loading log says so.
 
 They are the facts the loading tips read (`LoadingTipsHud.FactsOf`).
 
+`{key:id}` is the key in force for an action of the key map (`KeyMap`), as in
+lessons ([TUTORIALS.md](TUTORIALS.md)): write it instead of naming a key.
+
 ## Panels that ask for a "?"
 
 A manager panel calls `frame.SetHelp()` once, after making its frame

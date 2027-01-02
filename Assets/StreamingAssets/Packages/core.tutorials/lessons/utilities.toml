@@ -12,33 +12,34 @@ panel = "power"
 
 [power-mode]
 title = "The electricity map mode"
-text = "Open the overlays button and pick Electricity. Lines show how loaded they are, and buildings show whether they have power."
+text = "Press the layers button (Overlays) and pick Electricity. Lines show how loaded they are, and buildings show whether they have power. If no building is dark, the lesson moves past the next two steps."
 highlight = "overlays"
 open = "utility-key-Power"
 
 [dark]
 title = "Find a dark building"
-text = "A building with no power shows in the dark colour. A building is only called never connected 12 hours after it is finished, so give new ones a little time. The pointer shows one if there is one. Press Next when you have found it."
+text = "A building with no power shows in the dark colour. A building is only called never connected 12 hours after it is finished, so give new ones a little time. The pointer shows one. Press Next when you have found it."
 place = "unpowered"
 camera = true
+skip_if = "unpowered_buildings <= 0"
 
 [power-line]
 title = "Join it to the network"
-text = "Open Utilities on the dock, then Electricity, and pick a power line tool. Run a line from the dark building to a line that has power. Streets from the plain town presets already carry a cable under them. Lay at least one line."
+text = "Open Utilities on the dock, then Electricity, and pick a power line or cable. Join the dark building to a line that has power. The step is done when no building is dark. If many are, press Skip step."
 highlight = ["power.road", "power.overhead"]
-condition = "power_lines >= 1"
+condition = "unpowered_buildings <= 0"
 
 [water-mode]
 title = "The water map mode"
-text = "Now pick Water in the overlays. Mains show their pressure, and buildings show whether they have water."
+text = "Now pick Water in the overlays. Mains show their pressure, and buildings show whether they have water. If no building is dry, the lesson moves past the next step."
 highlight = "overlays"
 open = "utility-key-Water"
 
 [water-main]
 title = "Lay a main"
-text = "Under Utilities, Water, pick a water main and run it from a source, or from a main that has water, to a building that is dry. Lay at least one main."
+text = "Under Utilities, Water, pick a water main and run it from a source, or from a main that has water, to a dry building. The step is done when no building is dry. If many are, press Skip step."
 highlight = ["water.road", "water.main"]
-condition = "water_mains >= 1"
+condition = "dry_buildings <= 0"
 
 [improve]
 title = "How to improve it"

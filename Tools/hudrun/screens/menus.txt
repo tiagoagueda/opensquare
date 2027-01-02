@@ -10,3 +10,4 @@ settings camera
 settings sound
 settings music
 tutorials
+first-start

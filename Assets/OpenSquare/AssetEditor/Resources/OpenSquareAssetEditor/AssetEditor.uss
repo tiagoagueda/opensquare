@@ -129,7 +129,7 @@
     border-color: var(--os-danger);
 }
 
-.ae-error { color: var(--os-danger); }
+.ae-error { color: var(--os-danger-text); }
 
 .ae-dim-label {
     position: absolute;
