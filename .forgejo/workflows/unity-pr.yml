@@ -1,27 +1,34 @@
-# The full Unity tests when a pull request opens (issue #1303; docs/CI.md, "Test tiers").
+# The full Unity tests when a pull request is ready (issues #1303, #1300; docs/CI.md, "Test tiers").
 #
-# A push to a branch with no open pull request plays only the fast tier. When
-# its pull request opens, this restarts that push's run, which then finds the
-# pull request and plays every test. Later pushes are full runs by themselves.
+# A push to a branch with no open pull request, or with one marked WIP, plays
+# only the fast tier. When a pull request opens without the mark, or loses it,
+# this restarts that push's run, which then plays every test. Later pushes are
+# full runs by themselves. A new description sends the same event as a new
+# title: the script leaves a run alone that plays every test already.
 #
 # It never reaches a Unity runner (issue #1042): one short job in a container,
 # only for a branch of this repository, that calls the server's API. It checks
 # out Tools/ci of main, not of the pull request, because it holds a token that
 # may write; nor of the base branch, which may be too old to have the script.
-name: Unity, pull request opened
+name: Unity, pull request ready
 
 on:
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, edited]
+
+# One at a time: two edits in a row must not both restart the run.
+concurrency:
+  group: unity-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
 
 jobs:
   full:
     name: Ask for the full Unity run
-    # Not a fork's, nor an AGit pull request's (no push run to restart); weblate plays only its text tests.
+    # Not a fork's, nor an AGit pull request's (no push run to restart); nor one marked WIP.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       !startsWith(github.event.pull_request.head.ref, 'refs/pull/') &&
-      github.event.pull_request.head.ref != 'weblate'
+      !github.event.pull_request.draft
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e

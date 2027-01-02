@@ -1,4 +1,6 @@
 # Edit-mode tests on every push (which of them: docs/CI.md, "Test tiers"); the Windows player on main and on demand.
+# A branch that changes only translations, docs or the website skips the Unity job
+# (docs/CI.md, "Changes that skip Unity").
 # Runs on whichever Windows machine with the label "unity" (host mode) takes
 # the job first: pegasus ("pegasus-unity"), okeanos or frigg. All have Unity
 # 6000.3.29f1 installed and activated. No Unity secret is stored in Forgejo.
@@ -36,7 +38,9 @@ jobs:
     name: Edit-mode tests and the Windows player
     # Only pushes to this repository and manual runs, whatever the triggers
     # above say (issue #1042): Tools/ci/check_workflows.py checks every host job.
-    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # The server reads the last part itself, so a skipped job never waits for a machine (issue #1300).
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.needed == 'true'
+    needs: changes
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
@@ -74,9 +78,9 @@ jobs:
           Remove-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') -ErrorAction SilentlyContinue
           exit $code
       - name: Choose the test tier
-        # full on main, by hand and with an open pull request; fast (all but Slow) on
-        # other branches; text on weblate (issue #1303; Tools/ci/test-tier.ps1). When the
-        # pull request opens, unity-pr.yml restarts this run, which then chooses full.
+        # full on main, by hand and with an open pull request not marked WIP; fast (all but
+        # Slow) on other branches (issues #1303, #1300; Tools/ci/test-tier.ps1). When the pull
+        # request is ready, unity-pr.yml restarts this run, which then chooses full.
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
@@ -108,7 +112,7 @@ jobs:
           # A re-run keeps its run number: its results must not be the first attempt's.
           Remove-Item $xml -ErrorAction SilentlyContinue
           $tier = "$(Get-Content (Join-Path $out 'tier.txt') -ErrorAction SilentlyContinue)".Trim()
-          $categories = switch ($tier) { 'fast' { '!Slow' } 'text' { 'Text' } default { $tier = 'full'; '' } }
+          $categories = switch ($tier) { 'fast' { '!Slow' } default { $tier = 'full'; '' } }
           $testArgs = @('test-editmode', $xml)
           if ($categories) { $testArgs += $categories }
           pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') @testArgs
@@ -397,3 +401,28 @@ jobs:
         env:
           RUN: ${{ github.run_number }}
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Summary
+
+  # After the Unity job in this file, so that job stays number 0 in the run's addresses.
+  changes:
+    name: Does this change need Unity?
+    if: github.repository == 'tiagoagueda/opensquare'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 10
+    outputs:
+      needed: ${{ steps.decide.outputs.needed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: Tools/ci
+          persist-credentials: false
+      - name: Look at the branch's changes
+        id: decide
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: python3 Tools/ci/needs_unity.py

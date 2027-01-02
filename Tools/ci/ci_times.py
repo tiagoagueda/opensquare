@@ -11,7 +11,9 @@ summary (Tools/ci/check.sh) and the timing line (Tools/ci/run-timing.ps1).
 Everything it reads is public, so it needs no token and takes none.
 
 Cancelled runs are counted but not timed. Days are UTC, both ends included.
-"run" is started to stopped, "wait" is made to started. Standard library only.
+"run" is started to stopped, "wait" is made to started; a log's first line says when
+a machine took the job, which for Unity is later than the run's own start (issue #1300).
+Standard library only.
 """
 
 import argparse
@@ -35,6 +37,7 @@ KEPT_ON = re.compile(r"Results and log kept on (\w+) in ")
 TIER = re.compile(r"Test tier: (\w+)")
 TIMING = re.compile(r"Timing: (.+)$", re.M)
 PART = re.compile(r"([\w-]+) (\d+) s\b")
+FIRST = re.compile(r"\A\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)")
 CHECK = re.compile(r"^(?:\S+Z )?([a-z][a-z0-9-]*) +(passed|warned|FAILED|skipped) +(\d+)s\s*$", re.M)
 
 
@@ -90,6 +93,9 @@ def runs_between(since, until, get=fetch):
 def measure(run, log=None):
     """One run as the table needs it: workflow, kind, runner, run and wait in seconds, parts."""
     started, stopped = parse_time(run.get("started")), parse_time(run.get("stopped"))
+    taken = FIRST.match(log or "")
+    if taken and started and stopped and started < parse_time(taken.group(1) + "Z") < stopped:
+        started = parse_time(taken.group(1) + "Z")
     said = parse_log(log) if log else {"runner": None, "tier": None, "parts": {}}
     return {"workflow": run["workflow_id"], "kind": kind(run) + (", " + said["tier"] if said["tier"] else ""), "status": run["status"],
             "runner": said["runner"] or "-", "parts": said["parts"],

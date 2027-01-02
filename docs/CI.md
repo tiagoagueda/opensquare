@@ -44,7 +44,7 @@ tab.
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
 | `Tools/ci/test-summary.ps1` | The counts of a Unity test run in the job's log, with the name and message of each failed or inconclusive test; either fails the run. |
 | `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
-| `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py` | Which edit-mode tests a run plays ([Test tiers](#test-tiers), issue #1303). Tests: `test_slow_tests.py`. |
+| `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py`, `needs_unity.py` | Which edit-mode tests a run plays, and which changes need none ([Test tiers](#test-tiers), issues #1303, #1300). Tests: `test_slow_tests.py`, `test_needs_unity.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
@@ -473,27 +473,30 @@ How the Unity jobs work, and why:
 ## Test tiers
 
 A hundred or so of the nearly ten thousand edit-mode tests take three quarters
-of the time, so a run plays one of three sets (issue #1303):
+of the time, so a run plays one of two sets (issue #1303):
 
 | Tier | Plays | When |
 | --- | --- | --- |
-| full | every test | `main`, a run started by hand, and a branch with an open pull request |
-| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch |
-| text | only the category `Text` | a push to `weblate`, which changes only translation files |
+| full | every test | `main`, a run started by hand, and a branch with an open pull request that is not marked WIP |
+| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch, also while its pull request is marked WIP |
 
 `Tools/ci/test-tier.ps1` chooses, asking the server for open pull requests;
 when it cannot ask, the run is full. The log says which tier and why (`Test
-tier: fast (no open pull request from ...)`), the test totals name it, and
+tier: fast (pull request #... is marked WIP)`), the test totals name it, and
 `tier.txt` in the run's results folder keeps it. The .NET job always plays all
 its tests, the slow ones too.
 
-**When a pull request opens**, `unity-pr.yml` restarts the Unity run of its
-head commit, which now finds the pull request and plays every test; the result
-replaces the fast one in the commit's `(push)` status. So before merging, read
-the status on the pull request, not an earlier one on the branch. Its job, "Ask
+**When a pull request is ready**, that is, when "WIP:" leaves its title or when
+it opens without it, `unity-pr.yml` restarts the Unity run of its
+head commit, which now plays every test; the result
+replaces the fast one in the commit's `(push)` status. **So take the mark off,
+then wait for the full run before merging:** a green status from before that is
+the fast tier's. The log must say `Test tier: full`. Its job, "Ask
 for the full Unity run", is a short script on the Linux runner and plays no
 tests itself; it takes the script from `main`, so it also works for a pull
-request onto an older branch that doesn't have it. If it fails, restart
+request onto an older branch that doesn't have it. Forgejo sends the same event
+when only the description changes; the script then finds the run full, waiting,
+or replaced by one started by hand, and leaves it alone. If it fails, restart
 the commit's Unity run by hand (Actions tab, "Re-run all jobs"). **To get a
 full run without a pull request,** start **Unity** from the Actions tab on the
 branch; that also builds the player, and Forgejo gives such a run no status on
@@ -505,6 +508,19 @@ whole fixture is slow. One that reads the language files gets
 `[Category(TestCategories.Text)]` (both in `TestTimeouts.cs`). After each full
 run `Tools/ci/slow_tests.py` lists the tests over 5 s without the mark and
 those with it under 1 s: a warning in the log, never a failure.
+
+### Changes that skip Unity
+
+A branch skips the Unity job when everything it changes against `main` is a
+translation (`.po`), in `docs/` or `site/`, or a Markdown file at the top of the
+repository (issue #1300). A short job on the Linux runner, "Does this change
+need Unity?", decides with `Tools/ci/needs_unity.py`, and the skipped job never
+waits for a Unity machine. The .NET job still runs. The whole branch counts, not
+only the last push, and when the script cannot tell, the job runs. `main` never
+skips: a merged translation or page gets every test there, among them the 12 of
+the category `Text`, which lay out the interface with the translations. A
+problem they find therefore shows after the merge; to see it before, start
+**Unity** from the Actions tab on the branch.
 
 ## How long CI takes
 
@@ -586,7 +602,7 @@ request's code to pegasus, okeanos or frigg. What stands in the way:
   throwaway virtual machine as a user with no other rights.
 
 - **A branch in this repository** gets the fast Unity tests on every push, and
-  all of them once its pull request is open ([Test tiers](#test-tiers)).
+  all of them once its pull request is open and not marked WIP ([Test tiers](#test-tiers)).
 - **A pull request from a fork** gets the .NET tests (in a container on the
   shared runner) once a maintainer has read it and approved the run (see
   above). For the Unity tests, a maintainer reads the change,

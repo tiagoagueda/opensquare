@@ -61,6 +61,11 @@ class CiTimesTests(unittest.TestCase):
         self.assertIsNone(ct.measure(row)["run"])
         self.assertIsNone(ct.measure(row)["wait"])
 
+    def test_the_log_says_when_a_machine_took_the_job(self):
+        row = ct.measure(run(1, "2026-12-10T10:00:00", ref="ci/x", wait=1, took=90),
+                         "2026-12-10T11:01:00.5Z Runner received task\n" + UNITY_LOG)
+        self.assertEqual((row["wait"], row["run"]), (61 * 60, 30 * 60))
+
     def test_percentile_is_a_measured_value(self):
         self.assertEqual(ct.percentile([5], 90), 5)
         self.assertEqual(ct.percentile(list(range(1, 11)), 90), 9)

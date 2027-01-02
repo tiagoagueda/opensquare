@@ -5,6 +5,7 @@
 """
 
 import io
+import json
 import os
 import sys
 import unittest
@@ -54,36 +55,70 @@ class SlowTestsTests(unittest.TestCase):
 
 
 class RerunTests(unittest.TestCase):
-    def run_with(self, status, after="cancelled", event="push", error=None):
+    def run_with(self, status, tier="fast", job=None, others=(), event="push", error=None):
         """What it asked the server to do, and its exit status, for one run in this state."""
         calls = []
-        row = {"id": 70, "index_in_repo": 7, "commit_sha": "abc", "workflow_id": "unity.yml",
-               "trigger_event": event, "status": status}
 
-        def call(path, method="GET"):
+        def row(number, event, status):
+            return {"id": number, "index_in_repo": number, "commit_sha": "abc", "workflow_id": "unity.yml",
+                    "trigger_event": event, "status": status}
+
+        rows = [row(70, event, status)] + [row(80 + i, *other) for i, other in enumerate(others)]
+
+        def fetch(path, method="GET"):
             if method == "POST":
                 calls.append(path)
                 if error:
                     raise error
-                return None
-            return {"workflow_runs": [row] if status else None} if "?" in path else dict(row, status=after)
+                return ""
+            if path.endswith("/logs"):
+                return "2027-01-02T00:00:00Z Test tier: %s (why)" % tier if tier else "checking out"
+            if path.endswith("/jobs"):
+                return json.dumps([{"id": 1, "name": "Does this change need Unity?", "status": "success"},
+                                   {"id": 2, "name": rerun.JOB, "status": job or status}])
+            return json.dumps({"workflow_runs": rows if status else None} if "?" in path else row(70, event, "cancelled"))
 
-        with mock.patch.object(rerun, "call", call), mock.patch.dict(os.environ, HEAD_SHA="abc"), \
+        with mock.patch.object(rerun, "fetch", fetch), mock.patch.dict(os.environ, HEAD_SHA="abc"), \
                 redirect_stdout(io.StringIO()):
             return calls, rerun.main(pause=0)
 
-    def test_each_state(self):
-        self.assertEqual(self.run_with("success"), (["actions/runs/70/rerun"], 0))
-        self.assertEqual(self.run_with("failure"), (["actions/runs/70/rerun"], 0))
+    RERUN = ["actions/runs/70/rerun"]
+
+    def test_a_fast_run_starts_again(self):
+        self.assertEqual(self.run_with("success"), (self.RERUN, 0))
+        self.assertEqual(self.run_with("failure"), (self.RERUN, 0))
+        self.assertEqual(self.run_with("running"), (["actions/runs/70/cancel"] + self.RERUN, 0))
+
+    def test_a_run_that_waits_or_has_not_chosen_is_left_alone(self):
         self.assertEqual(self.run_with("waiting"), ([], 0))
-        self.assertEqual(self.run_with("running"), (["actions/runs/70/cancel", "actions/runs/70/rerun"], 0))
+        self.assertEqual(self.run_with("running", job="blocked"), ([], 0))
+        self.assertEqual(self.run_with("running", tier=None), ([], 0))
+
+    def test_a_new_description_does_not_restart_a_full_run(self):
+        for status in ("running", "success", "failure"):
+            self.assertEqual(self.run_with(status, tier="full"), ([], 0), status)
+
+    def test_a_cancelled_run_starts_again_unless_one_by_hand_took_its_place(self):
+        for tier in ("full", "fast", None):
+            self.assertEqual(self.run_with("cancelled", tier=tier), (self.RERUN, 0), tier)
+        self.assertEqual(self.run_with("cancelled", others=[("workflow_dispatch", "waiting")]), ([], 0))
+        self.assertEqual(self.run_with("success", others=[("workflow_dispatch", "success")]), ([], 0))
+        self.assertEqual(self.run_with("success", others=[("workflow_dispatch", "cancelled")]), (self.RERUN, 0))
+
+    def test_nothing_to_restart(self):
         self.assertEqual(self.run_with(None), ([], 0))
         self.assertEqual(self.run_with("success", event="workflow_dispatch"), ([], 0))
+        self.assertEqual(self.run_with("success", job="skipped"), ([], 0))
+
+    def test_the_job_has_the_workflows_name(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".forgejo", "workflows", "unity.yml")
+        with open(path, encoding="utf-8") as f:
+            self.assertIn("    name: %s\n" % rerun.JOB, f.read())
 
     def test_a_refusal_fails_loudly(self):
         refused = urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
         self.addCleanup(refused.close)
-        self.assertEqual(self.run_with("success", error=refused), (["actions/runs/70/rerun"], 1))
+        self.assertEqual(self.run_with("success", error=refused), (self.RERUN, 1))
 
 
 if __name__ == "__main__":
