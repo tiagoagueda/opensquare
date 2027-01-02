@@ -23,9 +23,10 @@ wait 1
 press tutorial.skip
 wait 1
 press tutorial.skip
-wait 1
+note The card may look at the city for three seconds before it shows a step to read
+wait 4
 press tutorial.next
-wait 1
+wait 4
 press tutorial.next
 wait 1
 press tutorial.skip

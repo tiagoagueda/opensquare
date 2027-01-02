@@ -132,6 +132,29 @@ namespace OpenSquare.Core.Achievements
         public bool Holds(Func<string, double?> read) =>
             AnyOf.Any(group => group.All(c => read(c.Stat) is double v && c.Holds(v)));
 
+        /// <summary>
+        /// Whether the condition holds, or null while a statistic not known yet
+        /// (<paramref name="read"/> gives null) could still decide it (#1998).
+        /// </summary>
+        public bool? Judge(Func<string, double?> read)
+        {
+            bool open = false;
+            foreach (IReadOnlyList<Comparison> group in AnyOf)
+            {
+                bool unknown = false, fails = false;
+                foreach (Comparison c in group)
+                {
+                    if (!(read(c.Stat) is double v)) unknown = true;
+                    else if (!c.Holds(v)) fails = true;
+                }
+
+                if (!unknown && !fails) return true;
+                open |= unknown && !fails;
+            }
+
+            return open ? (bool?)null : false;
+        }
+
         public override string ToString()
         {
             var sb = new StringBuilder();
