@@ -179,6 +179,8 @@ namespace OpenSquare.Scripting
             Core.Zoning.StylePlaces.Current = Core.Zoning.StylePlaces.Load(resolution.LoadOrder, nameErrors);
             Core.Roads.SignConventions.Current = Core.Roads.SignConventions.Load(resolution.LoadOrder, nameErrors);
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
+            // The figures of people by country (#1870, people/*.toml): births, lifespans, households, schools. A game takes its own as it starts.
+            Core.People.PeopleCatalog.Current = Core.People.PeopleCatalog.Load(resolution.LoadOrder, nameErrors);
             // The regions' calendars of festive lights and city events (#761, #785, calendars/*.toml), which kits name.
             Core.Festivities.RegionCalendars.Use(Core.Festivities.RegionCalendars.Load(resolution.LoadOrder, nameErrors));
             // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
@@ -339,6 +341,9 @@ namespace OpenSquare.Scripting
             if (StartGameNow(null, null, null, errors, Core.Terrain.MapSession.Current?.Territory?.Country))
             {
                 Core.Setup.GameSetup.Current.Achievements = GameAchievements.ForNewGame(false);
+                // A map opened from the command line is a new game that never passes the menu (#1870).
+                Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                if (world != null && world.IsCreated) Simulation.People.PeopleWorld.Begin(world.EntityManager, Core.Saving.GameRegions.CountryOf(Core.Terrain.MapSession.Current));
                 Debug.Log($"OpenSquare: packages {string.Join(", ", Loaded.LoadOrder)}; rules {Rules.Current.FullId}");
             }
 

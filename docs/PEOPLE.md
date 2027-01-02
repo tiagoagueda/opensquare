@@ -24,11 +24,15 @@ design behind it is in [design/PEOPLE.md](design/PEOPLE.md).
 person it draws from their own random stream
 (`SimRandom.ForKey(seed, stream, day, personId)`):
 
-- **Death** from an age and sex life table (Portugal 2022: life expectancy
-  78.6 for men and 84.0 for women as simulated), raised or lowered by health.
-- **Birth** for women aged 15 to 49 from fertility by age (Portugal 2022,
-  1.43 children per woman), more with a partner at home, less with two
-  children already. A household has no other birth within 300 days of its
+- **Death** from the life table of the country's life expectancy
+  (`LifeTables`, see [below](#the-countrys-figures)), raised or lowered by
+  health.
+- **Birth** for women aged 15 to 49 from the country's births by age
+  (`BirthRates`), more with a partner at home and, where families are small,
+  less with two children already. Each day the town's balance makes up for who
+  lives there: daughters at home have no children, and a town may be full of
+  couples, yet its women together have the country's births
+  (`BirthRates.BalancePermille`, held to half and double). A household has no other birth within 300 days of its
   youngest child's birthday; the daily chance makes up for that pause
   (`Demography.SpacedBirthThreshold`), so a year brings as many children
   (issue #1866).
@@ -47,6 +51,27 @@ person it draws from their own random stream
 Every person draws every day, so births and deaths never come in waves. The
 tables are integer thresholds out of 2^32, built by `Tools/people/tables.py`,
 so results are the same on every machine.
+
+### The country's figures
+
+Births, lifespans, households, school ages, retirement and faith are figures
+of the map's country (issue #1870; `PeopleFigures`, a component of the people
+singleton). They come from the packages' `people/*.toml` (`PeopleCatalog`),
+key by key: the ruleset's `people` table first
+([RULESETS.md](RULESETS.md#people)), then the country's, the world's and the
+game's own. An invented map without a country has the world's. They are chosen
+once, as a new game starts (`PeopleWorld.Begin`), and saved with the city, so a
+package that changes its figures never changes a running one.
+
+One percentage cannot turn one country's deaths into another's: with short
+lives it is small children and adults of every age who die sooner.
+`LifeTables` holds standard tables for life expectancies of 35 to 95 years and
+blends the two around the country's, in whole numbers. They allow for how
+people's health is spread in the game, with the care of an ordinary place;
+better care lets people live longer than the figure.
+
+A city of before these figures keeps the tables and rules it grew up with:
+Portugal around 2022, 1.43 children per woman (`PeopleFigures.BuiltIn`).
 
 **After a death** (issue #1866; `Simulation/People/HouseholdLosses.cs`) the
 same routine puts the household in order, whoever reports the death: the life
@@ -157,7 +182,7 @@ Each gets 360 to 460 jobs per thousand residents and a quality of life within
 - attractiveness is worked out like the city's (`NeighbourSet.Attraction`:
   40, plus unemployment and quality of life against the 65 and 50 of
   `PeopleSettings`' defaults, plus 30 when jobs go begging);
-- residents change by natural change (-2 per thousand a year) plus migration
+- residents change by natural change (the country's; -2 per thousand a year in older cities) plus migration
   towards the more attractive places of the region: a thousandth a year per
   point above the region's average (population weighted, the governed city
   counting with its residents, unemployment, open jobs and the average
