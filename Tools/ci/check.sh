@@ -139,7 +139,8 @@ check_generated() { need "${py:-python3}" "Python 3.11 or later" || return $?; "
 # compares hashes or text in plain Python; docs/CI.md, "Generated files".
 check_generated_extras() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_check_generated_extras.py && "$py" Tools/ci/check_pictures.py && "$py" Tools/ci/check_audio.py \
-    && "$py" Tools/icon/draw_icon.py --check && "$py" Tools/people/tables.py --check; }
+    && "$py" Tools/icon/draw_icon.py --check && "$py" Tools/people/tables.py --check \
+    && "$py" Tools/signs/draw_signs.py --check; }
 
 check_mirror_readme() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/github_readme.py --check; }
 

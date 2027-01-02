@@ -893,7 +893,7 @@ later.
 
 ## Generated files outside the generators' check
 
-`check_generated.py` runs the generators that write into the packages. Four
+`check_generated.py` runs the generators that write into the packages. Five
 generated things cannot run in the Linux job, so each has a check that needs
 only Python and compares what the generator recorded (check `generated-extras`
 of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
@@ -904,6 +904,7 @@ of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
 | The sounds (`core.audio`) | They need numpy and ffmpeg, whose versions decide the bytes. | A full run of `synth.py` writes `Tools/audio/synth.sha256` (the script's hash and the number of `.ogg` files). `check_audio.py` fails when `synth.py` changed or a sound came or went since. |
 | The icon (`Branding/Icon/*.svg`) | Nothing: it is plain Python. | `Tools/icon/draw_icon.py --check` redraws and compares. The PNG, ICO and ICNS files (`export_icons.py`, which needs Pillow) are not checked. |
 | The demography tables in `Core/People/Demography.cs` | They are pasted by hand. | `Tools/people/tables.py --check` computes the three arrays and compares them with the C#. |
+| The interface's flat signs (`Tools/signs/svg/*.svg`) | They need skia-pathops, whose version decides the curves. | `draw_signs.py` writes `Tools/signs/svg/signs.sha256`, one hash of the scripts and one of the drawings. `Tools/signs/draw_signs.py --check` fails when either changed since. |
 
 `Tools/tides/build_tide_table.py` is left out: its input is a NetCDF file of
 tide data that is not in the repository.
@@ -926,9 +927,10 @@ checksums file, and change the version and the SHA-256 at the top of
 
 **Python tools.** `pyproject.toml` names Python 3.11 or later (what CI runs)
 and, as optional groups, the libraries each tool needs: `audio` (numpy),
-`brand` (Pillow, fontTools, uharfbuzz, resvg-py), `icons` (Pillow), `tides`
-(numpy, netCDF4) and `wiki` (Pillow, numpy); `uv.lock` pins them. For
-example `uv run --python 3.11 --extra audio Tools/audio/synth.py`. Blender's
+`brand` (Pillow, fontTools, uharfbuzz, resvg-py), `icons` (Pillow), `signs`
+(skia-pathops), `tides` (numpy, netCDF4) and `wiki` (Pillow, numpy);
+`uv.lock` pins them. For example
+`uv run --python 3.11 --extra audio Tools/audio/synth.py`. Blender's
 own modules (`bpy`, `bmesh`, `mathutils`), ffmpeg and rsvg-convert are not
 Python packages and come with their programs. `synth.py` promises the same
 bytes each time: a new numpy or ffmpeg can change them, so update `uv.lock`

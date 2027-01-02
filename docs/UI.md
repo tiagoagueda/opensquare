@@ -2263,6 +2263,31 @@ dock's, managers', advisors' and lenses' pictures by
 `Tools/assets/render_pictures.py` into `core.pictures`; add an icon by adding
 a function there, rendering, and naming it (docs/ASSETS.md, "Glyphs").
 
+### Flat signs
+
+The next set of icons (issue #1989), **not used by the game yet**: 216 white
+signs for the build bar, the managers, the map modes and layers, the tabs and
+their sections, and the tools. Each is one SVG path drawn by a script in
+`Tools/signs/flat/`, with no strokes, masks or groups, so it is sharp at any
+size. The SVG files are in `Tools/signs/svg/`; never edit them by hand.
+
+To add or change a sign:
+
+1. Write a function with `@sign("flat-...")` in the file of its group:
+   `city.py` (categories, managers, actions), `lens.py` (map modes, layers),
+   `tabs.py` (tabs, services) or `sections.py` (section heads, tools,
+   figures). `canvas.py` explains the drawing calls.
+2. Look at it: `uv run --python 3.11 --extra signs Tools/signs/draw_signs.py
+   --sheet signs.html --only <word>`. It must read at 17 pixels.
+3. Run the script without options and commit the SVG files with the stamp
+   beside them. CI fails when the scripts and the drawings do not match.
+
+Rules: one meaning per sign, and the same sign wherever that meaning appears
+(the Gas tab uses the Gas map mode's sign); no letters, currency or national
+symbols; parts at least 1.7 units thick and 1.15 apart on the 24-unit canvas.
+`--rules` lists the signs that go below that. Some of today's do at a small
+corner, which is fine when the sign still reads.
+
 ## Colours
 
 No UI code or stylesheet writes a colour of its own.
