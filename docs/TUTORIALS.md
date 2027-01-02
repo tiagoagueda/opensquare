@@ -25,8 +25,10 @@ budget, politics, disasters, #643). The code is in `Assets/OpenSquare/Core/Tutor
   screen: **Start here** plays one in this city from its first step (one
   already running ends; its progress stays). A lesson the city is not ready
   for (`needs`) is greyed, with the reason under its name and on
-  mouse-over. When this city's tutorial was ended, a **Resume** row at the
-  top takes it up at the step it stopped on. A guide page's "Play the
+  mouse-over: its `needs` does not hold, a tool it asks for is locked, or a
+  command it asks for is not the player's office's to give. When this city's
+  tutorial was ended or folded, a **Resume** row at the top takes it up at the
+  step it stopped on. A guide page's "Play the
   lesson" starts a lesson the same way (`TutorialSession.StartHere`). The
   scenario editor has no Tutorials item.
 - **New game** has a **Tutorial** choice (None by default) above the
@@ -35,16 +37,19 @@ budget, politics, disasters, #643). The code is in `Assets/OpenSquare/Core/Tutor
 - In the city the tutorial is a card at the bottom left, above the
   toolbar, the same card the scenario's objectives and the next goals use
   ([UI.md](UI.md), "Tutorial card"): the step's title and text, a dot for
-  each step (the words "3 of 13" on mouse-over), and
-  - **Next** on a step to read (one with no tool and no condition);
+  each step (filled when done; "3 of 15" on mouse-over), and
+  - **Next** on a step to read (one with no trigger);
   - **Skip step** (an arrow) on the others, which otherwise move on by
     themselves once done (an hourglass says so on mouse-over);
-  - **Restart** (from the second step on): back to the first step, the
-    counts at zero; the city is left as it is;
+  - **End the tutorial**: Tutorials in the pause menu takes it up again;
+  - **Restart** (from the second step on, after asking): back to the first
+    step, the counts at zero; the city is left as it is;
   - **Hint** (a bulb), on a step that has one: the hint shows under the
     text when pressed, and only then (hints never appear by themselves);
-  - the card's cross, which ends the tutorial; once finished the card says
-    so, with Restart and the cross to close it.
+  - the card's cross, which does not end the tutorial: it folds the card to a
+    button that brings it back (Esc leaves the card alone). A folded tutorial
+    counts what the player does but passes no step until the card is back.
+    Once finished the card says so, with Restart and the cross to close it.
   The card's picture is the step's own `icon` when it has one.
   A step with a `place` puts a pointer on the map: a gold ring with an arrow
   over it, or an arrow at the screen's edge while the place is off screen.
@@ -94,6 +99,9 @@ place = "start"                          # a pointer on the map (see "Places")
 camera = true                            # fly there as the step begins
 hint = "Start at the end of the road out." # shown only when the bulb is pressed
 icon = "construction"                    # the step's own pictogram
+plan = true                              # draw the land-use plan while it shows
+camera_keys = true                       # show the camera's keys as pictures
+skip_if = "power_sources >= 1"           # left out when this holds as it begins
 ```
 
 A lesson adds three keys at the top, and its steps may wait for a panel or
@@ -121,6 +129,14 @@ highlight = "#economy.budget/budget"     # any element by its name
   `package/id` (`core.tutorials/first-town`).
 - A step needs every one it has of `tool`, `open`, `command` and
   `condition`. A step with none of them waits for **Next**.
+- `skip_if` is a condition in the same language as `condition`. The step is
+  left out when it holds as the step begins (judged again after a load, a
+  restart or a resume). A syntax error rejects the file; an unknown statistic,
+  or one not measured yet, never holds.
+- `{key:id}` in `title`, `text` or `hint` prints the player's key for that
+  action of the key map (`{key:road.straight}`, `{key:camera.zoomIn}`), filled
+  in after translating. An unknown id or a missing closing brace rejects the
+  file. The arrow keys are not in the key map: write them in words.
 - `open` names a HUD panel by id (`transit.lines.key`,
   `utility-key-Water`), a tab by its name (`economy.budget/treasury`: done
   when that tab shows), or `<map mode>.legend` (`power.legend`: done when
@@ -170,7 +186,7 @@ statistics (`population`, `buildings`, `homes`, `jobs`, `money`... in
 
 | Name | Meaning |
 |---|---|
-| `roads_built` | roads built since the tutorial started (a road drawn, a roundabout, a grid each count once) |
+| `roads_built` | the player's streets built since the tutorial started that still stand: a drawn road or a roundabout is one, a grid one for each block side; a removed one is taken off again (a passed step stays passed) |
 | `zone_cells_painted` | cells given a zone since the tutorial started (removing zoning does not count) |
 | `home_zone_cells` | of those, zones for homes: the ruleset's `residential` and `mixed` groups |
 | `job_zone_cells` | of those, zones for jobs: `commercial`, `industrial` and `mixed` |
@@ -180,6 +196,9 @@ statistics (`population`, `buildings`, `homes`, `jobs`, `money`... in
 | `water_mains` | water mains built, under roads too |
 | `powered_buildings` | buildings with electricity now, at the last check of the networks |
 | `watered_buildings` | buildings with drinking water now |
+| `unpowered_buildings`, `dry_buildings` | buildings with no electricity, or no drinking water, now |
+| `power_sources`, `power_transformers`, `water_sources` | grid connections and plants, transformers, and water connections and sources standing in the city |
+| `streets_without_power`, `streets_without_water` | streets with no cable or main under them: bought, built free or imported; not the generated map's own road, motorways, trunk roads, tunnels, tracks or paths. Not known until the map's own road is found |
 
 The counts come from the player's commands as applied
 (`CommandQueue.History`): a road refused, a zone painted where the plan
@@ -203,7 +222,7 @@ the city's facts (`UI/Tutorials/TutorialPlaceFinder.cs`):
 | `start` | where the road to the outside ends in town (its grid and water connections); the map's centre on a map without one |
 | `river` | the point of the map's rivers, canals and streams nearest `start` |
 | `last-road` | the middle of the last road the player built in this tutorial |
-| `zone-here` | 20 m beside that road, on a side with no zone yet |
+| `zone-here`, `zone-here-jobs` | 20 m beside that road, on a side where homes (or shops or industry) may be zoned, one with no zone yet if there is one |
 | `power-in`, `water-in` | the grid or water connection to the outside nearest the map's centre |
 | `unpowered`, `dry` | the finished building with no electricity, or no water, nearest the camera (as the problem icons find it) |
 
@@ -233,8 +252,8 @@ early. The Tutorials page shows "Not started", "Reached step 5 of 13",
 ## Saves
 
 A save keeps the city's tutorial in the local-only section `tutorial.run`
-([SAVES.md](SAVES.md)): its full id, step, counts, whether it was ended,
-and the player who saved. Loading brings the card back at that step, with
+([SAVES.md](SAVES.md)): its full id, step, counts, whether it was ended
+or folded, and the player who saved. Loading brings the card back at that step, with
 the history of commands counted from the load on. A tutorial no longer
 installed, one with fewer steps now, or another player's (a joiner of a
 shared game) is dropped quietly. A finished tutorial is not kept. The
@@ -243,16 +262,14 @@ section is one machine's own, so the multiplayer hash leaves it out.
 ## The game's own
 
 `core.tutorials` ships **Your first town** (`first-town.toml`): a welcome,
-the road tool, three streets, a residential zone (a sandbox game zones
-unplanned land, [MAPS.md](MAPS.md)), a zone for jobs, electricity (a new
-generated map already has its grid connection and transformer at the end of
-the road to the outside, so this step is read and passed with Next; on
-another map the player places a connection or plant, a transformer beside a
-street junction and a 15 kV line between them), power to the streets (the plain town streets already carry a cable and a
-water main, issue #638, so these two steps are read and passed with Next), water
-(the same, with the bulk water connection), water mains, letting time run until the first building is finished,
-checking power and water reach buildings (the overlays), a population of
-50, and a closing note.
+the road tool, three streets, a residential zone and a zone for jobs (with the
+land-use plan drawn), a source of electricity, a transformer and the line
+between them, cables under the streets, a water source, mains under the
+streets, time until the first building, the electricity map mode, a population
+of 50 and a closing note. A step for what the city already has is passed or
+left out: a new generated map starts with a grid connection, a transformer and
+a water connection, so there only the cables and mains steps remain to read,
+and a town already supplied shows none of them.
 
 ## Still to do
 

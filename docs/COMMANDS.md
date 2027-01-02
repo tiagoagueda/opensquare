@@ -11,7 +11,7 @@ Open and close with **Ctrl+Shift+C**, in the menu or in a city. Enter runs a
 command, Up and Down walk the history, Tab completes a command name, Esc
 closes. Commands are not case sensitive.
 
-A command that changes the game (`time` forward, `people settle`, `people stub`, `traffic clear`, `weather`, `traffic detail`) marks the game as cheated for good, and no achievement counts in it (issue #894, [ACHIEVEMENTS.md](ACHIEVEMENTS.md) "Which games count"). The pause menu's "Cheat tools" row (skip a day, a week or a month, add money) does the same; there is no command for it.
+A command that changes the game (`time` forward, `people settle`, `people stub`, `traffic clear`, `weather`, `traffic detail`) marks the game as cheated for good, and no achievement counts in it (issue #894, [ACHIEVEMENTS.md](ACHIEVEMENTS.md) "Which games count"). The "Cheat tools" row on the pause menu's "This city" page (skip a day, a week or a month, add money), shown only in cities started with cheats, does the same; there is no command for it.
 
 | Command | What it does | Where it acts |
 | --- | --- | --- |
@@ -366,7 +366,7 @@ rules (no two actions share a key while both can be listening).
 | F6 | Change the calendar pace (1 day, 1 week or 1 month per hour); the clock button's tooltip says what each means in play terms |
 | F7 (held, any tool in hand) | Show what to do with the tool and its keys on the card by the cursor; rebindable in Settings, Keys |
 | Esc | Cancel the current road or tool; with no tool on, close the open toolbar menu, or else open the pause menu |
-| F10 | Open or close the pause menu (its Quit buttons ask to save first if the city has changed) |
+| F10 | Open or close the pause menu (its Quit buttons ask to save first if the city has changed). While it or one of its pages is open, only this key, quick save, quick load, the screenshot and the debug overlay keys act; the camera still moves |
 | F5 | Quicksave (to the city's save called Quicksave) |
 | F8 | Open the city's quicksave (asks to save the running city first if it has changed) |
 | 1 | Road tool (straight); opens the roads menu on the toolbar |

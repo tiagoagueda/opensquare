@@ -70,7 +70,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             items.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            items.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
+            Button settings = Ui.Button("Settings", ShowSettings, "os-menu-item");
+            settings.name = "pause.settings";
+            items.Add(settings);
             if (!GameSession.IsScenarioEditor)
             {
                 // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too

@@ -13,6 +13,12 @@ note The pause menu (Esc with nothing else open)
 key Escape
 wait 1
 shot pause-menu.png
+note The city's own page; a creative city has the cheat row on it (#1995)
+press pause.this-city
+wait 1
+shot pause-this-city.png
+press pause.city.back
+wait 1
 key Escape
 wait 1
 shot pause-closed.png

@@ -49,7 +49,7 @@ press status.money
 note The settings' list: each language's name in its own letters
 key Escape
 wait 1
-press pause.menu#1
+press pause.settings
 wait 1
 press language
 wait 1
