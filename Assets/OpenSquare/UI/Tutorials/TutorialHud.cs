@@ -12,7 +12,6 @@ using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Terrain;
-using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Tutorials;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
@@ -139,14 +138,21 @@ namespace OpenSquare.UI
         {
             switch (name)
             {
+                // Before the first solve of the networks (a new or loaded city, until time runs) nothing is known of them.
                 case TutorialStats.PoweredBuildings:
-                    return UtilityStatus.Power.Ok;
+                    return Solved(UtilityStatus.Power.Ok);
                 case TutorialStats.WateredBuildings:
-                    return UtilityStatus.Water.Ok;
+                    return Solved(UtilityStatus.Water.Ok);
+                case TutorialStats.UnpoweredBuildings:
+                    return Solved(UtilityStatus.Power.NotConnected + UtilityStatus.Power.Problems);
+                case TutorialStats.DryBuildings:
+                    return Solved(UtilityStatus.Water.NotConnected + UtilityStatus.Dry + UtilityStatus.Short);
             }
 
             return RuleStats.Has(name) ? RuleStats.ReadForScript(name) : CityStat(name);
         }
+
+        static double? Solved(int count) => UtilityStatus.SolvedAtMs == 0 ? (double?)null : count;
 
         /// <summary>What <c>skip_if</c> asks of the city now (<see cref="TutorialStats"/>); null when it cannot be told yet.</summary>
         static double? CityStat(string name)
@@ -155,11 +161,6 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return null;
             switch (name)
             {
-                // Before the first solve of the networks nothing is known to be dark.
-                case TutorialStats.UnpoweredBuildings:
-                    return UtilityStatus.Revision == 0 ? (double?)null : UtilityStatus.Power.NotConnected + UtilityStatus.Power.Problems;
-                case TutorialStats.DryBuildings:
-                    return UtilityStatus.Revision == 0 ? (double?)null : UtilityStatus.Water.NotConnected + UtilityStatus.Dry + UtilityStatus.Short;
                 case TutorialStats.PowerSources:
                     return Facilities(world.EntityManager, UtilityKind.Power, FacilityRole.OutsideConnection, FacilityRole.Producer);
                 case TutorialStats.PowerTransformers:
@@ -249,7 +250,7 @@ namespace OpenSquare.UI
                 if (tutorial.Steps.Any(s => s.Command == nameof(EnactPolicyCommand)) && PoliciesLocked(em) is string closed) return closed;
             }
 
-            string missing = TutorialAccess.MissingPermission(tutorial, PermissionOf, GovernanceSession.LocalMay);
+            string missing = TutorialAccess.MissingPermission(tutorial, PermissionOf, RegionalOffice.LocalMayUse);
             if (missing != null) return GovernanceText.Missing(missing);
             Comparison? unmet = TutorialNeeds.Unmet(tutorial, ReadStat);
             if (unmet == null) return null;
@@ -345,7 +346,7 @@ namespace OpenSquare.UI
         int m_MovedStep = -1;
         float m_NextClearCheck;
         TutorialRun m_Run;
-        int m_HistoryCursor;
+        readonly TutorialLog m_Log = new TutorialLog();
         float m_NextCheck;
         bool m_Dirty = true;
         readonly List<VisualElement> m_LitPanels = new List<VisualElement>();
@@ -359,7 +360,8 @@ namespace OpenSquare.UI
         float m_NextFindNames;
 
         // The land-use plan drawn for a step with "plan = true", and the key bindings the card's text was written with.
-        bool m_PlanShown;
+        LandUseTool m_Plan;
+        int m_PlanStep = -1;
         KeyBindings m_Keys;
         int m_KeysVersion;
 
@@ -508,7 +510,7 @@ namespace OpenSquare.UI
             m_FlownStep = -1;
             TutorialSession.Active = run;
             // What the player did before the tutorial began (or before the save was loaded) does not count.
-            m_HistoryCursor = CommandQueue.History.Count;
+            m_Log.SkipTo(CommandQueue.History.Count);
             run.Changed += OnChanged;
             HudRegistry.Highlight = IsLit;
             // Found on a worker, so it is known by the time a step asks which streets are bare.
@@ -538,6 +540,9 @@ namespace OpenSquare.UI
         /// <summary>True while a step is on screen: played, and not put aside.</summary>
         bool Playing => m_Run != null && m_Run.Running && !m_Run.Folded;
 
+        /// <summary>True while a step's words are on screen, and not that it is still looked at whether the city needs it.</summary>
+        bool StepUp => Playing && !m_Run.Deciding;
+
         void AskRestart(bool ask)
         {
             m_AskingRestart = ask;
@@ -546,7 +551,7 @@ namespace OpenSquare.UI
 
         /// <summary>True when the showing step lights up the HUD element with this id.</summary>
         bool IsLit(string hudId) =>
-            Playing && TutorialHighlight.Any(m_Run.Current, hudId, ZoneGroupOf);
+            StepUp && TutorialHighlight.Any(m_Run.Current, hudId, ZoneGroupOf);
 
         static string ZoneGroupOf(string zoneId) => ZoneCatalog.Find(zoneId)?.Group;
 
@@ -568,9 +573,9 @@ namespace OpenSquare.UI
                 return;
             }
 
+            CountCommands();
             if (m_Run.Running)
             {
-                CountCommands();
                 foreach (HudTool tool in HudRegistry.Tools)
                 {
                     if (tool.IsActive())
@@ -590,21 +595,23 @@ namespace OpenSquare.UI
                 {
                     m_NextCheck = Time.unscaledTime + CheckEverySeconds;
                     DropRemovedStreets();
+                    bool deciding = m_Run.Deciding;
                     m_Run.Check(TutorialSession.ReadStat);
+                    m_Dirty |= deciding != m_Run.Deciding;
                 }
             }
 
-            if (Playing && (m_BegunRun != m_Run || m_BegunStep != m_Run.StepIndex))
+            if (StepUp && (m_BegunRun != m_Run || m_BegunStep != m_Run.StepIndex))
             {
                 StepBegins();
             }
-            else if (!Playing)
+            else if (!StepUp)
             {
                 m_BegunStep = -1;
                 m_Pointer.Show(null);
             }
 
-            ShowPlan(Playing && m_Run.Current.ShowPlan);
+            ShowPlan(StepUp && m_Run.Current.ShowPlan);
             if (m_Keys != KeyBindings.Current || m_KeysVersion != KeyBindings.Current.Version)
             {
                 m_Keys = KeyBindings.Current;
@@ -672,22 +679,29 @@ namespace OpenSquare.UI
             m_FlownStep = m_BegunStep;
         }
 
-        /// <summary>Draws the land-use plan while wanted, unless another map is on screen; takes it away again.</summary>
+        /// <summary>
+        /// Turns the land-use plan's map mode on for a step, once (the player
+        /// may turn it off), when no other map mode than the zoning is on; off
+        /// again after it, unless the player made it theirs.
+        /// </summary>
         void ShowPlan(bool wanted)
         {
-            if (!MapSession.HasMap) return;
-            var plan = MapSession.Current.LandUsePlan;
-            if (wanted && TerrainRenderer.Overlay == null && TerrainRenderer.NumberOverlay == null)
+            if (!wanted)
             {
-                TerrainRenderer.Overlay = plan;
-                TerrainRenderer.OverlayColours = v => LandUsePlan.Colour((LandUse)v);
-                m_PlanShown = true;
+                if (m_PlanStep >= 0 && m_Plan != null) m_Plan.ShowForLesson(false);
+                m_PlanStep = -1;
+                return;
             }
-            else if (!wanted && m_PlanShown)
+
+            if (m_PlanStep == m_Run.StepIndex || !MapSession.HasMap) return;
+            foreach (HudOverlay mode in HudRegistry.Overlays)
             {
-                if (TerrainRenderer.Overlay == plan) TerrainRenderer.Overlay = null;
-                m_PlanShown = false;
+                if (mode.Available && mode.Id != "zoning" && mode.Id != "landuse" && !LensLayers.IsLayerMode(mode.Id) && mode.IsShown()) return;
             }
+
+            if (m_Plan == null) m_Plan = FindAnyObjectByType<LandUseTool>();
+            if (m_Plan != null) m_Plan.ShowForLesson(true);
+            m_PlanStep = m_Run.StepIndex;
         }
 
         /// <summary>Takes the streets undone or pulled down off the count.</summary>
@@ -753,7 +767,7 @@ namespace OpenSquare.UI
             TutorialStep step = m_Run.Current;
             string package = m_Run.Tutorial.PackageId; // its own translations first (#821)
             m_Frame.SetTitle(IconKind.Graduate, TutorialText.Expand(
-                Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title), TutorialSession.KeyText));
+                Translations.TP(package, m_Run.Deciding || string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title), TutorialSession.KeyText));
             // The step's own pictogram, else the tutorial's (#642).
             string icon = !string.IsNullOrEmpty(step.Icon) && GlyphPictures.Has(step.Icon) ? step.Icon
                 : m_Run.Tutorial.Icon != Tutorial.DefaultIcon && GlyphPictures.Has(m_Run.Tutorial.Icon) ? m_Run.Tutorial.Icon : null;
@@ -761,6 +775,19 @@ namespace OpenSquare.UI
             ShowDots(m_Run.StepIndex, total);
             // TRANSLATORS: A tooltip in the tutorial hud. {0} is the step index; {1} is the total
             m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
+            if (m_Run.Deciding)
+            {
+                // TRANSLATORS: On the tutorial card for a moment, after a load: the game looks whether the city needs the next step. Short text: keep the translation short too
+                m_Text.text = Translations.T("Looking at your city...");
+                m_Hint.SetShown(false);
+                m_HintText.SetShown(false);
+                m_Waiting.SetShown(true);
+                m_Next.SetShown(false);
+                m_Skip.SetShown(true);
+                m_Restart.SetShown(m_Run.StepIndex > 0);
+                return;
+            }
+
             m_Text.text = TutorialText.Expand(Translations.TP(package, step.Text), TutorialSession.KeyText);
             if (step.CameraKeys) m_KeyPictures.Add(CameraKeysView.Build(TutorialSession.KeyText));
             bool hasHint = !string.IsNullOrEmpty(step.Hint);
@@ -852,7 +879,7 @@ namespace OpenSquare.UI
         void LightPanels()
         {
             Unlight();
-            bool on = Playing;
+            bool on = StepUp;
             foreach (HudPanel panel in HudRegistry.Panels)
             {
                 if (on && panel.Root != null && panel.Id != PanelId && IsLit(panel.Id))
@@ -981,20 +1008,13 @@ namespace OpenSquare.UI
             return true;
         }
 
-        /// <summary>Counts what the local player did, from the commands applied since the last frame.</summary>
+        /// <summary>Counts what the local player did, from the commands applied since the last frame; what is done while no lesson runs is passed over.</summary>
         void CountCommands()
         {
             IReadOnlyList<CommandQueue.Entry> history = CommandQueue.History;
-            if (m_HistoryCursor > history.Count)
+            for (int i = m_Log.Take(CommandQueue.HistoryStart, history.Count, m_Run.Running); i < history.Count; i++)
             {
-                // The log was cleared (a new game or a load): start again from its end.
-                m_HistoryCursor = history.Count;
-                return;
-            }
-
-            for (m_HistoryCursor = System.Math.Max(m_HistoryCursor, CommandQueue.HistoryStart); m_HistoryCursor < history.Count; m_HistoryCursor++)
-            {
-                CommandQueue.Entry entry = history[m_HistoryCursor];
+                CommandQueue.Entry entry = history[i];
                 // Only this player's: not the rules', the AI's, nor another player's in a shared game (#642).
                 if (!TutorialCommands.Counts(entry.Issuer, GovernanceSession.LocalPlayer))
                 {
@@ -1016,13 +1036,14 @@ namespace OpenSquare.UI
                 case BuildRoadCommand road:
                     if (road.SegmentsCreated > 0)
                     {
-                        m_Run.StreetBuilt(PointsOf(road.UndoPoints));
+                        m_Run.StreetBuilt(PointsOf(road.UndoPoints), road.Section);
                         CountRoadLines(road.Section?.Modules);
                     }
 
                     break;
                 case BuildFreePathCommand path:
-                    if (path.SegmentsCreated > 0) m_Run.StreetBuilt(PointsOf(path.UndoPoints));
+                    // A wide walking street is one, any other path is not; none given is the footpath.
+                    if (path.SegmentsCreated > 0 && path.Section != null) m_Run.StreetBuilt(PointsOf(path.UndoPoints), path.Section);
                     break;
                 case BuildRoundaboutCommand roundabout:
                     World world = World.DefaultGameObjectInjectionWorld;
@@ -1075,7 +1096,7 @@ namespace OpenSquare.UI
                 }
 
                 // A street that was refused has nothing under most of it (a crossing one may lie under a point).
-                if (there >= 3) m_Run.StreetBuilt(points);
+                if (there >= 3) m_Run.StreetBuilt(points, grid.Section);
             }
         }
 

@@ -426,6 +426,31 @@ namespace OpenSquare.Core.Tutorials
     }
 
     /// <summary>
+    /// How far the log of applied commands has been read (#1998). What is done
+    /// while no tutorial runs is passed over, so Restart and Resume count only
+    /// what comes after them. Unity-free.
+    /// </summary>
+    public sealed class TutorialLog
+    {
+        int m_Next;
+
+        /// <summary>Starts from the end of the log: what was done before does not count.</summary>
+        public void SkipTo(int end) => m_Next = end;
+
+        /// <summary>
+        /// The first entry to count of a log that keeps <paramref name="start"/>
+        /// to <paramref name="end"/>; <paramref name="end"/> when there is none,
+        /// when nothing runs, or when the log was cleared. All are read then.
+        /// </summary>
+        public int Take(int start, int end, bool running)
+        {
+            int from = running && m_Next <= end ? Math.Max(m_Next, start) : end;
+            m_Next = end;
+            return from;
+        }
+    }
+
+    /// <summary>
     /// A tutorial being played: which step is showing, what the player has
     /// done since it started, and when a step is done. The UI feeds it the
     /// player's actions (<see cref="Count"/>, <see cref="ToolTurnedOn"/>,
@@ -439,10 +464,14 @@ namespace OpenSquare.Core.Tutorials
         bool m_ToolSeen;
         bool m_OpenSeen;
         bool m_SkipJudged;
+        int m_SkipWaits;
         readonly List<TutorialStreet> m_Streets = new List<TutorialStreet>();
 
         /// <summary>Most streets followed; any beyond are counted and never taken off again.</summary>
         public const int MaxStreets = 256;
+
+        /// <summary>Checks (two a second) a step waits for the figures of its <see cref="TutorialStep.SkipIf"/> before it is shown without them.</summary>
+        public const int MaxSkipWaits = 6;
 
         public Tutorial Tutorial { get; }
 
@@ -479,6 +508,14 @@ namespace OpenSquare.Core.Tutorials
 
         public TutorialStep Current => Running ? Tutorial.Steps[StepIndex] : null;
 
+        /// <summary>
+        /// True while it is not known whether the step is left out
+        /// (<see cref="TutorialStep.SkipIf"/>): a figure it reads is not there
+        /// yet, just after a load. The card says it is looking, rather than
+        /// show a step that may vanish. At most <see cref="MaxSkipWaits"/> checks.
+        /// </summary>
+        public bool Deciding => Running && Current.SkipIf != null && !m_SkipJudged;
+
         /// <summary>Raised after the step changes, the card is put aside or comes back, and the tutorial finishes, restarts or is ended.</summary>
         public event Action<TutorialRun> Changed;
 
@@ -508,9 +545,18 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>The newest street still standing, for <c>last-road</c> and <c>zone-here</c>; null when none is.</summary>
         public TutorialStreet LastStreet => m_Streets.Count > 0 ? m_Streets[m_Streets.Count - 1] : null;
 
-        /// <summary>Counts a street the player built (<see cref="TutorialStats.RoadsBuilt"/>) and follows it.</summary>
-        public void StreetBuilt(IReadOnlyList<TutorialPoint> points)
+        /// <summary>
+        /// Counts a street the player built (<see cref="TutorialStats.RoadsBuilt"/>)
+        /// and follows it; a path, a track or a motorway
+        /// (<see cref="TutorialStreets.IsStreet(Roads.Lanes.CrossSection)"/>) does not count.
+        /// </summary>
+        public void StreetBuilt(IReadOnlyList<TutorialPoint> points, Roads.Lanes.CrossSection section = null)
         {
+            if (!TutorialStreets.IsStreet(section))
+            {
+                return;
+            }
+
             Count(TutorialStats.RoadsBuilt);
             if (points != null && points.Count > 0 && m_Streets.Count < MaxStreets)
             {
@@ -573,23 +619,21 @@ namespace OpenSquare.Core.Tutorials
         }
 
         /// <summary>
-        /// How many commands of the showing step's type it waits for: one,
-        /// and one more for each earlier step waiting on the same type, so two
-        /// "draw a line" steps need two lines, and a player ahead passes both.
+        /// A step done with a command uses it up, so two "draw a line" steps
+        /// need two lines and a player ahead passes both; one left out or
+        /// skipped uses none.
         /// </summary>
-        int CommandsNeeded(int stepIndex)
+        void UseCommand(TutorialStep step)
         {
-            string command = Tutorial.Steps[stepIndex].Command;
-            int needed = 1;
-            for (int i = 0; i < stepIndex; i++)
+            if (step.Command == null)
             {
-                if (Tutorial.Steps[i].Command == command)
-                {
-                    needed++;
-                }
+                return;
             }
 
-            return needed;
+            string count = TutorialCommands.CountOf(step.Command);
+            long left = CountOf(count) - 1;
+            if (left > 0) m_Counts[count] = left;
+            else m_Counts.Remove(count);
         }
 
         /// <summary>Tells the run a toolbar tool is on; a step waiting for that tool notes it.</summary>
@@ -635,16 +679,17 @@ namespace OpenSquare.Core.Tutorials
 
             return (step.Tool == null || m_ToolSeen)
                    && (step.Open == null || m_OpenSeen)
-                   && (step.Command == null || CountOf(TutorialCommands.CountOf(step.Command)) >= CommandsNeeded(StepIndex))
+                   && (step.Command == null || CountOf(TutorialCommands.CountOf(step.Command)) >= 1)
                    && (step.Condition == null || step.Condition.Holds(name => Read(name, read)));
         }
 
         /// <summary>
         /// Moves past every step that is done, so a player ahead of the
         /// tutorial is not held back, and leaves out a step whose
-        /// <see cref="TutorialStep.SkipIf"/> holds as it begins (judged once,
-        /// at the first check of the step). Returns how many steps were passed;
-        /// none while the card is folded.
+        /// <see cref="TutorialStep.SkipIf"/> holds as it begins. That is judged
+        /// once, as soon as the figures it reads are known
+        /// (<see cref="Deciding"/>). Returns how many steps were passed; none
+        /// while the card is folded.
         /// </summary>
         public int Check(Func<string, double?> read)
         {
@@ -653,13 +698,16 @@ namespace OpenSquare.Core.Tutorials
             {
                 if (!m_SkipJudged)
                 {
-                    m_SkipJudged = true;
-                    if (Current.SkipIf != null && Current.SkipIf.Holds(name => Read(name, read)))
+                    bool? leaveOut = Current.SkipIf == null ? false : Current.SkipIf.Judge(name => Read(name, read));
+                    if (leaveOut == true)
                     {
                         Advance();
                         passed++;
                         continue;
                     }
+
+                    // A figure nothing ever gives must not hold the lesson up.
+                    m_SkipJudged = leaveOut == false || ++m_SkipWaits >= MaxSkipWaits;
                 }
 
                 if (!StepDone(read))
@@ -667,6 +715,7 @@ namespace OpenSquare.Core.Tutorials
                     break;
                 }
 
+                UseCommand(Current);
                 Advance();
                 passed++;
             }
@@ -700,7 +749,7 @@ namespace OpenSquare.Core.Tutorials
             Dismissed = false;
             m_ToolSeen = false;
             m_OpenSeen = false;
-            m_SkipJudged = false;
+            ForgetSkip();
             m_Counts.Clear();
             m_Streets.Clear();
             Changed?.Invoke(this);
@@ -739,16 +788,20 @@ namespace OpenSquare.Core.Tutorials
                 Abandoned = false;
                 m_ToolSeen = false;
                 m_OpenSeen = false;
-                m_SkipJudged = false;
+                ForgetSkip();
             }
 
             Folded = false;
             Changed?.Invoke(this);
         }
 
-        /// <summary>Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended or put aside.</summary>
-        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended, IEnumerable<TutorialStreet> streets = null, bool folded = false)
+        /// <summary>
+        /// Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended or put aside.
+        /// A step the player was already reading (<paramref name="judged"/>) is not left out now.
+        /// </summary>
+        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended, IEnumerable<TutorialStreet> streets = null, bool folded = false, bool judged = true)
         {
+            m_SkipJudged = judged;
             m_Streets.Clear();
             if (streets != null) m_Streets.AddRange(streets);
             m_Counts.Clear();
@@ -785,7 +838,13 @@ namespace OpenSquare.Core.Tutorials
             StepIndex++;
             m_ToolSeen = false;
             m_OpenSeen = false;
+            ForgetSkip();
+        }
+
+        void ForgetSkip()
+        {
             m_SkipJudged = false;
+            m_SkipWaits = 0;
         }
     }
 }

@@ -92,6 +92,17 @@ namespace OpenSquare.Tests
             Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Water, noMapRoad), Is.EqualTo(1));
         }
 
+        /// <summary>In a city just loaded, before the first solve, no building is known to be dark or lit (#1998).</summary>
+        [Test]
+        public void ALessonKnowsNothingOfTheNetworksBeforeTheirFirstSolve()
+        {
+            string[] figures = { "powered_buildings", "watered_buildings", "unpowered_buildings", "dry_buildings" };
+            UtilityStatus.Clear(); // as for every new or loaded city
+            foreach (string figure in figures) Assert.That(UI.TutorialSession.ReadStat(figure), Is.Null, figure);
+            m_System.SolveNow();
+            foreach (string figure in figures) Assert.That(UI.TutorialSession.ReadStat(figure), Is.Zero, figure);
+        }
+
         [Test]
         public void HomesInATownWithCablesAndMainsGetPowerAndWater()
         {

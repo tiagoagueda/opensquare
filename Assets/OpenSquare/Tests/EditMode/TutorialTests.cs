@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Achievements;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads.Lanes;
@@ -589,6 +590,8 @@ namespace OpenSquare.Tests
                 w.Write(0);
                 w.Write(0); // no streets
                 w.Write(false); // not put aside
+                w.Write("gone"); // the step's id
+                w.Write(false); // judged
             }));
             Assert.That(far.ToRun(Catalog(), 0), Is.Null);
         }
@@ -617,14 +620,131 @@ namespace OpenSquare.Tests
             Assert.That(later.Check(Stats(("unpowered_buildings", 0))), Is.Zero);
             Assert.That(later.Current.Id, Is.EqualTo("c"));
 
-            // A statistic not yet known leaves the step in.
-            var unknown = new TutorialRun(t, startStep: 1);
+            // A statistic not yet known, just after a load: the card waits with the step, and leaves it out once it is known.
+            var unknown = new TutorialRun(t, startStep: 2);
             Assert.That(unknown.Check(Stats()), Is.Zero);
-            Assert.That(unknown.Current.Id, Is.EqualTo("b"));
+            Assert.That(unknown.Deciding, Is.True);
+            Assert.That(unknown.Check(Stats(("unpowered_buildings", 0))), Is.EqualTo(1));
+            Assert.That(unknown.Current.Id, Is.EqualTo("d"));
+
+            // One that stays unknown does not hold the lesson up: the step shows, and then stays.
+            var never = new TutorialRun(t, startStep: 2);
+            for (int i = 0; i < TutorialRun.MaxSkipWaits; i++)
+            {
+                Assert.That(never.Deciding, Is.True);
+                Assert.That(never.Check(Stats()), Is.Zero);
+            }
+
+            Assert.That(never.Deciding, Is.False);
+            Assert.That(never.Check(Stats(("unpowered_buildings", 0))), Is.Zero);
+            Assert.That(never.Current.Id, Is.EqualTo("c"));
 
             var errors = new List<string>();
             Catalog("name = \"x\"\n[a]\ntext = \"t\"\nskip_if = \"when dark\"\n", errors);
             Assert.That(errors.Single(), Does.Contain("skip_if"));
+        }
+
+        [Test]
+        public void AConditionIsNotJudgedWhileAnUnknownFigureCouldDecideIt()
+        {
+            AchievementCondition both = AchievementCondition.Parse("a <= 0 and b >= 1"), either = AchievementCondition.Parse("a <= 0 or b >= 1");
+            Assert.That(both.Judge(Stats(("a", 0))), Is.Null);
+            Assert.That(both.Judge(Stats(("a", 3))), Is.False, "whatever b is");
+            Assert.That(both.Judge(Stats(("a", 0), ("b", 1))), Is.True);
+            Assert.That(either.Judge(Stats(("a", 0))), Is.True);
+            Assert.That(either.Judge(Stats(("a", 3))), Is.Null);
+            Assert.That(either.Judge(Stats(("a", 3), ("b", 0))), Is.False);
+        }
+
+        [Test]
+        public void AStepBeingReadStaysAfterALoadAndOneNotJudgedIsJudged()
+        {
+            TutorialCatalog catalog = Catalog("name = \"x\"\n[a]\ntext = \"t\"\nskip_if = \"unpowered_buildings < 1\"\n[b]\ntext = \"t\"\n");
+            Func<string, double?> healthy = Stats(("unpowered_buildings", 0));
+            var run = new TutorialRun(catalog.All.Single());
+            run.Check(Stats());
+            TutorialRun waiting = Read(Bytes(TutorialSaveState.Of(run, 0))).ToRun(catalog, 0);
+            Assert.That(waiting.Deciding, Is.True);
+            Assert.That(waiting.Check(healthy), Is.EqualTo(1));
+
+            run.Check(Stats(("unpowered_buildings", 2)));
+            TutorialRun reading = Read(Bytes(TutorialSaveState.Of(run, 0))).ToRun(catalog, 0);
+            Assert.That(reading.Deciding, Is.False);
+            Assert.That(reading.Check(healthy), Is.Zero, "the step on screen when it was saved");
+        }
+
+        [Test]
+        public void AStepIsFoundByItsIdAfterStepsWereAdded()
+        {
+            const string head = "name = \"Budget\"\n", b = "[b]\ntext = \"t\"\n", c = "[c]\ntext = \"t\"\n";
+            var run = new TutorialRun(Catalog(head + b + c).All.Single(), startStep: 1);
+            TutorialSaveState read = Read(Bytes(TutorialSaveState.Of(run, 0)));
+            Assert.That(read.ToRun(Catalog(head + "[new]\ntext = \"t\"\n" + b + "[more]\ntext = \"t\"\n" + c), 0).Current.Id, Is.EqualTo("c"));
+            Assert.That(read.ToRun(Catalog(head + b + "[other]\ntext = \"t\"\n"), 0).Current.Id, Is.EqualTo("other"), "the step is gone: by its number");
+        }
+
+        [Test]
+        public void OnlyWhatIsDoneWhileALessonRunsCounts()
+        {
+            var log = new TutorialLog();
+            log.SkipTo(5);
+            Assert.That(log.Take(0, 7, running: true), Is.EqualTo(5), "two more since it began");
+            Assert.That(log.Take(0, 7, running: true), Is.EqualTo(7), "read once");
+
+            // Ended or finished: what is built then is passed over, and Restart or Resume counts from there.
+            Assert.That(log.Take(0, 20, running: false), Is.EqualTo(20));
+            Assert.That(log.Take(0, 21, running: true), Is.EqualTo(20));
+
+            Assert.That(log.Take(30, 40, running: true), Is.EqualTo(30), "the oldest the log still keeps");
+            Assert.That(log.Take(0, 3, running: true), Is.EqualTo(3), "cleared: nothing of the new log");
+            Assert.That(log.Take(0, 4, running: true), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void PathsAreNotCountedAsStreets()
+        {
+            var run = new TutorialRun(Catalog().All[0], startStep: 2);
+            run.StreetBuilt(Line(1), RoadPresets.Get(RoadPresets.LocalStreet));
+            for (int i = 2; i < 5; i++) run.StreetBuilt(Line(i), RoadPresets.Get(RoadPresets.Footpath));
+            Assert.That(run.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(1));
+            Assert.That(run.LastStreet.Points[0].Z, Is.EqualTo(1f), "homes are not zoned beside a path");
+            run.StreetBuilt(Line(5), RoadPresets.Get(RoadPresets.PedestrianStreet));
+            run.StreetBuilt(Line(6));
+            Assert.That(run.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(3), "a walking street, and the road tool's own");
+        }
+
+        [Test]
+        public void AStepLeftOutOrSkippedNeedsNoCommand()
+        {
+            const string file = "name = \"x\"\n[a]\ntext = \"t\"\ncommand = \"AddBusLineCommand\"\nskip_if = \"homes >= 1\"\n" +
+                "[b]\ntext = \"t\"\ncommand = \"AddBusLineCommand\"\n[c]\ntext = \"t\"\ncommand = \"AddBusLineCommand\"\n[d]\ntext = \"t\"\n";
+            TutorialCatalog catalog = Catalog(file);
+            var run = new TutorialRun(catalog.All.Single());
+            run.Check(Stats(("homes", 1)));
+            Assert.That(run.Current.Id, Is.EqualTo("b"));
+            run.CommandApplied("AddBusLineCommand");
+            Assert.That(run.Check(Stats()), Is.EqualTo(1), "one line, for the first step that asks for one");
+            Assert.That(run.Check(Stats()), Is.Zero);
+
+            var skipped = new TutorialRun(catalog.All.Single(), startStep: 1);
+            skipped.Next();
+            skipped.CommandApplied("AddBusLineCommand");
+            Assert.That(skipped.Check(Stats()), Is.EqualTo(1));
+
+            // A save from before layout 4 still counts the line of a step already done.
+            byte[] old = Write(w =>
+            {
+                w.Write(true);
+                w.Write(catalog.All.Single().FullId);
+                w.Write(1);
+                w.Write(false);
+                w.Write(0);
+                w.Write(1);
+                w.Write("command:AddBusLineCommand");
+                w.Write(1L);
+            });
+            using var r = new BinaryReader(new MemoryStream(old));
+            Assert.That(TutorialSaveState.Read(r, layout: 1).ToRun(catalog, 0).Check(Stats()), Is.Zero);
         }
 
         [Test]
@@ -949,6 +1069,19 @@ namespace OpenSquare.Tests
             town["powered_buildings"] = town["watered_buildings"] = 0;
             town["streets_without_power"] = town["streets_without_water"] = 5;
             Assert.That(StepsShown(first, town), Is.EqualTo(new[] { "power-source", "transformer", "power-lines", "water-source", "water-mains" }));
+
+            // A save from before its two newest steps comes back at the step it was at.
+            byte[] old = Write(w =>
+            {
+                w.Write(true);
+                w.Write(first.FullId);
+                w.Write(9);
+                w.Write(false);
+                w.Write(0);
+                w.Write(0);
+            });
+            using var r = new BinaryReader(new MemoryStream(old));
+            Assert.That(TutorialSaveState.Read(r, layout: 1).ToRun(catalog, 0).Current.Id, Is.EqualTo("time"));
         }
 
         // The electricity and water steps that stop and show in a city with these figures (Next pressed on each).

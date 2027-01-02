@@ -132,8 +132,9 @@ namespace OpenSquare.Presentation.Tools
             {
                 ToolCoordinator.Activate(this);
                 LandUseTool landUse = FindAnyObjectByType<LandUseTool>();
-                if (landUse != null && landUse.Shown) landUse.Show(false);
-                ShowZoning(true);
+                // A lesson's plan stays, with the zones striped over it (#1998).
+                if (landUse != null && landUse.Shown && !LandUseTool.PlanForLesson) landUse.Show(false);
+                if (!LandUseTool.PlanForLesson) ShowZoning(true);
             }
             else
             {
@@ -295,7 +296,7 @@ namespace OpenSquare.Presentation.Tools
             m_HoverTooSteep = false;
             m_HoverAirport = false;
             if (CurrentMode == Mode.None || !MapSession.HasMap) return;
-            if (!ZoningShown) ShowZoning(true);
+            if (!ZoningShown && !LandUseTool.PlanForLesson) ShowZoning(true);
 
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;

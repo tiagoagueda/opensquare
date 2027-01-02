@@ -134,6 +134,9 @@ namespace OpenSquare.UI
             {
                 button.EnableInClassList("os-on", entry.Id == openNow);
                 button.EnableInClassList("os-pinned", HudLayout.IsPinned(entry.Id));
+                // A lesson's step lights the tile until its manager is open (#1998); the folded rail shows it too.
+                bool open = entry.Id == ManagerRail.News ? m_Timeline != null && m_Timeline.IsOpen : entry.Id == openNow;
+                button.EnableInClassList("os-highlight", !open && HudRegistry.IsHighlighted(entry.Id));
                 HudTool tool = entry.Id == ManagerRail.News ? null : HudRegistry.Tools.FirstOrDefault(t => t.Id == entry.Id);
                 bool exists = entry.Id == ManagerRail.News || tool != null;
                 button.SetEnabled(exists);

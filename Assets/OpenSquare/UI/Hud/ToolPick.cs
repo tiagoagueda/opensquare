@@ -103,7 +103,7 @@ namespace OpenSquare.UI
             World world = World.DefaultGameObjectInjectionWorld;
             bool unlocked = string.IsNullOrEmpty(feature) || world == null || !world.IsCreated || RulesStateAccess.IsUnlocked(world.EntityManager, feature);
             permission ??= ToolPermissions.For(toolId);
-            return HudAvailability.Of(false, unlocked, refusal, GovernanceSession.LocalMay(permission) || RegionalOffice.LocalMayAsRegion(permission), permission) switch
+            return HudAvailability.Of(false, unlocked, refusal, RegionalOffice.LocalMayUse(permission), permission) switch
             {
                 HudBlock.None => null,
                 HudBlock.Locked => Hud.LockedBecause(translatedName, Scripting.GameAchievements.WhyLocked(world.EntityManager, feature)),

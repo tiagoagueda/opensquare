@@ -33,6 +33,10 @@ namespace OpenSquare.Core.Tutorials
             }
         }
 
+        /// <summary>As <see cref="IsStreet(RoadClass, bool, float)"/>, for what the player draws with; null is the road tool's own street.</summary>
+        public static bool IsStreet(CrossSection section) =>
+            section == null || (section.Network == TrackNetwork.Road && IsStreet(section.Class, section.Lanes.Exists(l => l.Type == LaneType.Driving), section.TotalWidth));
+
         /// <summary>True when every one of <paramref name="points"/> lies on <paramref name="line"/> (within <see cref="Tolerance"/>).</summary>
         public static bool RunsAlong(IReadOnlyList<TutorialPoint> line, IReadOnlyList<TutorialPoint> points)
         {

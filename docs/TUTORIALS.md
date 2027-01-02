@@ -130,9 +130,18 @@ highlight = "#economy.budget/budget"     # any element by its name
 - A step needs every one it has of `tool`, `open`, `command` and
   `condition`. A step with none of them waits for **Next**.
 - `skip_if` is a condition in the same language as `condition`. The step is
-  left out when it holds as the step begins (judged again after a load, a
-  restart or a resume). A syntax error rejects the file; an unknown statistic,
-  or one not measured yet, never holds.
+  left out when it holds as the step begins (judged again after a restart, or
+  when an ended tutorial is taken up again; a step on screen when the city was
+  saved stays after the load). While a statistic that decides it is not known
+  yet, just after a load, the card says "Looking at your city..." and lights
+  nothing; after six checks, three seconds, the step shows as if it did not
+  hold, and stays. So a statistic nothing measures never leaves a step out. A
+  syntax error rejects the file.
+- `plan` turns the Land-use plan map mode on, with its legend, when no other
+  map mode than the zoning is on, and off again after the step. It stays while
+  the player zones, with the zones striped over it. The player may turn it off
+  or choose another map mode; one they open themselves, or pick a class of, is
+  theirs and stays (`LandUseTool.ShowForLesson`).
 - `{key:id}` in `title`, `text` or `hint` prints the player's key for that
   action of the key map (`{key:road.straight}`, `{key:camera.zoomIn}`), filled
   in after translating. An unknown id or a missing closing brace rejects the
@@ -145,7 +154,8 @@ highlight = "#economy.budget/budget"     # any element by its name
   the game's commands when the file is read, so a typo is reported. Only the
   local player's commands count. A command with a `Reason` set was refused
   and does not count; one without a `Reason` counts once applied. Two steps
-  on the same command need two such commands, so a player ahead passes both.
+  on the same command need two such commands, so a player ahead passes both;
+  a step left out or skipped needs none.
 - `hint`, like `text`, is translated.
 - `name`, `description`, `title` and `text` are English and go through the
   translations like other package text (a package's own `languages/*.po`
@@ -162,6 +172,7 @@ highlight = "#economy.budget/budget"     # any element by its name
 | Entry | Lights up |
 |---|---|
 | a toolbar tool id: `road.straight`, `power.connection`, `water.road` | that tool's button, and the folded menu holding it until the menu is open |
+| a manager's id: `economy.budget`, `emergency` | its tile on the Manage rail, folded or not, until it is open, and then its panel |
 | a submenu option id: `road.preset.avenue` | that option |
 | a panel id: `politics`, `transit.lines`, `inspect` | that panel |
 | `overlays`, `speed` | the overlay (map modes) button, the game speed button |
@@ -171,7 +182,8 @@ highlight = "#economy.budget/budget"     # any element by its name
 | `zone:` and a zone group: `zone:residential`, `zone:commercial` | the zoning tools of the ruleset's zones in that group, whatever the ruleset calls them |
 
 Tool ids are the `HudTool.Id`s ([UI.md](UI.md), "Adding to the HUD"); the
-`-osuitool` developer switch takes the same ids. The HUD asks
+`-osuitool` developer switch takes the same ids. `LearningContentTests`
+checks that what the game's own lessons name exists in the code. The HUD asks
 `HudRegistry.Highlight` (set by the tutorial panel) for every tool, option,
 the overlay and speed buttons, so any system's buttons can be pointed at
 without code.
@@ -186,7 +198,7 @@ statistics (`population`, `buildings`, `homes`, `jobs`, `money`... in
 
 | Name | Meaning |
 |---|---|
-| `roads_built` | the player's streets built since the tutorial started that still stand: a drawn road or a roundabout is one, a grid one for each block side; a removed one is taken off again (a passed step stays passed) |
+| `roads_built` | the player's streets built since the tutorial started that still stand: a drawn road or a roundabout is one, a grid one for each block side; paths, tracks, motorways and trunk roads do not count, a wide walking street does; a removed one is taken off again (a passed step stays passed) |
 | `zone_cells_painted` | cells given a zone since the tutorial started (removing zoning does not count) |
 | `home_zone_cells` | of those, zones for homes: the ruleset's `residential` and `mixed` groups |
 | `job_zone_cells` | of those, zones for jobs: `commercial`, `industrial` and `mixed` |
@@ -196,7 +208,7 @@ statistics (`population`, `buildings`, `homes`, `jobs`, `money`... in
 | `water_mains` | water mains built, under roads too |
 | `powered_buildings` | buildings with electricity now, at the last check of the networks |
 | `watered_buildings` | buildings with drinking water now |
-| `unpowered_buildings`, `dry_buildings` | buildings with no electricity, or no drinking water, now |
+| `unpowered_buildings`, `dry_buildings` | buildings with no electricity, or no drinking water, now; like the two above, not known in a new or loaded city until time has run a moment |
 | `power_sources`, `power_transformers`, `water_sources` | grid connections and plants, transformers, and water connections and sources standing in the city |
 | `streets_without_power`, `streets_without_water` | streets with no cable or main under them: bought, built free or imported; not the generated map's own road, motorways, trunk roads, tunnels, tracks or paths. Not known until the map's own road is found |
 
@@ -204,7 +216,9 @@ The counts come from the player's commands as applied
 (`CommandQueue.History`): a road refused, a zone painted where the plan
 forbids it or a facility that could not be placed does not count, and nor
 do commands the rules issue. They start at zero when the tutorial starts or
-restarts. Steps are checked twice a second; a player ahead of the tutorial
+restarts. What is built while it is finished or ended, or before a load, is
+not counted later (`TutorialLog`), though conditions on what stands in the city
+see it. Steps are checked twice a second; a player ahead of the tutorial
 passes every step already done at once.
 
 A statistic nothing measures never satisfies a comparison, so a step on
@@ -252,8 +266,11 @@ early. The Tutorials page shows "Not started", "Reached step 5 of 13",
 ## Saves
 
 A save keeps the city's tutorial in the local-only section `tutorial.run`
-([SAVES.md](SAVES.md)): its full id, step, counts, whether it was ended
-or folded, and the player who saved. Loading brings the card back at that step, with
+([SAVES.md](SAVES.md)): its full id, step (its number and its id), counts,
+whether it was ended or folded, and the player who saved. The step is found by
+its id, so steps may be added to a tutorial; by its number when the id is gone
+or the save is older (for the first tutorial of such a save, by the steps it
+had then). Loading brings the card back at that step, with
 the history of commands counted from the load on. A tutorial no longer
 installed, one with fewer steps now, or another player's (a joiner of a
 shared game) is dropped quietly. A finished tutorial is not kept. The

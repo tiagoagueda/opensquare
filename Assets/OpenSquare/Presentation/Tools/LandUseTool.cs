@@ -66,6 +66,7 @@ namespace OpenSquare.Presentation.Tools
         // The plan changes waiting for politics, as marks over the overlay (class + 1; 0 none): drawn only, never saved.
         CategoryLayer m_Pending;
         TerrainMap m_PendingMap;
+        CategoryLayer m_Marks; // what was last striped over the plan: these, or the zoning during a lesson
         readonly List<int2> m_PendingCells = new List<int2>();
         long m_PendingKey = -1;
         int m_PendingCount;
@@ -111,6 +112,32 @@ namespace OpenSquare.Presentation.Tools
 
         public bool Shown => m_Shown;
 
+        /// <summary>
+        /// True while the plan is up for a lesson's step and not by the player
+        /// (<see cref="ShowForLesson"/>): the zoning tools leave it, and what
+        /// is zoned shows striped over it in place of the changes waiting.
+        /// </summary>
+        public static bool PlanForLesson { get; private set; }
+
+        /// <summary>
+        /// Shows the plan for a lesson's step, and takes it away again unless
+        /// the player has made it theirs: opened it, or picked a class (#1998).
+        /// </summary>
+        public void ShowForLesson(bool shown)
+        {
+            if (!shown)
+            {
+                if (PlanForLesson) Show(false);
+                return;
+            }
+
+            if (m_Shown || !MapSession.HasMap) return;
+            m_Shown = PlanForLesson = true;
+            Draw();
+        }
+
+        CategoryLayer Marks => PlanForLesson ? MapSession.Current.Zoning : m_Pending;
+
         /// <summary>The class being painted, or null.</summary>
         public LandUse? Brush => m_Brush;
 
@@ -147,27 +174,36 @@ namespace OpenSquare.Presentation.Tools
         {
             if (use != m_Brush) EndStroke(send: false);
             m_Brush = use;
-            if (use != null) ToolCoordinator.Activate(this);
+            if (use == null) return;
+            PlanForLesson = false;
+            ToolCoordinator.Activate(this);
         }
 
         public void Show(bool shown)
         {
             m_Shown = shown;
-            TerrainRenderer.Overlay = shown && MapSession.HasMap ? MapSession.Current.LandUsePlan : null;
+            PlanForLesson = false;
+            Draw();
+            if (!shown) Pick(null);
+        }
+
+        void Draw()
+        {
+            bool shown = m_Shown && MapSession.HasMap;
+            TerrainRenderer.Overlay = shown ? MapSession.Current.LandUsePlan : null;
             TerrainRenderer.OverlayColours = v => LandUsePlan.Colour((LandUse)v);
-            if (shown && MapSession.HasMap)
+            if (shown)
             {
                 RefreshPending(force: true);
-                TerrainRenderer.OverlayMarks = m_Pending;
-                TerrainRenderer.OverlayMarkColours = v => LandUsePlan.Colour((LandUse)(v - 1));
+                m_Marks = Marks;
+                TerrainRenderer.OverlayMarks = m_Marks;
+                TerrainRenderer.OverlayMarkColours = PlanForLesson ? (System.Func<byte, Color32>)ZoningTool.ZoneColour : v => LandUsePlan.Colour((LandUse)(v - 1));
             }
-            else if (TerrainRenderer.OverlayMarks == m_Pending)
+            else if (TerrainRenderer.OverlayMarks == m_Marks)
             {
                 TerrainRenderer.OverlayMarks = null;
                 TerrainRenderer.OverlayMarkColours = null;
             }
-
-            if (!shown) Pick(null);
         }
 
         /// <summary>How many land-use plan changes are waiting for a decision (striped on the overlay).</summary>
@@ -360,13 +396,13 @@ namespace OpenSquare.Presentation.Tools
             if (keyboard == null || mouse == null) return;
 
             if (KeyInput.Pressed(KeyIds.ToolLandUse, keyboard)) Show(!m_Shown);
-            if (m_Shown && MapSession.HasMap && TerrainRenderer.Overlay != MapSession.Current.LandUsePlan) Show(true);
+            if (m_Shown && MapSession.HasMap && TerrainRenderer.Overlay != MapSession.Current.LandUsePlan) Draw();
             if (m_Shown && MapSession.HasMap && Time.unscaledTime >= m_NextPendingCheck)
             {
                 // Proposals open and close as the days pass: keep the stripes up to date.
                 m_NextPendingCheck = Time.unscaledTime + 0.5f;
                 RefreshPending(force: false);
-                if (TerrainRenderer.OverlayMarks != m_Pending) Show(true);
+                if (TerrainRenderer.OverlayMarks != Marks) Draw();
             }
 
             m_HasHover = false;

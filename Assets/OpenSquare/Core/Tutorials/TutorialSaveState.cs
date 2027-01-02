@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Tutorials
         public const string SectionId = "tutorial.run";
 
         /// <summary>The layout this build writes.</summary>
-        public const int Layout = 3; // 2: the streets followed, 3: the card put aside (#1998)
+        public const int Layout = 4; // 2: the streets followed, 3: the card put aside, 4: the step's id, and whether it is still to be judged (#1998)
 
         /// <summary>Most counts kept: far above the statistics and commands a tutorial counts.</summary>
         public const int MaxCounts = 256;
@@ -36,10 +36,27 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>The streets followed (<see cref="TutorialRun.Streets"/>); empty in a save of layout 1.</summary>
         public IReadOnlyList<TutorialStreet> Streets => m_Streets;
 
+        // The steps of the first tutorial as saves of layout 1 number them: two were added since (#1998).
+        const string FirstTown = "core.tutorials/first-town";
+
+        static readonly string[] s_FirstTownSteps =
+        {
+            "welcome", "road-tool", "roads", "homes", "jobs", "power-source", "power-lines", "water-source", "water-mains", "time", "served", "grow", "done",
+        };
+
+        // Before layout 4 a step done with a command left it in the counts.
+        bool m_CommandsNotUsed;
+
         public string FullId { get; private set; }
 
         /// <summary>The step showing, 0 based.</summary>
         public int Step { get; private set; }
+
+        /// <summary>The step's id, which finds it when steps were added or moved; empty in a save older than layout 4.</summary>
+        public string StepId { get; private set; } = string.Empty;
+
+        /// <summary>True when the step had not yet been judged by its <see cref="TutorialStep.SkipIf"/>; one the player was reading stays.</summary>
+        public bool Deciding { get; private set; }
 
         /// <summary>True when the player had ended it: it comes back closed, and the pause menu offers Resume.</summary>
         public bool Ended { get; private set; }
@@ -66,6 +83,8 @@ namespace OpenSquare.Core.Tutorials
             }
 
             var state = new TutorialSaveState { FullId = run.Tutorial.FullId, Step = run.StepIndex, Ended = run.Abandoned, Folded = run.Folded, Player = player };
+            state.StepId = run.Tutorial.Steps[run.StepIndex].Id;
+            state.Deciding = run.Deciding;
             foreach (KeyValuePair<string, long> c in run.Counts)
             {
                 if (c.Value > 0 && state.m_Counts.Count < MaxCounts)
@@ -110,6 +129,8 @@ namespace OpenSquare.Core.Tutorials
             }
 
             w.Write(state.Folded);
+            w.Write(state.StepId);
+            w.Write(state.Deciding);
         }
 
         /// <summary>
@@ -136,6 +157,7 @@ namespace OpenSquare.Core.Tutorials
                 Step = r.ReadInt32(),
                 Ended = r.ReadBoolean(),
                 Player = r.ReadInt32(),
+                m_CommandsNotUsed = layout < 4,
             };
             if (state.Step < 0)
             {
@@ -161,6 +183,11 @@ namespace OpenSquare.Core.Tutorials
 
             if (layout < 2)
             {
+                if (state.FullId == FirstTown && state.Step < s_FirstTownSteps.Length)
+                {
+                    state.StepId = s_FirstTownSteps[state.Step];
+                }
+
                 return state;
             }
 
@@ -189,6 +216,12 @@ namespace OpenSquare.Core.Tutorials
                 state.Folded = r.ReadBoolean();
             }
 
+            if (layout >= 4)
+            {
+                state.StepId = BoundedRead.String(r, MaxNameBytes);
+                state.Deciding = r.ReadBoolean();
+            }
+
             return state;
         }
 
@@ -196,7 +229,8 @@ namespace OpenSquare.Core.Tutorials
         /// The run this state brings back, or null when it is not this
         /// player's (<paramref name="localPlayer"/>), the tutorial is no longer
         /// installed, or it has fewer steps now than the step saved: dropped
-        /// quietly, as the note on resuming asks.
+        /// quietly, as the note on resuming asks. The step is found by its id,
+        /// or by its number when the save has none or the step is gone.
         /// </summary>
         public TutorialRun ToRun(TutorialCatalog catalog, int localPlayer)
         {
@@ -206,13 +240,26 @@ namespace OpenSquare.Core.Tutorials
             }
 
             Tutorial tutorial = catalog.Find(FullId);
-            if (tutorial == null || Step >= tutorial.Steps.Count)
+            int step = Step;
+            for (int i = 0; tutorial != null && i < tutorial.Steps.Count; i++)
+            {
+                if (tutorial.Steps[i].Id == StepId) step = i;
+            }
+
+            if (tutorial == null || step >= tutorial.Steps.Count)
             {
                 return null;
             }
 
-            var run = new TutorialRun(tutorial, Step);
-            run.Restore(m_Counts.Where(c => c.Value > 0), Ended, m_Streets, Folded);
+            var counts = new Dictionary<string, long>(m_Counts, StringComparer.Ordinal);
+            for (int i = 0; m_CommandsNotUsed && i < step; i++)
+            {
+                string used = tutorial.Steps[i].Command == null ? null : TutorialCommands.CountOf(tutorial.Steps[i].Command);
+                if (used != null && counts.TryGetValue(used, out long n)) counts[used] = n - 1;
+            }
+
+            var run = new TutorialRun(tutorial, step);
+            run.Restore(counts, Ended, m_Streets, Folded, judged: !Deciding);
             return run;
         }
     }
