@@ -555,8 +555,10 @@ namespace OpenSquare.Presentation.Cameras
             Vector2 pointer = m_PointerPosition.ReadValue<Vector2>();
             bool pointerFree = !ToolCoordinator.IsOverPanel(pointer);
 
-            // Keys do nothing while the player types in a text field.
-            bool keys = !ToolCoordinator.TextInputActive;
+            // Keys do nothing while the player types in a text field. Under the pause menu neither keys nor the
+            // mouse nor the screen's edges move the camera (#1995); the console's commands still do.
+            bool held = ToolCoordinator.MenuOpen;
+            bool keys = !ToolCoordinator.TextInputActive && !held;
             Keyboard keyboard = keys && !Scripted ? Keyboard.current : null;
             if (keyboard != null)
             {
@@ -583,7 +585,8 @@ namespace OpenSquare.Presentation.Cameras
             }
 
             float2 delta = m_PointerDelta.ReadValue<Vector2>();
-            if (!Scripted)
+            if (held) m_Grabbing = false;
+            if (!Scripted && !held)
             {
                 Zoom(keys, pointer, pointerFree, dt);
                 Turn(keys, delta, dt);

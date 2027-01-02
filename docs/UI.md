@@ -196,9 +196,11 @@ simulation detail, the cheat tools (only in a city started with cheats), the
 score and, for the mayor, retiring; in the scenario editor it has speed and
 detail only. While the menu or one of its pages is open, only the menu, quick
 save, quick load, screenshot and debug overlay keys act
-(`KeyMap.ActsUnderPauseMenu`); the camera still moves, zooms and goes to
-bookmarks, the console still opens and acts, a shared game keeps running, and
-the "Paused" banner is hidden.
+(`KeyMap.ActsUnderPauseMenu`); the camera does not move, turn or zoom (keys,
+mouse or screen edges) and its bookmark keys do nothing; Enter and Space press
+nothing behind the menu (`MenuSubmitHold`); the console still opens and acts
+(its camera commands too), a shared game keeps running, and the "Paused"
+banner is hidden.
 
 In the slots:
 
