@@ -120,6 +120,7 @@ namespace OpenSquare.UI
             {
                 Scroll = new ScrollView(ScrollViewMode.Vertical);
                 Scroll.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible; // keeps its width (#1993)
+                Scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 Scroll.AddToClassList("os-grow");
                 Scroll.AddToClassList("os-frame-scroll");
                 Root.Add(Scroll);

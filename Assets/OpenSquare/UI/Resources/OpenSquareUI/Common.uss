@@ -207,6 +207,7 @@
 .os-small { font-size: 13px; }
 .os-tiny { font-size: 11px; }
 .os-wrap { white-space: normal; }
+.os-shrink { flex-shrink: 1; min-width: 0; }
 .os-gap { width: 8px; height: 8px; flex-shrink: 0; }
 
 /* Every pictogram (Icon.cs). Rules further down size icons in buttons, stats and panels;

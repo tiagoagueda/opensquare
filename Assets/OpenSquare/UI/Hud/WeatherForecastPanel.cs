@@ -265,11 +265,13 @@ namespace OpenSquare.UI
         // TRANSLATORS: "in {0} h": A text in the weather forecast panel. {0} is the hours | "in {0} d": A text in the weather forecast panel. {0} is the hours
         static string LeadText(int hours) => hours < 48 ? Translations.T("in {0} h", hours) : Translations.T("in {0} d", hours / 24);
 
+        /// <summary>The strip shows every third hour, so that it fits without a sideways bar (#1993).</summary>
+        const int HoursPerCell = 3;
+
         void BuildHours(VisualElement body, in SimClock clock)
         {
             ForecastHour[] hours = m_Forecast.Hours;
-            var scroll = new ScrollView(ScrollViewMode.Horizontal);
-            scroll.AddToClassList("os-fc-strip");
+            var strip = Ui.Box("os-row", "os-fc-strip");
             var labels = new string[hours.Length];
             var titles = new string[hours.Length];
             var estimate = new double[hours.Length];
@@ -279,13 +281,30 @@ namespace OpenSquare.UI
             {
                 ForecastHour h = hours[i];
                 long ms = h.HourNumber * GameCalendar.MsPerHour;
+                labels[i] = h.HourOfDay.ToString("00", Translations.Culture);
+                titles[i] = GameDates.Time(ms);
+                estimate[i] = h.Temperature;
+                high[i] = h.Temperature + h.TemperatureSpread;
+                low[i] = h.Temperature - h.TemperatureSpread;
+                if (i % HoursPerCell != 0) continue;
+
+                // The rain is the wettest hour of the three, so a shower between two cells is not lost.
+                float chance = h.PrecipitationChance, millimetres = h.PrecipitationMm, share = 0f;
+                for (int j = i; j < Math.Min(i + HoursPerCell, hours.Length); j++)
+                {
+                    float wet = Mathf.Clamp01(hours[j].PrecipitationMm / 5f) * hours[j].PrecipitationChance;
+                    if (wet <= share) continue;
+                    share = wet;
+                    chance = hours[j].PrecipitationChance;
+                    millimetres = hours[j].PrecipitationMm;
+                }
+
                 bool night = SkySession.SkyAt(ms).IsNight;
                 var cell = Ui.Box("os-fc-hour");
                 cell.Add(Ui.Raw(h.HourOfDay.ToString("00", Translations.Culture), "os-fc-hour-label", "os-dim"));
                 cell.Add(new Icon(Hud.WeatherIcon(h.Condition, night, h.WindSpeed)));
                 cell.Add(Ui.Raw(DisplayUnits.Number(h.Temperature, "0") + "°", "os-fc-hour-temp"));
                 var bar = Ui.Box("os-fc-rain");
-                float share = Mathf.Clamp01(h.PrecipitationMm / 5f) * h.PrecipitationChance;
                 bar.style.height = new Length(share * 100f, LengthUnit.Percent);
                 var track = Ui.Box("os-fc-rain-track");
                 track.Add(bar);
@@ -293,17 +312,13 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A tooltip in the weather forecast panel. {0} is a time; {1} is the condition name; {2} is a temperature; {3} is a number; {4} is a percentage; {5} is the millimetres
                 cell.tooltip = Translations.T("{0}: {1}, {2} (±{3}); {4} chance of rain or snow, about {5}",
                     GameDates.Time(ms), SkyConsoleCommands.ConditionName(h.Condition), DisplayUnits.Temperature(h.Temperature),
-                    DisplayUnits.Number(h.TemperatureSpread, "0"), DisplayUnits.Permille((int)(h.PrecipitationChance * 1000f)), DisplayUnits.Millimetres(h.PrecipitationMm));
-                scroll.Add(cell);
-                labels[i] = h.HourOfDay.ToString("00", Translations.Culture);
-                titles[i] = GameDates.Time(ms);
-                estimate[i] = h.Temperature;
-                high[i] = h.Temperature + h.TemperatureSpread;
-                low[i] = h.Temperature - h.TemperatureSpread;
+                    DisplayUnits.Number(h.TemperatureSpread, "0"), DisplayUnits.Permille((int)(chance * 1000f)), DisplayUnits.Millimetres(millimetres));
+                strip.Add(cell);
             }
 
-            body.Add(scroll);
+            body.Add(strip);
             var chart = new Chart { Format = v => DisplayUnits.Temperature(v), IncludeZero = false };
+            chart.AddToClassList("os-fc-chart"); // room above for the top figure (#1993)
             chart.SetData(ChartKind.Line, labels, titles,
                 // TRANSLATORS: A text in the weather forecast panel. Short text: keep the translation short too
                 new ChartSeries("Expected", estimate), new ChartSeries("Likely at most", high), new ChartSeries("Likely at least", low));

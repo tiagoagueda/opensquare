@@ -507,7 +507,9 @@
 /* The calendar (#761, #773, #785) */
 .os-cal-month { align-items: center; margin-bottom: 4px; }
 .os-cal-name { -unity-font-style: bold; font-size: 15px; }
-.os-cal-grid { flex-direction: row; flex-wrap: wrap; }
+.os-frame.os-calendar { width: 460px; }
+.os-cal-grid { flex-direction: column; flex-shrink: 0; }
+.os-cal-week { flex-direction: row; flex-shrink: 0; }
 .os-cal-weekday { width: 14.28%; font-size: 11px; -unity-text-align: middle-center; margin: 0; }
 .os-cal-weekday.os-cal-rest { color: var(--os-info); }
 .os-cal-day { width: 14.28%; height: 44px; padding: 2px 3px; border-width: 1px; border-color: var(--os-line); }
@@ -523,6 +525,7 @@
 .os-cal-events { margin-top: 8px; }
 .os-cal-event { width: 34px; height: 34px; margin: 2px; padding: 0; align-items: center; justify-content: center; }
 .os-cal-event.os-cal-off { opacity: 0.45; }
+.os-cal-stroke { position: absolute; left: 3px; right: 3px; top: 16px; height: 2px; background-color: var(--os-text); rotate: -45deg; }
 .os-cal-card { margin-top: 6px; padding: 8px; border-radius: 6px; background-color: var(--os-panel-2); }
 .os-fc-now { align-items: center; }
 .os-fc-big { width: 40px; height: 40px; margin-right: 10px; }
@@ -535,8 +538,9 @@
 .os-fc-warning { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-warn); color: var(--os-warn); }
 .os-fc-warning.os-fc-danger { border-color: var(--os-danger); color: var(--os-danger); }
 .os-fc-warning.os-fc-ok { border-color: var(--os-line); color: var(--os-on); }
-.os-fc-strip { margin-top: 8px; height: 112px; flex-shrink: 0; }
-.os-fc-hour { width: 46px; align-items: center; margin-right: 2px; }
+.os-fc-strip { margin-top: 8px; align-items: flex-start; }
+.os-fc-hour { flex-grow: 1; flex-basis: 0; min-width: 0; align-items: center; }
+.os-fc-chart { margin-top: 14px; }
 .os-fc-hour-label { font-size: 11px; }
 .os-fc-hour-temp { font-size: 12px; }
 .os-fc-hour > .os-icon { width: 20px; height: 20px; margin: 2px 0; }
@@ -793,8 +797,8 @@
 .os-frame-title { -unity-font-style: bold; font-size: 17px; white-space: normal; }
 .os-frame-subtitle { white-space: normal; }
 .os-frame-tools { align-items: center; }
-.os-root .unity-button.os-icon-button.os-frame-button { width: 30px; height: 28px; margin: 0 1px; }
-.os-root .unity-button.os-icon-button.os-frame-button > .os-icon { width: 16px; height: 16px; }
+.os-root .unity-button.os-icon-button.os-frame-button { width: 36px; height: 36px; margin: 0 1px; }
+.os-root .unity-button.os-icon-button.os-frame-button > .os-icon { width: 22px; height: 22px; }
 .os-frame-under { align-items: center; margin-bottom: 4px; }
 .os-root .unity-button.os-frame-trail {
     font-size: 12px;

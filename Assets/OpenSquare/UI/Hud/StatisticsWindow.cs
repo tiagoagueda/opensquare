@@ -192,6 +192,7 @@ namespace OpenSquare.UI
             m_Page.Clear();
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible; // keeps its width (#1993)
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.AddToClassList("os-grow");
             m_Page.Add(scroll);
             m_Scroll = scroll;

@@ -47,6 +47,7 @@ namespace OpenSquare.UI
             row.Add(new Icon(IconKind.Building).Classes("os-lead-sm"));
             Label text = Ui.Text(english, "os-small", "os-dim", "os-wrap");
             text.AddToClassList("os-grow");
+            text.AddToClassList("os-shrink"); // wraps rather than running past the panel (#1993)
             row.Add(text);
             return row;
         }

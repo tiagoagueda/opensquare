@@ -31,6 +31,9 @@ namespace OpenSquare.UI
         /// <summary>Six weeks: any month, whichever weekday it starts on.</summary>
         const int Cells = 42;
 
+        /// <summary>The class of what is drawn over its siblings on purpose, which the layout check skips.</summary>
+        const string UiLayoutOverlay = "os-overlay";
+
         /// <summary>Most pictures in one day; the rest are in its tooltip.</summary>
         const int PicturesPerDay = 3;
 
@@ -173,19 +176,23 @@ namespace OpenSquare.UI
             int first = (int)GameCalendar.DaysFromCivil(year, month, 1);
             int length = GameCalendar.DaysInMonth(year, month);
             int start = first - GameDates.Weekday(first);
+            // One row per week: a wrapping box did not know its height, and the events lay over the days (#1993).
             var grid = Ui.Box("os-cal-grid");
+            var week = Ui.Box("os-cal-week");
+            grid.Add(week);
             for (int d = 0; d < 7; d++)
             {
                 Label weekday = Ui.Raw(GameDates.WeekdayName(start + d), "os-cal-weekday", "os-dim");
                 weekday.EnableInClassList("os-cal-rest", RestDays.IsRest(start + d));
-                grid.Add(weekday);
+                week.Add(weekday);
             }
 
             for (int i = 0; i < Cells; i++)
             {
                 int day = start + i;
                 if (i >= 35 && day >= first + length) break;
-                grid.Add(day < first || day >= first + length ? Ui.Box("os-cal-day", "os-cal-outside") : Day(log, day, day - first + 1, today, southern, population));
+                if (i % 7 == 0) grid.Add(week = Ui.Box("os-cal-week"));
+                week.Add(day < first || day >= first + length ? Ui.Box("os-cal-day", "os-cal-outside") : Day(log, day, day - first + 1, today, southern, population));
             }
 
             body.Add(grid);
@@ -243,7 +250,15 @@ namespace OpenSquare.UI
                 button.name = "calendar.event." + id;
                 button.AddToClassList("os-cal-event");
                 button.Add(Picture(spec.Kind));
-                button.EnableInClassList("os-cal-off", !log.IsOn(id) || population < spec.MinPopulation);
+                bool off = !log.IsOn(id) || population < spec.MinPopulation;
+                button.EnableInClassList("os-cal-off", off);
+                if (off)
+                {
+                    // A stroke as well as the fading (#1993).
+                    var stroke = Ui.Box("os-cal-stroke", UiLayoutOverlay);
+                    stroke.pickingMode = PickingMode.Ignore;
+                    button.Add(stroke);
+                }
                 button.SetSelected(id == m_Selected);
                 button.tooltip = Translations.T(spec.Name) + "\n" + When(log, spec, today, southern, population);
                 row.Add(button);

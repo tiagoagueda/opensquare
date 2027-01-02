@@ -13,7 +13,68 @@ namespace OpenSquare.Tests
         {
             var failures = Fields(root);
             Walk(root, failures);
+            Clickables(root, failures);
             return failures;
+        }
+
+        /// <summary>No two things that take a click may lie on each other, whatever their parents (#1993).</summary>
+        static void Clickables(VisualElement root, List<string> failures)
+        {
+            var found = new List<(VisualElement element, Rect seen)>();
+            foreach (var e in root.Query<VisualElement>().ToList())
+            {
+                if (!(e is Button || e is Toggle) || !Shown(e) || Overlaid(e)) continue;
+                Rect seen = Visible(e);
+                if (seen.width > 0f && seen.height > 0f) found.Add((e, seen));
+            }
+
+            for (int i = 0; i < found.Count; i++)
+            {
+                for (int j = i + 1; j < found.Count; j++)
+                {
+                    var (a, x) = found[i];
+                    var (b, y) = found[j];
+                    if (a.Contains(b) || b.Contains(a)) continue;
+                    if (Mathf.Min(x.xMax, y.xMax) - Mathf.Max(x.xMin, y.xMin) > Tolerance &&
+                        Mathf.Min(x.yMax, y.yMax) - Mathf.Max(x.yMin, y.yMin) > Tolerance)
+                        failures.Add($"Clickables overlap: {Describe(a)} and {Describe(b)}");
+                }
+            }
+        }
+
+        /// <summary>The part of an element that the scroll views round it leave in sight.</summary>
+        static Rect Visible(VisualElement e)
+        {
+            Rect r = e.worldBound;
+            for (VisualElement p = e.parent; p != null; p = p.parent)
+            {
+                if (!(p is ScrollView scroll)) continue;
+                Rect v = scroll.contentViewport.worldBound;
+                r = Rect.MinMaxRect(Mathf.Max(r.xMin, v.xMin), Mathf.Max(r.yMin, v.yMin), Mathf.Min(r.xMax, v.xMax), Mathf.Min(r.yMax, v.yMax));
+            }
+
+            return r;
+        }
+
+        static bool Overlaid(VisualElement e)
+        {
+            for (; e != null; e = e.parent)
+                if (Overlay(e)) return true;
+            return false;
+        }
+
+        /// <summary>A page that only scrolls up and down must be no wider than what shows it (#1993).</summary>
+        static void Width(ScrollView scroll, List<string> failures)
+        {
+            if (scroll.mode != ScrollViewMode.Vertical) return;
+            Rect view = scroll.contentViewport.worldBound;
+            var content = new List<VisualElement> { scroll.contentContainer };
+            content.AddRange(scroll.contentContainer.Children());
+            foreach (var child in content)
+            {
+                if (Shown(child) && child.worldBound.xMax > view.xMax + Tolerance)
+                    failures.Add($"Content wider than its panel {view}: {Describe(child)} in {Describe(scroll)}");
+            }
         }
 
         static void Walk(VisualElement parent, List<string> failures)
@@ -23,6 +84,7 @@ namespace OpenSquare.Tests
             // scrollers and tab headers (whose handles deliberately overlap tracks).
             if (parent is ScrollView scroll)
             {
+                Width(scroll, failures);
                 Walk(scroll.contentContainer, failures);
                 return;
             }

@@ -3,9 +3,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using OpenSquare.Core.Festivities;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.UI;
+using Unity.Entities;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -21,6 +23,7 @@ namespace OpenSquare.Tests
         GameObject navigationHost;
         PanelSettings panel;
         RenderTexture target;
+        World calendarWorld;
 
         [Category(TestCategories.Slow)]
         [Timeout(TestTimeouts.Slow)] // the first to run, it pays for the UI's first start: 65 to 108 s on pegasus, over 180 s when that is busy
@@ -135,6 +138,39 @@ namespace OpenSquare.Tests
             Assert.That(detected.Exists(f => f.StartsWith("Outside parent content") && f.Contains(outside.name)), Is.True);
             Assert.That(detected.Exists(f => f.StartsWith("Clipped text") && f.Contains(clipped.name)), Is.True);
             Assert.That(detected.Exists(f => f.StartsWith("Zero or invalid size") && f.Contains(zero.name)), Is.True);
+
+            // A panel with a row wider than itself, and buttons of two parents lying on each other (#1993).
+            var narrow = new ScrollView(ScrollViewMode.Vertical) { name = "narrow-panel" };
+            narrow.style.width = 100;
+            narrow.style.height = 100;
+            var wide = new VisualElement { name = "wide-row" };
+            wide.style.width = 200;
+            wide.style.height = 10;
+            wide.style.flexShrink = 0;
+            narrow.Add(wide);
+            var under = new VisualElement();
+            var over = new VisualElement();
+            var below = new Button { name = "clickable-below" };
+            var above = new Button { name = "clickable-above" };
+            foreach (var button in new[] { below, above })
+            {
+                button.style.width = 50;
+                button.style.height = 30;
+            }
+            under.Add(below);
+            over.Add(above);
+            over.style.marginTop = -20;
+            var broke = new VisualElement();
+            broke.style.width = 300;
+            broke.Add(narrow);
+            broke.Add(under);
+            broke.Add(over);
+            root.Add(broke);
+            for (int i = 0; i < 5; i++) { EditorApplication.QueuePlayerLoopUpdate(); yield return null; }
+            var wider = UiLayoutAudit.Tree(broke);
+            Assert.That(wider.Exists(f => f.StartsWith("Content wider than its panel") && f.Contains(wide.name)), Is.True);
+            Assert.That(wider.Exists(f => f.StartsWith("Clickables overlap:") && f.Contains(below.name) && f.Contains(above.name)), Is.True);
+            broke.RemoveFromHierarchy();
             // A sibling marked as an overlay may sit over the others.
             second.AddToClassList(UiLayoutAudit.OverlayClass);
             Assert.That(UiLayoutAudit.Tree(probe).Exists(f => f.StartsWith("Overlap:") && f.Contains(first.name)), Is.False,
@@ -208,6 +244,7 @@ namespace OpenSquare.Tests
                 CreditsPage.Tab selected = tab;
                 pages.Add(("Credits/" + tab, () => CreditsPage.Build(selected)));
             }
+            pages.Add(("Calendar", Calendar));
             var failures = new List<string>();
             var continueBox = sidebar.Q(className: "os-continue");
             foreach (bool hasSave in new[] { false, true })
@@ -267,6 +304,23 @@ namespace OpenSquare.Tests
             Assert.That(failures, Is.Empty, string.Join("\n", failures));
         }
 
+        /// <summary>
+        /// The calendar's month in an empty world, taken out of its HUD slot: every event is then a button, and
+        /// those that need residents are switched off.
+        /// </summary>
+        VisualElement Calendar()
+        {
+            calendarWorld ??= new World("UI layout calendar");
+            var calendar = new CalendarPanel(() => null);
+            typeof(CalendarPanel).GetMethod("Fill", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(calendar, new object[] { calendarWorld.EntityManager, new CityEventLog(), 100 });
+            VisualElement view = calendar.Root;
+            view.RemoveFromClassList("os-slot");
+            view.RemoveFromClassList("os-slot-manage");
+            view.SetShown(true);
+            return view;
+        }
+
         /// <summary>The scenario editor's export page; its class is internal to the UI assembly.</summary>
         static VisualElement ExportScenarioPage()
         {
@@ -307,6 +361,8 @@ namespace OpenSquare.Tests
         {
             if (host != null) Object.DestroyImmediate(host);
             if (navigationHost != null) Object.DestroyImmediate(navigationHost);
+            if (calendarWorld != null && calendarWorld.IsCreated) calendarWorld.Dispose();
+            calendarWorld = null;
             if (panel != null) Object.DestroyImmediate(panel);
             if (target != null) { target.Release(); Object.DestroyImmediate(target); }
             Translations.Use(Translations.English, null);
