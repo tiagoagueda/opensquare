@@ -3065,7 +3065,8 @@ changes nothing else.
 - Arabic, Persian and Hebrew text runs from right to left; the layout is not
   mirrored (#775).
 - The settings' list writes each language's name in its own letters, from a
-  font of 40 letters that is always loaded. After changing a name in
+  font of 40 letters that only such a list has (`LanguageFonts.ShowNames`):
+  for any text, it would mix two fonts in one Chinese or Japanese name. After changing a name in
   `KnownLanguages.cs`, run `Tools/fonts/build_language_names.py`.
 - A new language with other letters needs its font in that folder, a line in
   `LanguageScript.Of`, the font's line in `CREDITS.md` and
@@ -3310,7 +3311,7 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `pause.hud` | the pause menu |
 | `languages.hud` | the HUD and the treasury in each language with letters of its own (Arabic, Persian, Hebrew, Hindi, Bengali, Thai, Japanese, Korean, both Chinese), and the settings' list of languages; at the first size only (#1997) |
 | `git.hud` | no picture: the git client shipped with the game clones a small local repository (`git-check`, #586) |
-| `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
+| `tutorial.hud` | the tutorial card, a step on, folded, finished, and the goals card after it |
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |
 
 **Run it on your machine.** It needs a Windows player (the CI build, or

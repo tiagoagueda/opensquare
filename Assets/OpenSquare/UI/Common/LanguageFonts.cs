@@ -13,7 +13,9 @@ namespace OpenSquare.UI
     /// default theme) has no letters for (#1997). Each is asked only for the
     /// letters that font lacks, before the fonts of the player's computer, and
     /// is loaded when its language is chosen. A small font with just the
-    /// languages' own names is always there, for the settings' list.
+    /// languages' own names is given only to what shows them (the settings'
+    /// list): anywhere else a few of its letters would stand among those of
+    /// the computer's own fonts, in a street's Chinese name for one.
     ///
     /// Languages whose letters join or move are drawn by Unity's Advanced Text
     /// Generator, every other by the standard one. The advanced one works in a
@@ -36,6 +38,7 @@ namespace OpenSquare.UI
         // A new one each, since a font remembers where it found a letter, and 骨 is not the same in Japanese and in Chinese.
         static readonly Dictionary<string, PanelTextSettings> s_Settings = new Dictionary<string, PanelTextSettings>();
         static FontAsset s_Names;
+        static readonly Dictionary<Font, FontAsset> s_WithNames = new Dictionary<Font, FontAsset>();
         static LanguageScript s_Script;
 
         /// <summary>A new panel, with what the advanced generator needs when the asset is there.</summary>
@@ -81,6 +84,32 @@ namespace OpenSquare.UI
             if (element == null) return;
             element.style.unityTextGenerator = new StyleEnum<TextGeneratorType>(TextGeneratorType.Advanced);
             element.languageDirection = LanguageDirection.LTR; // "Português (Brasil)" keeps its bracket at the end
+            // Its font is known once it is laid out.
+            element.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                FontDefinition now = element.resolvedStyle.unityFontDefinition;
+                Font font = now.fontAsset != null ? now.fontAsset.sourceFontFile : now.font != null ? now.font : element.resolvedStyle.unityFont;
+                FontAsset asset = WithNames(font);
+                if (asset != null && asset != now.fontAsset) element.style.unityFontDefinition = new StyleFontDefinition(asset);
+            });
+        }
+
+        /// <summary>
+        /// <paramref name="font"/> as an asset of its own that looks for what it lacks in the names' font first,
+        /// then where the panel's text does; null without either.
+        /// </summary>
+        public static FontAsset WithNames(Font font)
+        {
+            if (font == null) return null;
+            if (s_WithNames.TryGetValue(font, out FontAsset made) && made != null) return made;
+            if (s_Names == null) s_Names = Load(NamesFont, 90, 512);
+            if (s_Names == null) return null;
+            FontAsset asset = FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024); // as Unity makes the panel's
+            if (asset == null) return null;
+            asset.name = font.name + " and " + NamesFont;
+            asset.fallbackFontAssetTable = new List<FontAsset> { s_Names };
+            s_WithNames[font] = asset;
+            return asset;
         }
 
         static PanelTextSettings SettingsFor(LanguageScript script)
@@ -91,8 +120,6 @@ namespace OpenSquare.UI
             var fonts = new List<FontAsset>();
             FontAsset own = script.Font == null ? null : Load(script.Font, script.ManyCharacters ? 60 : 90, script.ManyCharacters ? 2048 : 1024);
             if (own != null) fonts.Add(own);
-            if (s_Names == null) s_Names = Load(NamesFont, 90, 512);
-            if (s_Names != null) fonts.Add(s_Names);
 
             settings = ScriptableObject.CreateInstance<PanelTextSettings>();
             settings.name = "OpenSquare text " + key;

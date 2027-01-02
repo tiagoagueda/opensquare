@@ -65,26 +65,38 @@ namespace OpenSquare.Tests
         {
             PanelSettings panel = NewPanel();
             Assert.That(LanguageFonts.Choose(panel, "en-GB"), Is.True);
-            Assert.That(Names(panel), Is.EqualTo(new[] { LanguageFonts.NamesFont }));
+            Assert.That(Names(panel), Is.Empty, "what the own font lacks comes from the computer's fonts, whole words in one");
             Assert.That(LanguageFonts.Choose(panel, "pt-PT"), Is.False, "the same font");
 
             Assert.That(LanguageFonts.Choose(panel, "ja"), Is.True);
-            Assert.That(Names(panel), Is.EqualTo(new[] { "NotoSansJP-Regular", LanguageFonts.NamesFont }));
+            Assert.That(Names(panel), Is.EqualTo(new[] { "NotoSansJP-Regular" }));
             PanelTextSettings japanese = panel.textSettings;
             Assert.That(LanguageFonts.Choose(panel, "zh-Hans"), Is.True);
-            Assert.That(Names(panel), Is.EqualTo(new[] { "NotoSansSC-Regular", LanguageFonts.NamesFont }));
+            Assert.That(Names(panel), Is.EqualTo(new[] { "NotoSansSC-Regular" }));
             LanguageFonts.Choose(panel, "ja");
             Assert.That(panel.textSettings, Is.SameAs(japanese), "loaded once");
         }
 
+        [Test]
+        public void OnlyWhatShowsLanguagesNamesHasTheirFont()
+        {
+            var font = Resources.Load<Font>(LanguageFonts.Folder + "NotoSansThai-Regular");
+            UnityEngine.TextCore.Text.FontAsset asset = LanguageFonts.WithNames(font);
+            Assert.That(asset.fallbackFontAssetTable.Select(f => f.name), Is.EqualTo(new[] { LanguageFonts.NamesFont }));
+            Assert.That(asset.sourceFontFile == font, Is.True);
+            Assert.That(LanguageFonts.WithNames(font) == asset, Is.True, "made once");
+            Assert.That(LanguageFonts.WithNames(null) == null, Is.True);
+        }
+
         static string[] Names(PanelSettings panel) => panel.textSettings.fallbackFontAssets.Select(f => f.name).ToArray();
 
-        /// <summary>Without these two the advanced generator stays off, in the editor or in a built game, and Arabic is drawn in separate letters.</summary>
+        /// <summary>
+        /// Without this the advanced generator stays off in a built game, and Arabic is drawn in separate letters. The editor
+        /// fills in missing text data by itself: what the file says is read by LanguageScriptTests.
+        /// </summary>
         [Test]
-        public void TheAdvancedGeneratorIsOnAndItsDataIsInTheBuild()
+        public void TheTextDataReachesEveryPanel()
         {
-            string settings = File.ReadAllText(Path.Combine("ProjectSettings", "UIToolkitProjectSettings.asset"));
-            Assert.That(settings, Does.Contain("m_EnableAdvancedText: 1"));
             var asset = Resources.Load<PanelSettings>(LanguageFonts.PanelAsset);
             Assert.That(asset != null, Is.True);
             Assert.That(new SerializedObject(asset).FindProperty("m_ICUDataAsset").objectReferenceValue != null, Is.True, "the asset");
