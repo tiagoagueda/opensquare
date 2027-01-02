@@ -354,8 +354,8 @@ split into offices that several players can share:
   grants or turns it down with `AnswerLobbyCommand`, which needs the
   sector's permission and is refused to anyone else; it is final, with no
   undo, like the state's review. The town hears the answer as from the
-  review ("The state grants ...", the mayor's credit, "The state turns
-  down ..."). A request whose minister leaves passes to whoever answers
+  review ("Granted by the state: ...", the mayor's credit, "Turned down
+  by the state: ..."). A request whose minister leaves passes to whoever answers
   its sector then (`PoliticsWorld.AnswererOf`), back to the review when
   that is nobody; the quarterly review leaves the others to their person
   and only shelves those left unanswered for two years. Only the home

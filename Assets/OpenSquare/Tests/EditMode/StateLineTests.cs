@@ -266,7 +266,7 @@ namespace OpenSquare.Tests
             Assert.That(r.Stage, Is.EqualTo(LobbyStage.Refused));
             Assert.That(r.LastScore, Is.LessThan(-25), "the review's score is the reason the request's card gives");
             Assert.That(PoliticsWorld.LobbyStatus(r), Does.StartWith("Refused"));
-            Assert.That(w.News.Items.Any(i => i.Headline == "The state turns down {0}"), Is.True, "the timeline says so, as for any request");
+            Assert.That(w.News.Items.Any(i => i.Headline == "Turned down by the state: {0}"), Is.True, "the timeline says so, as for any request");
             Assert.That(w.National.Budget.ProgrammeGrantedCents, Is.Zero);
         }
 
