@@ -1,0 +1,80 @@
+# Figures by country (issue #1870): north-america. Made by Tools/people/countries.py; do not edit.
+# Units and sources: docs/PEOPLE_SOURCES.md.
+
+[[source]]
+id = "unhh2026"
+name = "United Nations, Database on Household Size and Composition 2026"
+licence = "CC BY 3.0 IGO"
+url = "https://population.un.org/Household/"
+
+[[source]]
+id = "wb"
+name = "World Bank, World Development Indicators and Education Statistics (from UNESCO UIS)"
+licence = "CC BY 4.0"
+url = "https://data.worldbank.org/"
+
+[[source]]
+id = "wb-smam"
+name = "World Bank, Gender Statistics (from United Nations, World Marriage Data 2019)"
+licence = "CC BY 4.0"
+url = "https://data.worldbank.org/indicator/SP.DYN.SMAM.FE"
+
+[[source]]
+id = "wic3"
+name = "Wittgenstein Centre, Population and Human Capital Projections 2023, V15 (SSP2)"
+licence = "CC BY 4.0"
+url = "https://doi.org/10.5281/zenodo.20447835"
+
+[[source]]
+id = "wpp2024"
+name = "United Nations, World Population Prospects 2024"
+licence = "CC BY 3.0 IGO"
+url = "https://population.un.org/wpp/"
+
+[BM]
+life_expectancy = { v = [793, 860], source = "wpp2024", year = 2025 }
+births = { v = [2, 32, 62, 100, 64, 18, 3], source = "wpp2024", year = 2025 }
+ages = { v = [13, 11, 24, 30, 17, 5], source = "wpp2024", year = 2025 }
+natural_change = { v = [-13], source = "wpp2024", year = 2025 }
+household_kinds = { v = [34, 17, 19, 10, 20], source = "unhh2026", year = 2016 }
+household_sizes = { v = [34, 48, 16, 2], source = "unhh2026", year = 2016 }
+household_size = { v = [226], source = "unhh2026", year = 2016 }
+school_ages = { v = [5, 14, 18, 22], source = "wb", year = 2025, stand_in = true }
+leaving_home = { v = [322], source = "wb-smam", year = 2016, stand_in = true }
+
+[CA]
+life_expectancy = { v = [807, 850], source = "wpp2024", year = 2025 }
+births = { v = [4, 24, 70, 100, 55, 12, 1], source = "wpp2024", year = 2025 }
+ages = { v = [15, 12, 28, 25, 15, 5], source = "wpp2024", year = 2025 }
+natural_change = { v = [9], source = "wpp2024", year = 2025 }
+household_kinds = { v = [29, 26, 25, 9, 11], source = "unhh2026", year = 2021 }
+household_sizes = { v = [29, 49, 19, 3], source = "unhh2026", year = 2021 }
+household_size = { v = [243], source = "unhh2026", year = 2021 }
+school_ages = { v = [6, 15, 18, 22], source = "wb", year = 2025, stand_in = true }
+education_25_34 = { v = [72, 21, 0], source = "wic3", year = 2025 }
+education_35_54 = { v = [71, 20, 0], source = "wic3", year = 2025 }
+education_55_plus = { v = [59, 24, 0], source = "wic3", year = 2025 }
+leaving_home = { v = [280], source = "wb-smam", year = 2016, stand_in = true }
+
+[PM]
+life_expectancy = { v = [732, 818], source = "wpp2024", year = 2025 }
+births = { v = [6, 43, 94, 61, 36, 7, 0], source = "wpp2024", year = 2025 }
+ages = { v = [13, 12, 20, 34, 16, 5], source = "wpp2024", year = 2025 }
+natural_change = { v = [-92], source = "wpp2024", year = 2025 }
+household_kinds = { v = [33, 30, 27, 7, 3], source = "unhh2026", year = 2021 }
+household_sizes = { v = [33, 52, 14, 1], source = "unhh2026", year = 2021 }
+household_size = { v = [217], source = "unhh2026", year = 2021 }
+
+[US]
+life_expectancy = { v = [772, 821], source = "wpp2024", year = 2025 }
+births = { v = [12, 56, 91, 96, 56, 13, 1], source = "wpp2024", year = 2025 }
+ages = { v = [17, 13, 27, 25, 14, 4], source = "wpp2024", year = 2025 }
+natural_change = { v = [17], source = "wpp2024", year = 2025 }
+household_kinds = { v = [28, 25, 24, 9, 14], source = "unhh2026", year = 2020 }
+household_sizes = { v = [28, 49, 19, 4], source = "unhh2026", year = 2020 }
+household_size = { v = [249], source = "unhh2026", year = 2020 }
+school_ages = { v = [6, 15, 18, 22], source = "wb", year = 2025, stand_in = true }
+education_25_34 = { v = [47, 47, 0], source = "wic3", year = 2025 }
+education_35_54 = { v = [43, 47, 1], source = "wic3", year = 2025 }
+education_55_plus = { v = [37, 52, 1], source = "wic3", year = 2025 }
+leaving_home = { v = [284], source = "wb-smam", year = 2010, stand_in = true }
