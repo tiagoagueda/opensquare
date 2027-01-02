@@ -1750,10 +1750,10 @@ def names_text(cid, n):
 
 
 def lua_text():
-    def svc(id, name, cat, asset, demand, cap, staff, upkeep, cost, rng, effects, travel="walk", extra=""):
+    def svc(id, name, cat, asset, demand, cap, staff, upkeep, cost, rng, effects, travel="walk", extra="", beds=0):
         return (f'    {{ id = "{id}", name = "{name}", category = "{cat}",\n'
                 f'      assets = {{ "{PACK_ID}/{asset}" }},\n'
-                f'      demand = "{demand}", capacity = {cap}, staff = {staff},\n'
+                f'      demand = "{demand}", capacity = {cap}, ' + (f"beds = {beds}, " if beds else "") + f'staff = {staff},\n'
                 f'      upkeep = {upkeep}, build_cost = {cost},\n'
                 f'      range = {rng}, travel = "{travel}",\n'
                 f'      effects = {{ {effects} }}{extra} }},\n')
@@ -1764,7 +1764,7 @@ def lua_text():
         svc("oc.education.primary", "Primary school", "education.primary", "primary-school-oc", "primary_pupils", 300, 30, 70000, 4500000, 1000, "school = 75, quality = 3", extra=",\n      shelter = 150"),
         svc("oc.education.secondary", "Secondary school", "education.secondary", "secondary-school-oc", "secondary_pupils", 900, 90, 200000, 14000000, 2000, "school = 75, quality = 3", extra=",\n      shelter = 300"),
         svc("oc.health.clinic", "Community health clinic", "health", "community-clinic", "residents", 8000, 30, 150000, 3500000, 2500, "healthcare = 75, quality = 2", travel="drive", extra=""),
-        svc("oc.health.hospital", "Base hospital", "hospitals", "base-hospital", "residents", 120000, 1500, 5200000, 85000000, 12000, "healthcare = 30, quality = 2", travel="drive", extra=hosp),
+        svc("oc.health.hospital", "Base hospital", "hospitals", "base-hospital", "residents", 115000, 1500, 5200000, 85000000, 12000, "healthcare = 30, quality = 2", travel="drive", extra=hosp, beds=350),
         svc("oc.police.station", "Police station", "police", "police-station-oc", "residents", 20000, 70, 210000, 4500000, 2500, "safety = 70, quality = 2", travel="drive", extra=police),
         svc("oc.fire.station", "Fire station", "fire", "fire-station-oc", "residents", 50000, 40, 150000, 4000000, 3500, "fire = 70, quality = 2", travel="drive", extra=fire),
         svc("oc.worship.stone-church", "Stone church", "worship", "federation-church", "residents", 6000, 3, 6000, 1800000, 1500, "worship = 70, quality = 2"),
