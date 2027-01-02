@@ -10948,7 +10948,7 @@ msgstr ""
 #. A tooltip in the hud. {0} is the title; {1} is the t
 #. A tooltip in the hud. {0} is the t; {1} is the t
 #. A text in the tool search box. {0} is the translated name; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Politics/CoopRoles.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Politics/CoopRoles.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolPick.cs
 #, csharp-format
 msgid "{0} ({1})"
 msgstr ""
@@ -30003,7 +30003,7 @@ msgstr ""
 #. "Open": A text in the waterworks inspector. Short text: keep the translation short too | "Close": A text in the waterworks inspector. Short text: keep the translation short too
 #. A button label in the mod set refusal view (element os-primary). Short text: keep the translation short too
 #. A button label in the preflight dialog (element os-primary). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
+#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Close"
 msgstr ""
 
@@ -38820,7 +38820,7 @@ msgstr ""
 #. A text in the hud. Short text: keep the translation short too
 #. A text in the scenario editor panel. Short text: keep the translation short too
 #. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Brisk"
 msgstr ""
 
@@ -38829,7 +38829,7 @@ msgstr ""
 #. "Normal speed": A text in the hud. Short text: keep the translation short too | "Fast": A text in the hud. Short text: keep the translation short too | "Fastest": A text in the hud. Short text: keep the translation short too
 #. A text in the scenario editor panel. Short text: keep the translation short too
 #. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Fast"
 msgstr ""
 
@@ -38837,7 +38837,7 @@ msgstr ""
 #. A text in the hud. Short text: keep the translation short too
 #. A text in the scenario editor panel. Short text: keep the translation short too
 #. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Realistic"
 msgstr ""
 
@@ -39026,7 +39026,7 @@ msgstr ""
 #. A button label in the inspect panel, beside the earlier icon. Short text: keep the translation short too
 #. A button label in the report form, beside the previous icon. Short text: keep the translation short too
 #. A button label in the scenario export page (element os-footer). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Guide/GuidePanel.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs Assets/OpenSquare/UI/Menu/ReportForm.cs Assets/OpenSquare/UI/Saves/ScenarioExportPage.cs
+#: Assets/OpenSquare/UI/Guide/GuidePanel.cs Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs Assets/OpenSquare/UI/Menu/ReportForm.cs Assets/OpenSquare/UI/Saves/ScenarioExportPage.cs
 msgid "Back"
 msgstr ""
 
@@ -42405,7 +42405,7 @@ msgstr ""
 
 #. A tooltip in the hud. {0} is the title
 #. A text in the tool search box. {0} is the translated name
-#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs
+#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolPick.cs
 #, csharp-format
 msgid "{0} (the state's)"
 msgstr ""
@@ -42533,17 +42533,64 @@ msgstr ""
 msgid "District names"
 msgstr ""
 
+#. Heading of the pause menu's page with the options and score of the city being played. Short text: keep the translation short too
+#. A button label in the pause menu: a page with the options and score of the city being played. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+msgid "This city"
+msgstr ""
+
+#. A button label in the pause menu: the city's points. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Score"
+msgstr ""
+
+#. A button label in the pause menu. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Retire as mayor"
+msgstr ""
+
+#. A label in the hud (element os-h3). Short text: keep the translation short too
+#. A text in the scenario editor panel. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
+msgid "Construction speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "What is being built changes too: the share done stays, and the rest takes the new speed."
+msgstr ""
+
+#. A heading in the pause menu over the cheat tools: money grants and skipping time (#894). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Cheat tools"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Skip a day (a cheat: turns off achievements)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Skip a week (a cheat: turns off achievements)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Skip a month (a cheat: turns off achievements)"
+msgstr ""
+
+#. Mouse-over on a money grant button in the pause menu's cheat tools (#894). {0} is an amount of money
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+#, csharp-format
+msgid "Add {0} to the budget (a cheat: turns off achievements)"
+msgstr ""
+
+#. Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
+#: Assets/OpenSquare/UI/Hud/Hud.PauseCity.cs
+msgid "Simulation detail"
+msgstr ""
+
 #. A button label in the hud (element os-menu-item). Short text: keep the translation short too
 #. A button label in the tutorials page (element os-primary). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/TutorialsPage.cs
 msgid "Resume"
-msgstr ""
-
-#. A button label in the hud (element os-menu-item). Short text: keep the translation short too
-#. A text in the main menu. Short text: keep the translation short too
-#. A label in the settings page (element os-h2). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Settings"
 msgstr ""
 
 #. A button label in the hud (element os-menu-item). Short text: keep the translation short too
@@ -42564,19 +42611,16 @@ msgstr ""
 
 #. A button label in the hud (element os-menu-item). Short text: keep the translation short too
 #. A text in the main menu. Short text: keep the translation short too
+#. A label in the settings page (element os-h2). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Settings"
+msgstr ""
+
+#. A button label in the hud (element os-menu-item). Short text: keep the translation short too
+#. A text in the main menu. Short text: keep the translation short too
 #. A label in the tutorials page (element os-h2). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/TutorialsPage.cs
 msgid "Tutorials"
-msgstr ""
-
-#. A button label in the pause menu: the city's points. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Score"
-msgstr ""
-
-#. A button label in the pause menu. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Retire as mayor"
 msgstr ""
 
 #. A button label in the hud (element os-menu-item). Short text: keep the translation short too
@@ -42595,44 +42639,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Quit the game"
-msgstr ""
-
-#. A label in the hud (element os-h3). Short text: keep the translation short too
-#. A text in the scenario editor panel. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
-msgid "Construction speed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "What is being built changes too: the share done stays, and the rest takes the new speed."
-msgstr ""
-
-#. A heading in the pause menu over the cheat tools: money grants and skipping time (#894). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Cheat tools"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Skip a day (a cheat: turns off achievements)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Skip a week (a cheat: turns off achievements)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Skip a month (a cheat: turns off achievements)"
-msgstr ""
-
-#. Mouse-over on a money grant button in the pause menu's cheat tools (#894). {0} is an amount of money
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-#, csharp-format
-msgid "Add {0} to the budget (a cheat: turns off achievements)"
-msgstr ""
-
-#. Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
-msgid "Simulation detail"
 msgstr ""
 
 #. A text in the hud. Short text: keep the translation short too
@@ -59629,6 +59635,25 @@ msgstr ""
 msgid "Scan the code with a wallet, or paste the address. Before sending, check that the address your wallet shows matches this one character for character."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Menu/FirstStartPage.cs Assets/OpenSquare/UI/Menu/MainMenu.cs
+msgid "A city builder at real scale, on real places."
+msgstr ""
+
+#. A line on the first start screen, under the text size and colour choices
+#: Assets/OpenSquare/UI/Menu/FirstStartPage.cs
+msgid "Both can be changed in Settings."
+msgstr ""
+
+#. A button on the first start screen: go on without changing anything. Keep it short
+#: Assets/OpenSquare/UI/Menu/FirstStartPage.cs
+msgid "Skip"
+msgstr ""
+
+#. A button on the first start screen: keep the chosen text size and colours. Keep it short
+#: Assets/OpenSquare/UI/Menu/FirstStartPage.cs
+msgid "Done"
+msgstr ""
+
 #. A text in the git content panel. {0} is a value; {1} is a value
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
 #, csharp-format
@@ -60112,10 +60137,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.Goals.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Could not start: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/MainMenu.cs
-msgid "A city builder at real scale, on real places."
 msgstr ""
 
 #. A text in the main menu. Short text: keep the translation short too
@@ -62671,6 +62692,12 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
+#. The tab of the settings with colours, text size and motion: for people with disabilities. Not the map lens that says how easily places are reached
+#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgctxt "settings tab"
+msgid "Accessibility"
+msgstr ""
+
 #. A text in the settings page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/SettingsPage.cs
 msgid "General"
@@ -62739,7 +62766,8 @@ msgid "Start here"
 msgstr ""
 
 #. A button label in the tutorials page (element os-primary). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/TutorialsPage.cs
+#. Mouse-over of the tick beside "Start again from the first step?". Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/TutorialsPage.cs Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Start again"
 msgstr ""
 
@@ -64546,6 +64574,21 @@ msgstr ""
 msgid "The exported scenario does not load: {0}"
 msgstr ""
 
+#. Mouse-over of a picture of the keys that move the camera. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/CameraKeysView.cs
+msgid "Move the camera"
+msgstr ""
+
+#. Mouse-over of a picture of the keys and the mouse button that turn the camera. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/CameraKeysView.cs
+msgid "Turn the camera, or drag with the right mouse button"
+msgstr ""
+
+#. Mouse-over of a picture of the keys and the mouse wheel that zoom. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/CameraKeysView.cs
+msgid "Zoom, or turn the mouse wheel"
+msgstr ""
+
 #. A text in the tutorial session. {0} is the above
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 #, csharp-format
@@ -64577,13 +64620,39 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
+#. Mouse-over of the button on the tutorial card that ends the tutorial. "Tutorials" is the pause menu's page
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+msgid "End the tutorial (Tutorials in the pause menu takes it up again)"
+msgstr ""
+
 #. A button label in the tutorial hud, beside the none icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Hint"
 msgstr ""
 
+#. Mouse-over of the cross beside "Start again from the first step?". Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+msgid "Go on"
+msgstr ""
+
+#. Asked on the tutorial card before it starts over. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+msgid "Start again from the first step?"
+msgstr ""
+
+#. Mouse-over of the cross on the tutorial card. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+msgid "Put the lesson aside: a button here brings it back"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Tutorial finished. Carry on with your city, or start another from Tutorials in the pause menu."
+msgstr ""
+
+#. Mouse-over of the button that brings a lesson's card back. {0} is the lesson's name; {1} is its step; {2} is how many steps it has
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+#, csharp-format
+msgid "Go on with the lesson: {0} ({1} of {2})"
 msgstr ""
 
 #. description of the achievement core.achievements/first-hundred.
