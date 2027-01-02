@@ -54,6 +54,12 @@ namespace OpenSquare.Core.Politics
             (permission.StartsWith("transport.", StringComparison.Ordinal) || permission.StartsWith("utilities.", StringComparison.Ordinal)) &&
             GovernanceSession.LocalMay(Permissions.RegionNetworks) && Played(Permissions.RegionNetworks);
 
+        /// <summary>
+        /// Whether the local player may pick up what needs <paramref name="permission"/>, by their own offices or as the
+        /// region's president: the one test for the dock, the tool search and the lessons (#1998).
+        /// </summary>
+        public static bool LocalMayUse(string permission) => GovernanceSession.LocalMay(permission) || LocalMayAsRegion(permission);
+
         /// <summary>The people who hold <paramref name="permission"/> through such an office, ascending (empty: the game runs it).</summary>
         public static int[] Holders(GovernanceState g, string permission)
         {

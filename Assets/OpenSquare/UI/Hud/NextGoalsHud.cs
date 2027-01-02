@@ -657,9 +657,9 @@ namespace OpenSquare.UI
         {
             CityFacts city = CityFacts.Empty;
             city.RoadMetres = Stat("road_length_m", 0);
-            city.MapRoadMetres = ReadMapRoad(em);
             city.Residents = (int)Stat("population", 0);
             city.Buildings = (int)Stat("buildings", 0);
+            if (city.Buildings == 0) city.MapRoadMetres = ReadMapRoad(em); // only then asked for, and it looks at every road
             city.TransitLines = (int)Stat("transit_lines", 0);
             city.Districts = (int)Stat("districts", 0);
             city.Unemployment = Stat("unemployment_rate", 0);
@@ -669,7 +669,7 @@ namespace OpenSquare.UI
             city.UtilitiesEverywhere = GameSetup.Current?.Has(Cheats.UtilitiesEverywhere) ?? false;
 
             // Before the first solve of the networks nothing is known to be missing.
-            bool solved = UtilityStatus.Revision != 0;
+            bool solved = UtilityStatus.SolvedAtMs != 0;
             HookupNetworks applicable = UnconnectedBuildingSystem.Applicable;
             city.HasPower = !solved || (applicable & HookupNetworks.Power) != 0;
             city.HasWater = !solved || (applicable & HookupNetworks.Water) != 0;
