@@ -39,6 +39,45 @@ namespace OpenSquare.Core.Politics
         /// <summary>Saved state waiting for the game's first tick, or null.</summary>
         public static byte[] PendingLoad { get; set; }
 
+        /// <summary>
+        /// A new game from a scenario's town (issue #2105): the government waiting in <see cref="PendingLoad"/> is
+        /// the author's, so god mode in it follows the new game (<paramref name="godMode"/>, as
+        /// <see cref="NextGodMode"/>), and <paramref name="mayor"/>, when given, takes the town's head office. The
+        /// waiting bytes are rewritten: a save made before the first tick, and so a player who joins, gets the same.
+        /// </summary>
+        public static void PrepareStartingCity(GovernanceDefinition definition, int? godMode, int? mayor)
+        {
+            if (PendingLoad == null || definition == null)
+            {
+                return;
+            }
+
+            using var source = new MemoryStream(PendingLoad);
+            using var reader = new Saving.BoundedBinaryReader(source);
+            GovernanceState state = GovernanceState.Read(reader, definition);
+            long rest = source.Position;   // the neighbours' and the region's governments stay as they are
+
+            state.ClearGodMode();
+            if (godMode is int god)
+            {
+                state.SetGodMode(god);
+            }
+
+            if (mayor is int player && definition.HeadOffice != null)
+            {
+                state.SyncElection(player, true);
+            }
+
+            using var target = new MemoryStream();
+            using (var writer = new BinaryWriter(target, System.Text.Encoding.UTF8, true))
+            {
+                state.Write(writer);
+            }
+
+            target.Write(PendingLoad, (int)rest, PendingLoad.Length - (int)rest);
+            PendingLoad = target.ToArray();
+        }
+
         public static event Action<GovernanceState> Started;
 
         /// <summary>

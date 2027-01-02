@@ -416,6 +416,24 @@ namespace OpenSquare.Core.Politics
             National.BudgetTransferFactorBp = National.TransferFactorBp;
         }
 
+        /// <summary>
+        /// With the cheat that gives the town without an election (<see cref="PlayerKeepsOffice"/>), a player who
+        /// is not the mayor takes the office now: a scenario's town may come with another mayor (issue #2105).
+        /// </summary>
+        public void TakeOfficeByCheat()
+        {
+            if (!PlayerKeepsOffice || PlayerIsMayor) return;
+            StartTerm(Day);
+            MayorPartyId = PlayerPartyId;
+            MayorTerms = 1;
+            m_Coalition.Clear();
+            m_Coalition.Add(PlayerPartyId);
+            RenewPartners();
+            GroupsNewTerm(newMayor: true);
+            // TRANSLATORS: A text in the politics world. {0} is a value
+            Publish(NewsKind.Election, "{0} governs the town", PlayerPartyId, 0, 1, args: PlayerParty.Name);
+        }
+
         /// <summary>The assembly the game starts with: the player's party governs, often without a majority.</summary>
         void Found()
         {
