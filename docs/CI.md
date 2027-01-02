@@ -904,7 +904,7 @@ of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
 | The sounds (`core.audio`) | They need numpy and ffmpeg, whose versions decide the bytes. | A full run of `synth.py` writes `Tools/audio/synth.sha256` (the script's hash and the number of `.ogg` files). `check_audio.py` fails when `synth.py` changed or a sound came or went since. |
 | The icon (`Branding/Icon/*.svg`) | Nothing: it is plain Python. | `Tools/icon/draw_icon.py --check` redraws and compares. The PNG, ICO and ICNS files (`export_icons.py`, which needs Pillow) are not checked. |
 | The demography tables in `Core/People/Demography.cs` | They are pasted by hand. | `Tools/people/tables.py --check` computes the three arrays and compares them with the C#. |
-| The figures by country (`core.regions/people`) | They come from downloads of some 500 MB. | `Tools/people/countries.py --check` makes the `.toml` files again from the recorded tables (`Tools/people/recorded/`) and compares them; no network. [PEOPLE_SOURCES.md](PEOPLE_SOURCES.md). |
+| The figures by country (`core.regions/people`) | They come from downloads of about 250 MB. | `Tools/people/countries.py --check` makes the `.toml` files again from the recorded tables (`Tools/people/recorded/`) and compares them; no network. [PEOPLE_SOURCES.md](PEOPLE_SOURCES.md). |
 
 `Tools/tides/build_tide_table.py` is left out: its input is a NetCDF file of
 tide data that is not in the repository.

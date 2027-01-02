@@ -3,7 +3,7 @@
 The files in `Assets/StreamingAssets/Packages/core.regions/people/` hold what the game knows about each country's
 people (issue #1870). `Tools/people/countries.py` makes them. The game's own licence is MIT (`LICENSE`), so a
 source is used only when its terms allow the numbers to be shipped in a program anyone may copy, change and sell.
-Checked on 2 January 2027.
+Checked on 2 January 2027, and every downloaded figure worked out a second time from the sources by another script.
 
 ## Used
 
@@ -16,22 +16,35 @@ Checked on 2 January 2027.
 | [Wittgenstein Centre projections 2023, V15](https://doi.org/10.5281/zenodo.20447835), scenario SSP2 | adults' education in three age groups | 2025 | CC BY 4.0 |
 | [Eurostat `yth_demo_030`](https://ec.europa.eu/eurostat/databrowser/view/yth_demo_030/default/table) | age of leaving the parental home: EU, EFTA and candidate countries only | up to 2025 | [CC BY 4.0](https://ec.europa.eu/eurostat/web/main/help/copyright-notice) |
 
-**Attribution.** Each of these asks that the source be named and that changes be said. Every `.toml` file lists its
-sources with their licences, each figure names its source and year, and this page is the credit. The numbers are
-changed from the sources': rounded to whole numbers, grouped into fewer classes, and derived as said below.
+**Where each licence is stated.** UN: the foot of the World Population Prospects download page and the first sheet of
+the household workbook. World Bank: the metadata of each series gives `License_Type` "CC BY-4.0", also for
+[lower secondary's length](https://api.worldbank.org/v2/sources/2/series/SE.SEC.DURS.LO/metadata?format=json), whose
+numbers come from [Education Statistics](https://datacatalog.worldbank.org/search/dataset/0038480/education-statistics)
+("Creative Commons Attribution 4.0"). Wittgenstein Centre: the [Zenodo record](https://zenodo.org/records/20447835)
+("Creative Commons Attribution 4.0 International"). Eurostat: its copyright notice, which also asks for a statement of
+changes and that Eurostat is not responsible for them.
+
+**Attribution.** Each of these asks that the source be named and that changes be said. The credit is in
+`Assets/ThirdParty/CREDITS.md` ("Figures by country"), which the game shows under Credits; a new source goes there too.
+Every `.toml` file also lists its sources with their licences, and each figure names its source and year. The numbers
+are changed from the sources': rounded to whole numbers, grouped into fewer classes, and derived as said below.
 
 ## What is worked out rather than published (`stand_in = true`)
 
 - **Degree age:** four years after school ends. No source gives one figure for each country.
 - **Leaving home** outside the countries Eurostat covers: the mean of men's and women's age at first marriage.
-- **School ages** are marked too: upper secondary and school end are sums of starting ages and durations.
-- **World figures** that the source lacks: households, education and leaving home are the countries' figures weighted
-  by their population; school ages are those of the system most people live under.
+- **School ages** are marked too: upper secondary and school end are sums of starting ages and durations. Lower
+  secondary's length is of 2020 and the rest newer, so where the system changed since (BI, BT, GI, KM, MV, RW, SO, UZ)
+  the start of upper secondary is the least certain.
+- **World figures** that the source lacks: households are the countries' figures weighted by their number of households
+  (people by average size), leaving home by their people; school ages are those of the system most people live under.
 
 Births under 15 and over 49 are counted in the first and last group, so the total stays the published one.
 Education: tertiary is any post-secondary diploma, secondary is upper secondary, basic is primary or lower
 secondary (finished or not), none is no schooling. Household kinds: "other" is extended families, other households
-and those the source could not class.
+and those the source could not class. A row whose average size contradicts its own shares by size gives no average
+(Pakistan 2017, 0.81 members: 2013's is used). Each household key takes its own newest row, so kinds can be older than
+sizes and disagree with them on people living alone (China: kinds of 2000, sizes of 2020; also AL, BR, RU).
 
 ## By hand
 
@@ -55,7 +68,8 @@ ministry or law; do not copy a compiled table whose terms forbid it.
   excerpts for non-profit use without asking.
 - **[UNESCO UIS](https://databrowser.uis.unesco.org/terms-and-conditions)** directly: CC BY-SA 4.0, whose
   share-alike would bind our files. The World Bank publishes the same ages under CC BY 4.0.
-- **Eurostat rows for other countries** (the United Kingdom among them): reuse is non-commercial only.
+- **Eurostat rows for other countries** (the United Kingdom among them, and Kosovo, a potential candidate): reuse is
+  non-commercial only.
 
 ## Format
 
@@ -81,7 +95,7 @@ A key that is missing takes the world's figure. Whole numbers only.
 ## Making the files again
 
 ```
-python Tools/people/countries.py --fetch <folder outside the repository>   # about 500 MB, resumes
+python Tools/people/countries.py --fetch <folder outside the repository>   # about 250 MB, resumes
 python Tools/people/countries.py --from <that folder>
 python Tools/people/countries.py --check                                    # CI; no network
 ```

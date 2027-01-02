@@ -111,6 +111,40 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
   `Tools/climate/build_time_zones.py` from Natural Earth 5.1.1, 1:10m states and provinces
   (https://www.naturalearthdata.com/), and the IANA Time Zone Database 2026f
   (https://www.iana.org/time-zones), both public domain.
+- **Figures by country** (`Assets/StreamingAssets/Packages/core.regions/people/`, issue #1870):
+  how people live in each country, made by `Tools/people/countries.py`. Changes to all of
+  them: rounded to whole numbers, grouped into fewer classes, and some figures derived from
+  others (docs/PEOPLE_SOURCES.md says how). Each figure in the files names its source and year.
+  - Life expectancy, births, ages and natural change: United Nations, Department of Economic
+    and Social Affairs, Population Division (2024). *World Population Prospects 2024, Online
+    Edition*. https://population.un.org/wpp/. Copyright (c) 2024 by United Nations, made
+    available under a Creative Commons license CC BY 3.0 IGO
+    (http://creativecommons.org/licenses/by/3.0/igo/).
+  - Households: United Nations (2026). *Database on Household Size and Composition 2026*. UN
+    DESA/POP/2026/DC/NO.15. https://population.un.org/Household/. Copyright (c) 2026 by United
+    Nations, made available under a Creative Commons license CC BY 3.0 IGO
+    (http://creativecommons.org/licenses/by/3.0/igo/).
+  - School ages: The World Bank, *World Development Indicators* and *Education Statistics*
+    (SE.PRM.AGES, SE.SEC.AGES, SE.SEC.DURS, SE.SEC.DURS.LO), from the UNESCO Institute for
+    Statistics. https://data.worldbank.org/. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/).
+  - Leaving home, where Eurostat has no figure: The World Bank, *Gender Statistics*
+    (SP.DYN.SMAM.FE, SP.DYN.SMAM.MA), from United Nations, *World Marriage Data 2019*.
+    https://data.worldbank.org/. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/). Changes: the mean of men's and women's age
+    at first marriage stands in for the age of leaving home.
+  - Leaving home in European countries: Eurostat, *Estimated average age of young persons
+    leaving the parental household* (yth_demo_030), https://doi.org/10.2908/YTH_DEMO_030,
+    accessed 2 January 2027. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/). Eurostat is not responsible for the
+    changes, nor for any use of the figures.
+  - Education: KC, S., Moradhvaj, Potancokova, M., Adhikari, S., Yildiz, D., Mamolo, M.,
+    Sobotka, T., Zeman, K., Abel, G., Lutz, W., Goujon, A. *Wittgenstein Center (WIC)
+    Population and Human Capital Projections - 2023*, version WIC3.005 (V15), scenario SSP2.
+    Zenodo. https://doi.org/10.5281/zenodo.20447835. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/).
+  - Not endorsed by the United Nations, UNESCO, the World Bank, Eurostat, the European Union
+    or the Wittgenstein Centre.
 - **Official place names** (names only, so the city name generator never gives
   a real municipality's, issue #828; docs/MAPS.md "City names"):
   - Portugal, `Assets/StreamingAssets/Packages/core.rules-portugal/city-names/pt-official.txt`:
