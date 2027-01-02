@@ -929,6 +929,44 @@ namespace OpenSquare.Tests
             Assert.That(first.Steps.Where(s => s.Place != null).Select(s => s.Place.Name), Has.Member(TutorialPlaces.ZoneHere));
             Assert.That(first.Steps.Count(s => s.Hint.Length > 0), Is.GreaterThanOrEqualTo(3), "hints on the steps players stall on");
             Assert.That(first.Lesson, Is.False);
+
+            // What the electricity and water steps do in different towns (#1998). A new generated map has its
+            // sources and its transformer, and nothing fed yet: the player reads only about the streets.
+            var town = new Dictionary<string, double>
+            {
+                ["power_sources"] = 1, ["power_transformers"] = 1, ["water_sources"] = 1,
+                ["streets_without_power"] = 0, ["streets_without_water"] = 0,
+                ["powered_buildings"] = 0, ["watered_buildings"] = 0,
+            };
+            Assert.That(StepsShown(first, town), Is.EqualTo(new[] { "power-lines", "water-mains" }));
+
+            // A healthy town: nothing to do.
+            town["powered_buildings"] = town["watered_buildings"] = 20;
+            Assert.That(StepsShown(first, town), Is.Empty);
+
+            // A real place with no connections: each one is asked for and waited on.
+            town["power_sources"] = town["power_transformers"] = town["water_sources"] = 0;
+            town["powered_buildings"] = town["watered_buildings"] = 0;
+            town["streets_without_power"] = town["streets_without_water"] = 5;
+            Assert.That(StepsShown(first, town), Is.EqualTo(new[] { "power-source", "transformer", "power-lines", "water-source", "water-mains" }));
+        }
+
+        // The electricity and water steps that stop and show in a city with these figures (Next pressed on each).
+        static string[] StepsShown(Tutorial tutorial, Dictionary<string, double> city)
+        {
+            int from = tutorial.Steps.ToList().FindIndex(s => s.Id == "power-source");
+            var run = new TutorialRun(tutorial, from);
+            var shown = new List<string>();
+            Func<string, double?> read = name => city.TryGetValue(name, out double v) ? v : (double?)null;
+            run.Check(read);
+            while (run.Running && run.Current.Id != "time")
+            {
+                shown.Add(run.Current.Id);
+                run.Next();
+                run.Check(read);
+            }
+
+            return shown.ToArray();
         }
     }
 }

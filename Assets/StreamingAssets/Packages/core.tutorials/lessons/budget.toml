@@ -12,7 +12,7 @@ panel = "economy.budget"
 
 [open]
 title = "Open Finances"
-text = "Open Finances from its tile on the rail on the right. It has four tabs: Treasury, Budget, Incentives and Concessions."
+text = "Open Finances from its tile on the rail on the right."
 highlight = "economy.budget"
 tool = "economy.budget"
 

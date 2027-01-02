@@ -12,7 +12,7 @@ panel = "city.options"
 
 [settings]
 title = "Disasters and ruins"
-text = "Open Disasters and ruins in the City group. Disasters can be On or Off. The How often slider runs from a tenth of the usual rate to five times it, and each kind of disaster can be set to never. Which kinds can happen also depends on the map."
+text = "Open More on the dock, then City, and press Disasters and ruins. Disasters can be On or Off. The How often slider runs from a tenth of the usual rate to five times it, and each kind of disaster can be set to never. Which kinds can happen also depends on the map."
 highlight = "city.options"
 tool = "city.options"
 
@@ -33,4 +33,5 @@ highlight = "#emergency/evacuation"
 
 [after]
 title = "After a disaster"
-text = "Damaged buildings and roads are repaired over time. Open the Repairs panel to see what is left and to choose what goes first. Where a ruleset has a recovery fund, the state refunds part of the public repairs. Press Next to finish."
+text = "Damaged buildings and roads are repaired over time. To see what is left and choose what goes first, open More on the dock, then City, and press Repairs. Where a ruleset has a recovery fund, the state refunds part of the public repairs. Press Next to finish."
+highlight = "city.repairs"

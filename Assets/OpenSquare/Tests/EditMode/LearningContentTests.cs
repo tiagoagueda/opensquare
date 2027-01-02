@@ -23,7 +23,7 @@ namespace OpenSquare.Tests
         /// <summary>The keys a lesson step may use (docs/design/LEARNING.md "#642", "#643").</summary>
         static readonly HashSet<string> StepKeys = new HashSet<string>(StringComparer.Ordinal)
         {
-            "title", "text", "highlight", "tool", "condition", "open", "command", "place", "camera", "hint", "hint_after", "icon",
+            "title", "text", "highlight", "tool", "condition", "open", "command", "place", "camera", "hint", "hint_after", "icon", "skip_if",
         };
 
         /// <summary>The command types the lessons wait for (each is a class in Assets/OpenSquare/Commands).</summary>
@@ -149,9 +149,10 @@ namespace OpenSquare.Tests
                 }
             }
 
-            foreach (TutorialStep step in t.Steps.Where(s => s.Condition != null))
+            foreach (TutorialStep step in t.Steps)
             {
-                Assert.That(step.Condition.Stats.Where(s => !known.Contains(s)), Is.Empty, name + ": [" + step.Id + "] reads a statistic nothing measures");
+                IEnumerable<string> read = (step.Condition?.Stats ?? Enumerable.Empty<string>()).Concat(step.SkipIf?.Stats ?? Enumerable.Empty<string>());
+                Assert.That(read.Where(s => !known.Contains(s)), Is.Empty, name + ": [" + step.Id + "] reads a statistic nothing measures");
             }
         }
 
