@@ -347,6 +347,7 @@ namespace OpenSquare.Core.Underground
                     X = Across(m.At) - middle, Y = m.At.Y - low, Outline = m.Bore.Outline, Lining = m.Bore.Lining, Set = Along(m.At) - front,
                     Floor = Math.Max(m.Bore.FloorLevel, m.Bore.Outline.Floor),
                     DeckUnder = decked ? m.Bore.DeckUnder : 0f, DeckTop = decked ? m.Bore.DeckTop : 0f,
+                    Rise = RiseOf(m.Bore, m.AtEnd),
                 });
                 if (end.Building != TunnelPortalKind.Auto) (e.Site.Building, e.Site.BuildingHood) = (end.Building, Math.Max(e.Site.BuildingHood, end.BuildingHood));
                 if (end.Approach != null && end.Approach.Length > 1 && e.Site.Approach.Count == 0)
@@ -430,6 +431,15 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>How much further a bore is cut out of the ground than the ground itself needs, metres: what ground drawn three levels too coarse on a map of 8 m cells lacks beside a cutting.</summary>
         public const float Beyond = 64f;
+
+        /// <summary>How steeply a bore climbs over its first metres from a mouth, as far as an entrance's own lining goes on into the hill.</summary>
+        static float RiseOf(TunnelBore bore, bool atEnd)
+        {
+            float over = Math.Min(12f, bore.Length);
+            if (over < 1f) return 0f;
+            float rise = (Inside(bore, atEnd, over).Y - Inside(bore, atEnd, 0f).Y) / over;
+            return Math.Abs(rise) < 0.002f ? 0f : rise;
+        }
 
         static Vector3 Inside(TunnelBore bore, bool atEnd, float metres) => bore.At(atEnd ? bore.Length - metres : metres, out _);
 
