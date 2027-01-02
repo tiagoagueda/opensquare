@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "The coast is already evacuated, or the water has gone."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Unknown facility type."
 msgstr ""
 
@@ -1962,6 +1962,24 @@ msgstr ""
 msgid "It is in no hub."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no main-line railway tunnel there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no terminal there that a company can own."
+msgstr ""
+
+#. why a terminal or a tunnel is not taken from a company. {0} is the company's name
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+#, csharp-format
+msgid "This belongs to {0}, and its team runs it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/InfrastructureOwnerCommands.cs
+msgid "There is no such company to own it."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/IrrigationCommands.cs
 msgid "No irrigation scheme there."
 msgstr ""
@@ -2228,7 +2246,7 @@ msgstr ""
 msgid "There is no tunnel of a funicular, monorail or canal there."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LineTunnelCommands.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelLineCommands.cs Assets/OpenSquare/Commands/TunnelOverheadCommands.cs Assets/OpenSquare/Commands/TunnelRunningCommands.cs Assets/OpenSquare/Commands/TunnelSidewalkCommands.cs
+#: Assets/OpenSquare/Commands/LineTunnelCommands.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelOwner.cs
 msgid "The city cannot pay for that."
 msgstr ""
 
@@ -2321,7 +2339,7 @@ msgstr ""
 msgid "There is nothing to ask for."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelMouths.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Mouths.cs
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/LowTrafficSchemeCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelMouths.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Mouths.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs
 msgid "There is no map."
 msgstr ""
 
@@ -2851,11 +2869,16 @@ msgstr ""
 
 #. Tool hint of the speed restriction brush: why some railways under it are left alone.
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
-msgid "The state's railways keep their own speed restrictions."
+msgid "Railways that are not the town's keep their own speed restrictions."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs
 msgid "There is no railway there."
+msgstr ""
+
+#. Why the region's grant to a town could not be set, or its say given there (issue #1409)
+#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
+msgid "That town is not one of the region's in this game."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
@@ -2902,11 +2925,6 @@ msgstr ""
 #. Why the region's grant to a town could not be set (issue #1409)
 #: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
 msgid "There is no region to play in this game."
-msgstr ""
-
-#. Why the region's grant to a town could not be set (issue #1409)
-#: Assets/OpenSquare/Commands/RegionalPresidentCommands.cs
-msgid "That town is not one of the region's in this game."
 msgstr ""
 
 #. A notification title: the regional president's grant to a town could not be set (issue #1409)
@@ -3093,6 +3111,51 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/RulesCommands.cs
 msgid "Under the state's recovery programme municipal taxes stay at their maximum."
+msgstr ""
+
+#. A notification title: the ferries that compete with the player's car trains run again after a strike or a storm (issue #1414)
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+msgid "The ferries sail again"
+msgstr ""
+
+#. A notification title: a storm stops the ferries that compete with the player's car trains (issue #1414). {0} is the last day without ferries, like 2030-07-14
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "A storm keeps the ferries in port until {0}"
+msgstr ""
+
+#. A notification title: a strike stops the ferries that compete with the player's car trains (issue #1414). {0} is the last day without ferries, like 2030-07-14
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "The ferry crews are on strike until {0}"
+msgstr ""
+
+#. A notification title: a power cable between two countries was to start work through a tunnel today, by itself, and cannot. The reason follows (issue #1414)
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+msgid "The power link through the tunnel cannot open yet"
+msgstr ""
+
+#. A notification title: a direct-current power cable between two countries starts work through a tunnel, by itself, on its date in the scenario (issue #1414)
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+msgid "A power link opens through the tunnel"
+msgstr ""
+
+#. The text under "A power link opens through the tunnel" (issue #1414). {0} is the name of the company that owns the link
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "It belongs to {0}, which earns the difference in price between its two ends."
+msgstr ""
+
+#. A notification title: the player's company ran out of money, so the scenario is lost (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "{0} is insolvent: the scenario is lost"
+msgstr ""
+
+#. A notification title in a game of several players: the company ran out of money, so the players who run it have lost; the others play on (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "{0} is insolvent: the players who run it have lost the scenario"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs
@@ -3425,6 +3488,14 @@ msgstr ""
 msgid "the neighbouring municipality {0}"
 msgstr ""
 
+#: Assets/OpenSquare/Commands/ThroughLineCommands.cs Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "Proposed: the line opens once it is approved."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ThroughLineCommands.cs Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "The approved transit line could not open"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TrackElectrificationCommands.cs
 msgid "This railway cannot take that power."
 msgstr ""
@@ -3452,12 +3523,10 @@ msgstr ""
 msgid "There was no room for its depot."
 msgstr ""
 
+#. why a railway line is not handed to another operator. {0} is the name of the company that runs it on its own account
 #: Assets/OpenSquare/Commands/TransportCommands.cs
-msgid "Proposed: the line opens once it is approved."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/TransportCommands.cs
-msgid "The approved transit line could not open"
+#, csharp-format
+msgid "This line is {0}'s own."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -3476,11 +3545,11 @@ msgstr ""
 msgid "There is no road tunnel there."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/TunnelCommands.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Mouths.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Services.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Inspect/LineTunnelInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#: Assets/OpenSquare/Commands/TunnelCommands.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Mouths.cs Assets/OpenSquare/Simulation/Underground/LineTunnels.Services.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Inspect/LineTunnelInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "The tunnel is still being built."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/TunnelCommands.cs
+#: Assets/OpenSquare/Commands/TunnelCommands.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs
 msgid "There is no tunnel there."
 msgstr ""
 
@@ -3512,7 +3581,7 @@ msgid "No such pipe or cable can be laid in this game."
 msgstr ""
 
 #. Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
-#: Assets/OpenSquare/Commands/TunnelLineCommands.cs Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelMouths.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+#: Assets/OpenSquare/Commands/TunnelLineCommands.cs Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelMouths.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs
 msgid "The road or track in the tunnel has no place for that line."
 msgstr ""
 
@@ -4390,6 +4459,76 @@ msgstr[1] ""
 #. An advisor's fix for the regional president (issue #1408)
 #: Assets/OpenSquare/Core/Advisors/RegionChecks.cs
 msgid "Open the agreements in the politics panel and grant or refuse each request."
+msgstr ""
+
+#. An advisor's title for the chief executive of a company that runs trains carrying cars and lorries between two terminals (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Shuttle trains leave late"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a percentage
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "Last month {0} of the trains due left their terminal on time."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Put another train on the line, or run them a little less often, so that each is back in time for its next departure."
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a count of minutes
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "Last month vehicles waited {0} minutes on average between the check-in and the train."
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414), after a sentence about the wait. {0} is a number of vehicles
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "The lanes were full for {0} more, which turned back."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Long queues at the shuttle terminals"
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Run the shuttles more often, with more trains if they are all out, or raise the fares of the peak season."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "The ferry is taking your traffic"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} and {1} are percentages
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "The shuttles carried {0} of the vehicles that crossed last month, against {1} the month before."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Look at the fares on the terminal's card, and at the queues: a dear crossing and a long wait both send vehicles to the ferry."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "More cars will cross next month"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a percentage
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "At this time of year next month brings about {0} more cars a day than this one."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Order trains now, plan more departures and set the fares of the peak season before the queues build up."
 msgstr ""
 
 #. A check of the airport tool: a room for special cargo (cold room, vault, animal centre and so on) must be inside an air cargo shed.
@@ -11074,6 +11213,16 @@ msgstr ""
 msgid "A municipality's name has at most 100 letters, without control characters."
 msgstr ""
 
+#. Why a change in the multiplayer lobby is refused: only the coordinator picks the scenario to play (issue #1414)
+#: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
+msgid "Only the coordinator chooses the scenario."
+msgstr ""
+
+#. Why a change in the multiplayer lobby is refused: the scenario asked for cannot exist (issue #1414)
+#: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
+msgid "There is no such scenario."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
 msgid "That change was made on an older lobby; it was not applied."
 msgstr ""
@@ -13719,6 +13868,11 @@ msgstr ""
 msgid "Give the region's opinion"
 msgstr ""
 
+#. What an office of a private railway company lets its holder do, in a list of such things. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+msgid "Order works in the company's own tunnels"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
 msgid "Change the calendar pace"
 msgstr ""
@@ -13881,6 +14035,11 @@ msgstr ""
 #. Why a regional president's command was refused (issue #1409): the region acts in the towns only with its own powers
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
 msgid "The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals."
+msgstr ""
+
+#. Why a regional president's command was refused (issue #1414): the place is in a town of another country
+#: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
+msgid "That land is in another country's town, outside your region."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Governance/MunicipalChecks.cs
@@ -15100,6 +15259,11 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/Proposal.cs
 #, csharp-format
 msgid "Open a transit line with {0} stops"
+msgstr ""
+
+#. the title of a proposal to the town council: trains that cross the map from one edge to the other without calling at a station in it
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+msgid "Open a railway line through the area, without stops"
 msgstr ""
 
 #. "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
@@ -16554,7 +16718,7 @@ msgstr ""
 msgid "Opens when the town has {0} residents."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkCompanies.cs Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
+#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkCompanies.cs Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
 msgid "Not unlocked yet in this scenario."
 msgstr ""
 
@@ -18528,7 +18692,7 @@ msgstr ""
 msgid "Choose both a locomotive and its wagons, or neither for the container train."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
 msgid "No such rolling stock is loaded."
 msgstr ""
 
@@ -19897,7 +20061,7 @@ msgstr ""
 
 #. A name or label in the transit systems. Short text: keep the translation short too
 #. "trains": A text in the transport editor. Short text: keep the translation short too | "trams": A text in the transport editor. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "trains"
 msgstr ""
 
@@ -24841,6 +25005,40 @@ msgstr ""
 msgid "Riders a weekday: {0}. Homes newly near a line: {1}. Fares cover {2} of its costs."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "Trains through the map come in at one railway end and go out at another: choose two."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs
+msgid "Click a railway end at the edge of the map."
+msgstr ""
+
+#. the line tool's instruction for goods trains that cross the map, before the first click
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs
+msgid "Click the railway end at the edge of the map where the goods trains come in."
+msgstr ""
+
+#. the line tool's instruction for goods trains that cross the map, after the first click
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs
+msgid "Click the railway end at the edge of the map where they go out: that opens the line."
+msgstr ""
+
+#. the line tool's instruction for a passenger railway line that crosses the map. {0} is how many stations were clicked so far
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs
+#, csharp-format
+msgid "Click the stations it calls at, or none ({0} so far), then the railway end where it leaves the map: that opens the line."
+msgid_plural "Click the stations it calls at, or none ({0} so far), then the railway end where it leaves the map: that opens the line."
+msgstr[0] ""
+msgstr[1] ""
+
+#. part of the line tool's instruction. {0} is how many trains the line will run; [ and ] are keys
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.ThroughLine.cs
+#, csharp-format
+msgid "{0} train ([ and ] change it)."
+msgid_plural "{0} trains ([ and ] change it)."
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.Wizard.cs
 msgid "The depot is gone: click another."
 msgstr ""
@@ -24949,6 +25147,11 @@ msgstr[1] ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 msgid "Kind of line: automatic, from the depot and the track."
+msgstr ""
+
+#. part of the line tool's instruction, when a kind of train that may leave the map is chosen and no depot is clicked yet
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
+msgid "Or click a railway end at the edge of the map, for trains that come from beyond it and go on beyond it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
@@ -25378,6 +25581,17 @@ msgstr ""
 #: Assets/OpenSquare/Scripting/GameContent.cs
 #, csharp-format
 msgid "The rules of the map's country ({0}) are not loaded: the game uses {1}."
+msgstr ""
+
+#. A notification title: the rules a neighbouring town's offices and taxes come from are not installed (issue #1414)
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+msgid "A town's rules are missing"
+msgstr ""
+
+#. A notification. {0} is the id of the missing ruleset, like core.rules-uk/district
+#: Assets/OpenSquare/Scripting/GovernanceSystem.cs
+#, csharp-format
+msgid "'{0}' is not installed or cannot be read. The town follows the main municipality's rules until it is back."
 msgstr ""
 
 #. A notification title: the region's voters re-elected its head (issue #1409). {0} is the office's name
@@ -27167,7 +27381,7 @@ msgstr ""
 #. A text in the line. {0} is a value
 #. "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
 #. "the depot": A text in the transport system. Short text: keep the translation short too | "stop {0}": A text in the transport system. {0} is the index of
-#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #, csharp-format
 msgid "stop {0}"
 msgstr ""
@@ -27203,6 +27417,11 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs Assets/OpenSquare/UI/Hud/JourneyPlannerCard.cs Assets/OpenSquare/UI/Hud/LineWizardCard.cs Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "{0} min"
+msgstr ""
+
+#. why the fares of a rail line were not set: it is no car shuttle (its trains carry no road vehicles).
+#: Assets/OpenSquare/Simulation/Transport/CarShuttleSystem.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "That line is no car shuttle."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
@@ -27258,6 +27477,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
 msgid "There is no such heliport."
+msgstr ""
+
+#. why a railway tunnel is not removed or rebuilt, or no works are ordered in it. {0} is the name of the company that owns it
+#: Assets/OpenSquare/Simulation/Transport/InfrastructureOwners.cs
+#, csharp-format
+msgid "The tunnel belongs to {0}."
 msgstr ""
 
 #. refusal when taking down a monorail line that a depot's access beam leaves from.
@@ -27421,7 +27646,7 @@ msgstr ""
 msgid "Click a stop or station."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.LineStops.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.LineStops.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
 msgid "No vehicle for this kind of line is made yet."
 msgstr ""
 
@@ -27486,6 +27711,76 @@ msgstr ""
 msgid "Bus lines call at this stop, and it is drawn for trams only"
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "A goods line keeps its train: open another for a different one."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "Only commuter, intercity and high-speed trains and goods trains run through the map."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "No railway leaves the map near there."
+msgstr ""
+
+#. why a railway line that crosses the map cannot have this many trains. {0} is the most it may run
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+#, csharp-format
+msgid "A line through the map runs from 1 to {0} trains."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "Goods trains through the map do not call on it."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Every point of a train line must be a rail station."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "There is no such vehicle."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "That train is not made for this kind of line."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "A car shuttle runs between its own two terminals, not beyond the map."
+msgstr ""
+
+#. "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
+#. "the depot": A text in the transport system. Short text: keep the translation short too | "stop {0}": A text in the transport system. {0} is the index of
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "the edge of the map"
+msgstr ""
+
+#. A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#, csharp-format
+msgid "The line's {0} cannot get from {1} to {2}."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "A line through the map runs there and back."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "Goods trains through the map belong to a railway beyond it."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "There is no such operator for municipal lines."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "This line's vehicle is no longer made: choose another before ordering more."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.ThroughLines.cs
+msgid "Both ends of this line are beyond the map: close it, or open one from a depot."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
 msgid "Only a train line has a top speed of its own."
 msgstr ""
@@ -27548,18 +27843,6 @@ msgstr ""
 msgid "the depot"
 msgstr ""
 
-#. "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
-#. "the depot": A text in the transport system. Short text: keep the translation short too | "stop {0}": A text in the transport system. {0} is the index of
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "the edge of the map"
-msgstr ""
-
-#. A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-#, csharp-format
-msgid "The line's {0} cannot get from {1} to {2}."
-msgstr ""
-
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Roads still being built are closed until they are done."
 msgstr ""
@@ -27608,10 +27891,6 @@ msgid "Its road gate, on the side away from the railway, must face a road."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "Every point of a train line must be a rail station."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A tram stops only beside tram track."
 msgstr ""
 
@@ -27634,15 +27913,15 @@ msgid "That vehicle cannot be ordered on this date: it is not made yet or no lon
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "This line's vehicle is no longer made: choose another before ordering more."
+msgid "A private railway company runs main-line trains only."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "There is no such company in this town's rules."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A line colour is red, green and blue, from 000000 to FFFFFF."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "There is no such vehicle."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -27667,10 +27946,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Buses only: that vehicle cannot run on a bus line."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "There is no such operator for municipal lines."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -27708,11 +27983,11 @@ msgid "Service periods must each end after they start, and must not overlap."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "Only coach lines and commuter, intercity or high-speed train lines leave the map."
+msgid "Only a line through the map has two ends beyond it."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "No railway leaves the map near there."
+msgid "Only coach lines and commuter, intercity or high-speed train lines leave the map."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -28272,6 +28547,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
 msgid "Tunnel renewal put off"
+msgstr ""
+
+#. A notice about renewing the equipment of a private company's tunnel. {0} is the company's name; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "{0} cannot pay the {1} now. It is tried again in {2} days."
 msgstr ""
 
 #. A notice about renewing a tunnel's equipment. {0} is an amount of money; {1} is a number of days
@@ -28847,6 +29128,16 @@ msgstr ""
 #. Why a private company that runs direct-current power links (as between two countries) may not build something
 #: Assets/OpenSquare/Simulation/Utilities/PowerLinkCompanies.cs
 msgid "A link company builds converter stations and direct-current cables."
+msgstr ""
+
+#. Why a direct-current power link cannot open through a tunnel: its cables have no way into it at two ends. In a notice
+#: Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs
+msgid "The tunnel does not have an entrance at each end."
+msgstr ""
+
+#. Why a direct-current power link cannot open: a converter station needs a large piece of ground. In a notice
+#: Assets/OpenSquare/Simulation/Utilities/PowerLinkOpening.cs
+msgid "There is no free ground for its converter station."
 msgstr ""
 
 #. A text in the reservoir water session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is the elevation; {4} is the is na n
@@ -33354,7 +33645,7 @@ msgid "Use: bus wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>], the numb
 msgstr ""
 
 #. Console output in the transport console commands. {0} is the args
-#: Assets/OpenSquare/UI/Console/LineWizardConsole.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/LineWizardConsole.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.ThroughLine.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "'{0}' is not a kind of line: bus, trolleybus, coach, tram, metro, commuter, intercity or high_speed."
 msgstr ""
@@ -34884,7 +35175,7 @@ msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passenger
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
-msgid "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, and those carried."
+msgid "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares, or hands the terminal or railway tunnel at a point to a company."
 msgstr ""
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
@@ -34914,10 +35205,97 @@ msgstr ""
 msgid " (to beyond the map)"
 msgstr ""
 
+#. under a line of the shuttle console command, its fares a vehicle, all amounts of money: {0} a car, {1} a coach, {2} a lorry on ordinary days; {3}, {4} and {5} the same in the peak season. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Fares: car {0}, coach {1}, lorry {2}; in the peak season {3}, {4}, {5}"
+msgstr ""
+
 #. last line of the shuttle console command: journeys with car shuttles under way, {0} people's car trips, {1} lorries, {2} coaches (driving to a terminal, queueing, aboard or driving on).
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 #, csharp-format
 msgid "Under way: {0} car trips, {1} lorries, {2} coaches"
+msgstr ""
+
+#. in the shuttle console command's answer: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+#. mouse-over on a car-shuttle terminal's card: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "Last twelve months: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer: {0} trains left a terminal on time, of {1} due, in the last twelve months; {2} is the longest average wait of any of those months, in minutes.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Trains on time: {0} of {1}; longest average wait of a month: {2} min"
+msgstr ""
+
+#. in the shuttle console command's answer: vehicles of the through traffic on their way (driving to a terminal, queueing, aboard or driving on); each stands for {1} real ones.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Through traffic: {0} on their way, each for {1} vehicles"
+msgstr ""
+
+#. heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyConsole.cs
+msgid "This month"
+msgstr ""
+
+#. heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
+#. A text in the firm inspector. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "Last month"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that crossed by car shuttle: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  By shuttle: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that crossed by ferry: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  By ferry: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that wanted to cross but did not travel: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Stayed at home: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that found the shuttle terminal full or closed and went by ferry instead: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Turned away at the terminal: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Use: shuttle fare <line> <car|coach|lorry> <fare> [<peak fare>], or shuttle fare <line> default."
+msgstr ""
+
+#. Console output of the shuttle command. {0} is a rail line's number.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Line {0} goes back to the rules' fares."
+msgstr ""
+
+#. Console output of the shuttle command. {0} is a rail line's number, {1} and {2} amounts of money: a vehicle's fare on ordinary days and in the peak season.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Line {0}: {1} a vehicle, {2} in the peak season."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Use: shuttle own <terminal|tunnel> <x> <z> <operator|none>."
+msgstr ""
+
+#. Console output of the shuttle command: a terminal or a tunnel at a point is being handed over
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Handing it over."
 msgstr ""
 
 #. Console output in the sky console commands. {0} is the day; {1} is a time; {2} is a number; {3} is the rise text; {4} is the set text; {5} is a number; {6} is the waxing; {7} is the season name
@@ -35466,6 +35844,24 @@ msgstr ""
 msgid "Use: traffic trips, traffic demo, traffic detail view, traffic stats or traffic clear."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.ThroughLine.cs
+msgid "Use: bus through <x> <z> <x> <z> [stop #...] [kind <commuter|intercity|high_speed|freight>] [trains <n>] [km <near> <far>] [train <type> | train <locomotive> <wagons>], stops numbered as in bus list."
+msgstr ""
+
+#. Console output in the transport console commands. {0} is the args
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.ThroughLine.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "'{0}' is not a number from bus list."
+msgstr ""
+
+#. Console output, when a railway line that crosses the map is opened. {0} is how many trains it runs
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.ThroughLine.cs
+#, csharp-format
+msgid "Opening a line through the map with {0} train."
+msgid_plural "Opening a line through the map with {0} trains."
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Parking: bays on the kerb and in car parks and how full they are, electric cars and the chargers, the car parks, placing one where the camera looks, or removing it; parking zones lists the districts' kerb rules, parking zone sets a district's kerb charge, time limit, residents' permits and where motorcycles park (the district panel does the same)."
 msgstr ""
@@ -35565,7 +35961,7 @@ msgid "Line {0} will run a mixed fleet."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "Use: bus outside <line> <x> <z> [km] | bus outside <line> off"
+msgid "Use: bus outside <line> [near] <x> <z> [km] | bus outside <line> off"
 msgstr ""
 
 #. Console output in the transport console commands. {0} is the line
@@ -35782,12 +36178,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Use: bus stops <line> <stop #> <stop #>..., numbers from bus list."
-msgstr ""
-
-#. Console output in the transport console commands. {0} is the args
-#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-#, csharp-format
-msgid "'{0}' is not a number from bus list."
 msgstr ""
 
 #. Console output in the transport console commands. {0} is the count; {1} is the line's number
@@ -37426,17 +37816,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
 #, csharp-format
 msgid "{0}: income {1}, spending {2}"
-msgstr ""
-
-#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
-#. A text in the firm inspector. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs
-msgid "Last month"
-msgstr ""
-
-#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
-msgid "This month"
 msgstr ""
 
 #. Console output in the economy console. {0} is an amount of money; {1} is an amount of money
@@ -43118,6 +43497,17 @@ msgstr ""
 msgid "An objective of the scenario was missed."
 msgstr ""
 
+#. Why the scenario is lost: the company the player runs ran out of money (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+#, csharp-format
+msgid "{0} went insolvent."
+msgstr ""
+
+#. A note under "Scenario lost" in a game of several players: only this player's company failed (issue #1414)
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+msgid "The scenario goes on for the other players. If you keep playing, its rules stay."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "If you keep playing, the city becomes a sandbox: everything is unlocked."
 msgstr ""
@@ -45054,12 +45444,12 @@ msgid "Back to the ruleset's prices (the zones stay)"
 msgstr ""
 
 #. A button label in the lines panel, beside the minus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 msgid "Cheaper"
 msgstr ""
 
 #. A button label in the lines panel, beside the plus icon. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 msgid "Dearer"
 msgstr ""
 
@@ -45485,6 +45875,53 @@ msgstr ""
 msgid "Show this stop"
 msgstr ""
 
+#. A text in the lines panel (element os-note). {0} is the kilometres
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "{0} beyond the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Show where the line leaves the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "A nearer town"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "A town further away"
+msgstr ""
+
+#. a tooltip in the lines panel, on a railway line that crosses the map without stopping
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs
+msgid "Call at the station nearest the middle of the screen"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "One vehicle fewer"
+msgstr ""
+
+#. a tooltip in the lines panel, on goods trains that cross the map. {0} is the train (its locomotive and wagons); {1} is how many of them run on the line
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs
+#, csharp-format
+msgid "{0}, trains on the line: {1}. They belong to a railway beyond the map."
+msgstr ""
+
+#. a tooltip in the lines panel, on goods trains that cross the map
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs
+msgid "One train more"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Timetable: how often vehicles leave, by time of day"
+msgstr ""
+
+#. a tooltip in the lines panel, on the heading above the two places where a railway line leaves the map
+#: Assets/OpenSquare/UI/Hud/LinesPanel.ThroughLine.cs
+msgid "Where the line leaves the map, at both ends"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 msgid "One unit fewer in each train"
 msgstr ""
@@ -45617,10 +46054,6 @@ msgstr ""
 msgid "Vehicle: what each needs and costs a year on this line's timetable"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "One vehicle fewer"
-msgstr ""
-
 #. A tooltip in the lines panel. {0} is the buses
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -45647,10 +46080,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
 msgid "One round with stops and rests: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Timetable: how often vehicles leave, by time of day"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -45842,24 +46271,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Leave the map by the road nearest the middle of the screen, to a town beyond"
-msgstr ""
-
-#. A text in the lines panel (element os-note). {0} is the kilometres
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0} beyond the map"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Show where the line leaves the map"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "A nearer town"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "A town further away"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -50135,8 +50546,9 @@ msgid "Next moment"
 msgstr ""
 
 #. A text in the scenario editor panel, beside the trophy icon. Short text: keep the translation short too
+#. A label in the multiplayer lobby, before the name of the scenario to be played (issue #1414). Short text: keep the translation short too
 #. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Scenario"
 msgstr ""
 
@@ -50239,6 +50651,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
 msgid "This scenario has calendar hooks in Lua, which the editor cannot show. The written file says where to put them back."
+msgstr ""
+
+#. A note in the scenario editor: the scenario's file has parts (its own companies, the towns' rules, the player's office, ferry strikes) that can only be changed in the file (issue #1414)
+#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
+msgid "This scenario has companies, towns or events of its own, which the editor cannot show. They are kept as they are."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
@@ -51779,6 +52196,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TransportHud.cs
 msgid "Automatic kind of line: the depot's, or what its track takes"
+msgstr ""
+
+#. a kind of line in the transport menu: goods trains that come in at one edge of the map and go out at another
+#: Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "Goods trains through the map"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TransportHud.cs
@@ -56205,6 +56627,22 @@ msgstr ""
 msgid "someone who left"
 msgstr ""
 
+#. mouse-over on a company's name on the card of a terminal or a railway tunnel it owns. {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+#, csharp-format
+msgid "Its owner, which pays its upkeep: {0} a year for what is shown here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+msgid "Take it back: its upkeep is then paid as before"
+msgstr ""
+
+#. mouse-over on a button on the card of a terminal or a railway tunnel. {0} is a company's name
+#: Assets/OpenSquare/UI/Inspect/InfrastructureOwnerCard.cs
+#, csharp-format
+msgid "Hand it to {0}, which then pays its upkeep"
+msgstr ""
+
 #. A text in the inspect panel, beside the follow icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/InspectPanel.cs
 msgid "Stop following"
@@ -58545,6 +58983,38 @@ msgstr ""
 msgid "Driven on {0}, driven off {1}, left behind {2}"
 msgstr ""
 
+#. mouse-over on a car-shuttle terminal's card. {0} is a percentage: the trains that left a terminal on time in the last twelve months.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "{0} of the trains left on time in the last twelve months"
+msgstr ""
+
+#. mouse-over on a car-shuttle terminal's card, on a bar for one kind of vehicle (the picture: car, coach or lorry): what the vehicles that wanted to cross did this month, all numbers of vehicles. {0} took the shuttle, {1} took the ferry, {2} did not travel, {3} of the ferry's had been turned away at the shuttle terminal.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "This month: {0} by shuttle, {1} by ferry, {2} stayed at home; {3} turned away at the terminal"
+msgstr ""
+
+#. second line of the mouse-over on a car-shuttle terminal's card: how many vehicles of one kind crossed last month, {0} by shuttle and {1} by ferry.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "Last month: {0} by shuttle, {1} by ferry"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Back to the rules' fares"
+msgstr ""
+
+#. mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays on days when many people travel.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Fare a vehicle in the peak season: summer holidays, festivals"
+msgstr ""
+
+#. mouse-over on a price on a car-shuttle terminal's card: what a vehicle (the row's picture: car, coach or lorry) pays outside the peak season.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+msgid "Fare a vehicle on ordinary days, its people included"
+msgstr ""
+
 #. A heading in the solar plant inspector, beside the sun icon. {0} is a number; {1} is an area
 #: Assets/OpenSquare/UI/Inspect/SolarPlantInspector.cs
 #, csharp-format
@@ -60641,6 +61111,16 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
 #, csharp-format
 msgid "Above the town: {0}"
+msgstr ""
+
+#. The first choice of the scenario list in the multiplayer lobby: no scenario, the game is chosen later (issue #1414). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+msgid "Any game"
+msgstr ""
+
+#. A tooltip on the scenario list in the multiplayer lobby (issue #1414)
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+msgid "The roles below are the scenario's: its companies, and its neighbouring towns with their own offices."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
@@ -63789,6 +64269,11 @@ msgstr ""
 msgid "Its customers' bills, this month"
 msgstr ""
 
+#. a tooltip over an amount in a company's accounts: what other operators' trains paid to run through its own railway tunnel (issue #1414)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Track access other trains paid in its tunnels, this month"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
 msgid "Vehicles sold, this month"
 msgstr ""
@@ -63834,7 +64319,7 @@ msgid "Networks it built, this month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
-msgid "Running and keeping up its networks"
+msgid "Running and keeping up its networks, terminals and tunnels"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
@@ -91032,6 +91517,11 @@ msgstr ""
 #. name of the transport type rail.shuttle.terminal (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
 msgid "Car-shuttle terminal, 800 m platform"
+msgstr ""
+
+#. name of the transport type rail.shuttle.depot (facilities).
+#: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
+msgid "Car-shuttle depot, 6 trains of 800 m"
 msgstr ""
 
 #. name of the transport type rail.freight.sidings (facilities).
