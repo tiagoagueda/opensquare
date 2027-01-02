@@ -156,6 +156,70 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// Everything a shipped step lights up, turns on or waits to see open is registered in the interface's code, read as
+        /// text: a tool or panel renamed there fails here, not in front of a new player (#1998).
+        /// </summary>
+        [Test]
+        public void EverythingAStepNamesExistsInTheInterface()
+        {
+            string source = Path.GetFullPath(Path.Combine(Packages(), "..", "..", "OpenSquare"));
+            string Code(params string[] path) => File.ReadAllText(Path.Combine(source, Path.Combine(path)));
+            string ui = string.Join("\n", Directory.GetFiles(Path.Combine(source, "UI"), "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains("Tutorial")).Select(f => File.ReadAllText(f)));
+            string families = Code("Core", "Utilities", "UtilityFamilies.cs");
+            string facilities = File.ReadAllText(Path.Combine(Packages(), "core.transport", "transport", "facilities.toml"));
+
+            // The members of an enum, as tabs are named after them.
+            string[] Members(string code, string name) => Regex.Replace(
+                    Regex.Match(code, @"enum " + name + @"\s*\{([^}]*)\}").Groups[1].Value, @"//[^\n]*", string.Empty)
+                .Split(',').Select(m => m.Trim().ToLowerInvariant()).Where(m => m.Length > 0).ToArray();
+            var tabs = new Dictionary<string, string[]>
+            {
+                ["economy.budget/"] = Members(Code("UI", "Economy", "EconomyPanels.cs"), "FinanceTab"),
+                ["emergency/"] = Members(Code("UI", "Hud", "EmergencyPanel.cs"), "Tab"),
+                ["politics.tab."] = Members(Code("UI", "Politics", "PoliticsHud.cs"), "Tab"),
+                ["utility-key-"] = Members(Code("Presentation", "Utilities", "UtilityView.cs"), "UtilityOverlay"),
+            };
+
+            bool Exists(string id)
+            {
+                if (id.StartsWith("zone:", StringComparison.Ordinal)) return new[] { "residential", "commercial", "industrial", "mixed" }.Contains(id.Substring(5));
+                string name = id.TrimStart('#');
+                foreach (KeyValuePair<string, string[]> owner in tabs)
+                {
+                    if (name.StartsWith(owner.Key, StringComparison.Ordinal)) return owner.Value.Contains(name.Substring(owner.Key.Length).ToLowerInvariant());
+                }
+
+                string quoted = "\"" + Regex.Escape(name) + "\"";
+                return Regex.IsMatch(ui, @"(\bId = |const string \w+ = |\bRoad\(|\bModules\(|new PanelFrame\(|IsHighlighted\()" + quoted)
+                       || Regex.IsMatch(families, "const string \\w+ = " + quoted)
+                       || (name.StartsWith("transport.", StringComparison.Ordinal) && facilities.Contains("[\"" + name.Substring("transport.".Length) + "\"]"));
+            }
+
+            Assert.That(Exists("#economy.budget/no-such") || Exists("road.no-such") || Exists("transport.bus.no-such"), Is.False, "the test itself");
+            string folder = Path.Combine(Packages(), "core.tutorials");
+            foreach (string file in Directory.GetFiles(folder, "*.toml", SearchOption.AllDirectories).Where(f => Path.GetFileName(f) != "manifest.toml"))
+            {
+                Tutorial t = Tutorial.ParseFile("core.tutorials", "lessons/" + Path.GetFileName(file), File.ReadAllText(file));
+                foreach (TutorialStep step in t.Steps)
+                {
+                    foreach (string id in step.Highlight.Append(step.Tool).Append(step.Open).Where(i => i != null))
+                    {
+                        Assert.That(Exists(id), Is.True, t.Id + ": [" + step.Id + "] names \"" + id + "\", which the interface does not have");
+                    }
+                }
+            }
+
+            // The one text that lists a panel's tabs lists them all (god mode's own apart).
+            string emergency = File.ReadAllText(Path.Combine(folder, "lessons", "disasters.toml"));
+            string[] listed = Regex.Match(emergency, @"Its tabs are ([^.]*)\.").Groups[1].Value.Replace(" and ", ", ").Split(new[] { ", " }, StringSplitOptions.None);
+            string panel = Code("UI", "Hud", "EmergencyPanel.cs");
+            string[] shown = Regex.Matches(panel.Substring(panel.IndexOf("s_Tabs =", StringComparison.Ordinal)), @"\(Tab\.\w+, Translations\.Mark\(""([^""]*)""\)\)")
+                .Cast<Match>().Select(m => m.Groups[1].Value).Where(n => !n.Contains("god mode")).ToArray();
+            Assert.That(listed, Is.EqualTo(shown), "the tabs of Emergency");
+        }
+
         [Test]
         public void TheLessonsTeachTheirFiveSystemsAndAreHandedToTheirPanels()
         {
