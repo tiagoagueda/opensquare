@@ -990,7 +990,7 @@
 /* The network diagram (#675): wide, for a drawing; marks and names are laid out by NetworkDiagramView. */
 .os-diagram-frame.os-slot-manage { width: 980px; }
 .os-diagram-map { flex-grow: 1; min-height: 420px; overflow: hidden; background-color: var(--os-sunken); border-radius: 6px; }
-.os-diagram-name { position: absolute; font-size: var(--os-size-tiny); height: 14px; margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-diagram-name { position: absolute; font-size: var(--os-size-tiny); margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
 .os-diagram-ghost { position: absolute; border-width: 2px; border-color: var(--os-accent); border-radius: 20px; }
 .os-diagram-tip { position: absolute; max-width: 300px; padding: 6px 8px; }
 .os-diagram-tip-name { -unity-font-style: bold; margin-bottom: 2px; white-space: normal; }

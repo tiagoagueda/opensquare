@@ -128,6 +128,17 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void ANamesRoomGrowsWithTheTextSize()
+        {
+            DiagramLabels.Label small = DiagramLabels.Named(0f, 0f, 5f, 10, 11f);
+            Assert.That(small.Width, Is.EqualTo(66f).Within(1e-3f));
+            Assert.That(small.Height, Is.EqualTo(14f).Within(1e-3f));
+            DiagramLabels.Label large = DiagramLabels.Named(0f, 0f, 5f, 10, 22f);
+            Assert.That(large.Width, Is.EqualTo(128f).Within(1e-3f));
+            Assert.That(large.Height, Is.EqualTo(28f).Within(1e-3f));
+        }
+
         static bool Overlap(in DiagramLabels.Label a, float left, float top, float width, float height) =>
             a.Left < left + width && a.Left + a.Width > left && a.Top < top + height && a.Top + a.Height > top;
     }
