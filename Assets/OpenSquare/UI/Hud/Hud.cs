@@ -153,6 +153,8 @@ namespace OpenSquare.UI
             ToolCoordinator.GameUiShowsToolbar = true;
             ToolCoordinator.PointerOverUi = screen => Ui.IsPointerOver(m_Root, screen) || HudLayout.IsPointerOverModal(screen);
             GameFlow.AskBeforeLeaving = AskToSave;
+            // The pause menu, a scenario's end screen, and a before and after replay, which holds the city's sessions (#1720).
+            Commands.PausedOrders.Held = OrdersWait;
             HudRegistry.Changed += MarkToolbarDirty;
             Translations.Changed += OnLanguageChanged;
 
@@ -194,6 +196,8 @@ namespace OpenSquare.UI
             }
         }
 
+        bool OrdersWait() => m_PauseMenu != null || BeforeAfterSession.Running;
+
         void OnDestroy()
         {
             ToolCoordinator.GameUiShowsToolbar = false;
@@ -201,6 +205,7 @@ namespace OpenSquare.UI
             ToolCoordinator.ToolInHand = false;
             ToolCoordinator.BuildsInHand = false;
             AudioSystem.CoveredByMenu = false;
+            if (Commands.PausedOrders.Held == (System.Func<bool>)OrdersWait) Commands.PausedOrders.Held = null;
             if (GameFlow.AskBeforeLeaving == (System.Action<System.Action>)AskToSave) GameFlow.AskBeforeLeaving = null;
             HudRegistry.Changed -= MarkToolbarDirty;
             Translations.Changed -= OnLanguageChanged;

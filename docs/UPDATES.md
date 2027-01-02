@@ -134,7 +134,8 @@ Copy the values from the job's log on Forgejo, not from the draft on GitHub:
 the script stops when the two differ. It signs, checks the result as the game
 will, and uploads it. The job checks it once more against the key in the
 release's own source and only then publishes. If the time is up, the release
-stays a draft: sign it, then run the job again.
+stays a draft: sign it, then publish its archives by hand ([CI.md](CI.md),
+"Releases"). Do not retry the job.
 
 **Another key.** `ossign release-keygen` prints a new private key into a pipe
 and its public half on standard error.

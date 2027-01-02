@@ -147,7 +147,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(LobbyStage.Waiting, r.Stage);
             Assert.AreEqual(cost * 9 / 10, r.CityShareCents);
             Assert.AreEqual(cost - r.CityShareCents, r.StateShareCents);
-            Assert.That(w.News.Items.Any(n => n.Headline == "The mayor asks the state for {0}"));
+            Assert.That(w.News.Items.Any(n => n.Headline == "The mayor's request to the state: {0}"));
 
             Assert.IsTrue(w.MeetAboutLobby(r.Id, out _));
             Assert.IsFalse(w.MeetAboutLobby(r.Id, out string again), "once a month");
@@ -167,13 +167,13 @@ namespace OpenSquare.Tests
             Assert.AreSame(payload, payloads[0], "the requester gets the works to carry out");
             Assert.IsNull(r.Payload, "then the request lets go of it");
             Assert.AreEqual(r.StateShareCents, w.National.Budget.GrantedCents);
-            Assert.That(w.News.Items.Any(n => n.Headline == "The state grants {0}"));
+            Assert.That(w.News.Items.Any(n => n.Headline == "Granted by the state: {0}"));
         }
 
         [Test]
         public void AFellingPermitIsNamedInsideASentenceAndCostsNothing()
         {
-            // Issue #1823: its card has a title with a capital, the news a text of its own.
+            // Issues #1823, #2116: the news puts the card's title after a colon, so its capital is in place.
             PoliticsWorld w = World(out _);
             LobbyRequest r = w.RequestFromState(new LobbySpec
             {
@@ -183,8 +183,8 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(r);
             Assert.IsTrue(r.IsFree);
             Assert.AreEqual("A permit to fell wood for the city's works", r.Title.English);
-            NewsItem asked = w.News.Items.Last(n => n.Headline == "The mayor asks the state for {0}");
-            Assert.AreEqual("a permit to fell wood for the city's works", ((LocalText)asked.Args[0]).English);
+            NewsItem asked = w.News.Items.Last(n => n.Headline == "The mayor's request to the state: {0}");
+            Assert.AreEqual("A permit to fell wood for the city's works", ((LocalText)asked.Args[0]).English);
         }
 
         [Test]
@@ -365,7 +365,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(LobbyStage.Refused, r.Stage);
             Assert.That(r.LastScore, Is.LessThan(-25));
             Assert.AreEqual(0, w.National.Budget.GrantedCents);
-            Assert.That(w.News.Items.Any(n => n.Headline == "The state turns down {0}"));
+            Assert.That(w.News.Items.Any(n => n.Headline == "Turned down by the state: {0}"));
         }
 
         [Test]

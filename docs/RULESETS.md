@@ -1938,6 +1938,11 @@ used (its card says "Own map"):
   money it was saved with (#1793). The
   scenario's locks are queued before and apply on the first tick; real
   landmarks and the existing-city import are not placed again.
+  The new game's cheats hold as on a new map, and the author's do not
+  (`StartingCityChoices`, #2105): unlimited money and the state's offices of
+  god mode are set from the new game, and "Take the municipality without an
+  election" gives the player the mayor's office at once. A saved game that
+  is loaded keeps what it was saved with.
 
 Code: `Scenario.MapPath`/`CityPath`, `ScenarioContent` (finding and
 unpacking them), `ScenarioPackage.TryParseReference`.

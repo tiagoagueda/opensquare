@@ -119,7 +119,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Mouse-over text of a proposed line. {0} is the number of its stops both ways, {1} how many of them stand already, {2} how many it would build
                 tiles.Add(PlanFigure("map-pin", DisplayUnits.Count(made + stand), Translations.N(made + stand,
                     "{0} stop: {1} already there, {2} to build.", "{0} stops: {1} already there, {2} to build.",
-                    DisplayUnits.Count(made + stand), DisplayUnits.Count(stand), DisplayUnits.Count(made)), "stops"));
+                    DisplayUnits.Count(stand), DisplayUnits.Count(made)), "stops"));
                 tiles.Add(PlanFigure("ruler", DisplayUnits.Kilometres(figures.RoundKm * 1000.0), Translations.T("There and back."), "length"));
 
                 string minutes = DisplayUnits.Number(math.ceil(figures.RoundSeconds / 60.0));

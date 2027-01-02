@@ -118,7 +118,8 @@ namespace OpenSquare.Simulation
 
         static void OnPosted(Notification n)
         {
-            if (!s_Watch.Offer(n.Importance, Wanted?.Invoke(n) ?? true))
+            // The one tick a paused city runs for its first order (#1720) is not the run's.
+            if (SimTickRateManager.RunningAlone || !s_Watch.Offer(n.Importance, Wanted?.Invoke(n) ?? true))
             {
                 return;
             }

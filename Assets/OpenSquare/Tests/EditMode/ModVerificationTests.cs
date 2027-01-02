@@ -169,6 +169,16 @@ namespace OpenSquare.Tests
             }
         }
 
+        [TestCase("{", TestName = "ABlueprintOfBrokenJsonFailsTheCheck")]
+        [TestCase("{\"name\": \"No format\"}", TestName = "ABlueprintWithNoFormatFailsTheCheck")]
+        public void ABlueprintThatCannotBeReadFailsTheCheck(string text)
+        {
+            ModPackage p = Package("a.corner", "1.0.0", "blueprints = [\"blueprints\"]", new Dictionary<string, string> { ["blueprints/corner.json"] = text });
+            ModVerificationResult r = Verify(p);
+            Assert.That(r.Passed, Is.False);
+            Assert.That(r.Failures.Single(), Does.StartWith("a.corner: blueprints/corner.json: "));
+        }
+
         [TestCase("'preset': 'a.lnae'", TestName = "ABlueprintsPresetNobodyHasIsAWarning")]
         [TestCase("'preset': 'a.lnae', 'section': '= broken'", TestName = "ABrokenCrossSectionLeavesOnlyThePreset")]
         public void ABlueprintWhosePresetNobodyHasIsAWarning(string road)
