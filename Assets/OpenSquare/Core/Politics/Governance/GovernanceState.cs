@@ -594,6 +594,23 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// Not a god-mode game: nobody holds a god-mode office, as in a new government. For a game that starts
+        /// from a town its author made with god mode on (<see cref="GovernanceSession.PrepareStartingCity"/>).
+        /// </summary>
+        public void ClearGodMode()
+        {
+            GodMode = false;
+            GodModePlayer = GovernanceActors.Ai;
+            foreach (OfficeDefinition o in Definition.Offices)
+            {
+                if (o.Playable == Playability.GodMode && o.Filling != OfficeFilling.ExOfficio)
+                {
+                    List(o.Id).RemoveAll(h => GovernanceActors.IsHuman(h.Player));
+                }
+            }
+        }
+
+        /// <summary>
         /// True when <paramref name="player"/> acts as the state (issue #1413):
         /// a person who holds a god-mode office (<c>playable = "god_mode"</c>:
         /// the head of government, a minister, a préfet) in a god-mode game.

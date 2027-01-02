@@ -520,6 +520,14 @@ namespace OpenSquare.UI
 
             GameSetup.Current = current;
             GovernmentGodMode.Follow(current); // the city's own setup was its author's (#1676)
+            // And so were its money and its offices (#2105). The editor goes on with the author's.
+            if (!editor)
+            {
+                StartingCityChoices.Apply(current, Rules.Current?.Governance,
+                    Core.Multiplayer.LobbySession.GodModePlayer(Core.Politics.GovernanceSession.LocalPlayer),
+                    Core.Multiplayer.LobbySession.ElectionPlayer(Core.Politics.GovernanceSession.LocalPlayer));
+            }
+
             Core.Saving.GameRegions.Apply(current); // and so were its regions, kit and currency (#1629)
             GameSession.IsScenarioEditor = editor;
             GameSession.TerraformSpent = 0;
@@ -531,6 +539,18 @@ namespace OpenSquare.UI
                 {
                     clock.Pace = setup.Pace;
                     ClockSaveSection.Set(world.EntityManager, clock);
+                }
+            }
+
+            // With the cheat for it, the player is the mayor whoever the town came with (#2105). Its politics start now
+            // rather than on the first tick, so that only a new game is changed, never a save of one.
+            if (!editor && current.Has(Cheats.TakeMunicipalityWithoutElection))
+            {
+                using EntityQuery clocks = world.EntityManager.CreateEntityQuery(typeof(SimClock));
+                if (clocks.TryGetSingleton(out SimClock now))
+                {
+                    Core.Politics.PoliticsSession.StartBeforeCommands(now.CalendarMs);
+                    Core.Politics.PoliticsSession.Current?.TakeOfficeByCheat();
                 }
             }
 
