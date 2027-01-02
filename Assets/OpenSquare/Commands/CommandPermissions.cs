@@ -454,6 +454,15 @@ namespace OpenSquare.Commands
             return command is IRegionalNetworkCommand regional ? RegionalNetworks.Route(permission, () => regional.OnRegionalNetwork(em)) : permission;
         }
 
+        /// <summary>
+        /// The permission a command of this type needs in an ordinary case, or
+        /// null: for greying a lesson that asks for it (#1998). A tax change
+        /// names its own by the tax; the city's is taken.
+        /// </summary>
+        public static string ForType(Type type) =>
+            type == typeof(SetTaxRateCommand) ? Permissions.FinanceTaxes
+            : type != null && s_ByType.TryGetValue(type, out string permission) ? permission : null;
+
         /// <summary>The permission <paramref name="command"/> needs, or null for none.</summary>
         public static string For(ISimCommand command)
         {

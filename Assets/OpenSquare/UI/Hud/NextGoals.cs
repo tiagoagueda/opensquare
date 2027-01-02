@@ -19,6 +19,9 @@ namespace OpenSquare.UI
     public struct CityFacts
     {
         public double RoadMetres;
+
+        /// <summary>Of those, the road a generated map starts with (built free): not the player's.</summary>
+        public double MapRoadMetres;
         public int Residents;
         public int Buildings;
         public int TransitLines;
@@ -90,7 +93,8 @@ namespace OpenSquare.UI
                 if (dismissed == null || !dismissed.Contains(goal.Id)) all.Add(goal);
             }
 
-            if (city.RoadMetres < 100)
+            // The map's own road does not count, until there are buildings to show the player has built (#1998).
+            if (city.RoadMetres < 100 || (city.Buildings == 0 && city.RoadMetres - city.MapRoadMetres < 100))
             {
                 Add(new NextGoal("roads", "route", Translations.T("Draw your first road")));
             }

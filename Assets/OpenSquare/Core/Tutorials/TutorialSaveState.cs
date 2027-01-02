@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Tutorials
         public const string SectionId = "tutorial.run";
 
         /// <summary>The layout this build writes.</summary>
-        public const int Layout = 1;
+        public const int Layout = 2; // 2: the streets followed (#1998)
 
         /// <summary>Most counts kept: far above the statistics and commands a tutorial counts.</summary>
         public const int MaxCounts = 256;
@@ -30,6 +30,11 @@ namespace OpenSquare.Core.Tutorials
         public const int MaxNameBytes = 256;
 
         readonly SortedDictionary<string, long> m_Counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
+
+        readonly List<TutorialStreet> m_Streets = new List<TutorialStreet>();
+
+        /// <summary>The streets followed (<see cref="TutorialRun.Streets"/>); empty in a save of layout 1.</summary>
+        public IReadOnlyList<TutorialStreet> Streets => m_Streets;
 
         public string FullId { get; private set; }
 
@@ -66,6 +71,7 @@ namespace OpenSquare.Core.Tutorials
                 }
             }
 
+            state.m_Streets.AddRange(run.Streets);
             return state;
         }
 
@@ -87,6 +93,17 @@ namespace OpenSquare.Core.Tutorials
             {
                 w.Write(c.Key);
                 w.Write(c.Value);
+            }
+
+            w.Write(state.m_Streets.Count);
+            foreach (TutorialStreet street in state.m_Streets)
+            {
+                w.Write(street.Points.Count);
+                foreach (TutorialPoint p in street.Points)
+                {
+                    w.Write(p.X);
+                    w.Write(p.Z);
+                }
             }
         }
 
@@ -137,6 +154,31 @@ namespace OpenSquare.Core.Tutorials
                 }
             }
 
+            if (layout < 2)
+            {
+                return state;
+            }
+
+            // A street takes at least its count of points, four bytes; a point eight.
+            int streets = BoundedRead.Count(r, 4, TutorialRun.MaxStreets, "the tutorial's streets");
+            for (int i = 0; i < streets; i++)
+            {
+                int m = BoundedRead.Count(r, 8, TutorialStreet.MaxPoints, "a tutorial street's points");
+                var points = new TutorialPoint[m];
+                for (int j = 0; j < m; j++)
+                {
+                    float x = r.ReadSingle(), z = r.ReadSingle();
+                    if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(z) || float.IsInfinity(z))
+                    {
+                        throw new InvalidDataException("The save is damaged (a tutorial street's point is not a number).");
+                    }
+
+                    points[j] = new TutorialPoint(x, z);
+                }
+
+                state.m_Streets.Add(new TutorialStreet(points));
+            }
+
             return state;
         }
 
@@ -160,7 +202,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             var run = new TutorialRun(tutorial, Step);
-            run.Restore(m_Counts.Where(c => c.Value > 0), Ended);
+            run.Restore(m_Counts.Where(c => c.Value > 0), Ended, m_Streets);
             return run;
         }
     }

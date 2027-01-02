@@ -5,9 +5,11 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Scripting;
@@ -635,6 +637,7 @@ namespace OpenSquare.UI
         {
             CityFacts city = CityFacts.Empty;
             city.RoadMetres = Stat("road_length_m", 0);
+            city.MapRoadMetres = ReadMapRoad(em);
             city.Residents = (int)Stat("population", 0);
             city.Buildings = (int)Stat("buildings", 0);
             city.TransitLines = (int)Stat("transit_lines", 0);
@@ -653,6 +656,21 @@ namespace OpenSquare.UI
             if (UnconnectedBuildingSystem.Count > 0) ReadUnconnected(em, ref city);
             ReadServices(em, ref city);
             return city;
+        }
+
+        /// <summary>Metres of road a generated map started with: what stands on it that nobody paid for (#637).</summary>
+        static double ReadMapRoad(EntityManager em)
+        {
+            if (!MapSession.HasMap || !(MapSession.Current.Source is ProceduralHeightSource)) return 0;
+            double metres = 0;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
+            using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity segment in segments)
+            {
+                if (em.GetComponentData<RoadBuilt>(segment).PaidCents == 0) metres += em.GetComponentData<RoadSegment>(segment).Length;
+            }
+
+            return metres;
         }
 
         /// <summary>Where the buildings never connected stand, from the middle of all of them.</summary>

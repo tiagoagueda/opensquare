@@ -4,20 +4,28 @@ using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Commands.Net;
 using OpenSquare.Core.Achievements;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Rules;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Tutorials;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Cameras;
+using OpenSquare.Presentation.Terrain;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Scripting;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -142,17 +150,133 @@ namespace OpenSquare.UI
                     return UtilityStatus.Water.Ok;
             }
 
-            return RuleStats.Has(name) ? RuleStats.ReadForScript(name) : (double?)null;
+            return RuleStats.Has(name) ? RuleStats.ReadForScript(name) : CityStat(name);
+        }
+
+        /// <summary>What <c>skip_if</c> asks of the city now (<see cref="TutorialStats"/>); null when it cannot be told yet.</summary>
+        static double? CityStat(string name)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return null;
+            switch (name)
+            {
+                // Before the first solve of the networks nothing is known to be dark.
+                case TutorialStats.UnpoweredBuildings:
+                    return UtilityStatus.Revision == 0 ? (double?)null : UtilityStatus.Power.NotConnected + UtilityStatus.Power.Problems;
+                case TutorialStats.DryBuildings:
+                    return UtilityStatus.Revision == 0 ? (double?)null : UtilityStatus.Water.NotConnected + UtilityStatus.Dry + UtilityStatus.Short;
+                case TutorialStats.PowerSources:
+                    return Facilities(world.EntityManager, UtilityKind.Power, FacilityRole.OutsideConnection, FacilityRole.Producer);
+                case TutorialStats.PowerTransformers:
+                    return Facilities(world.EntityManager, UtilityKind.Power, FacilityRole.Transformer, FacilityRole.Transformer);
+                case TutorialStats.WaterSources:
+                    return Facilities(world.EntityManager, UtilityKind.Water, FacilityRole.OutsideConnection, FacilityRole.Producer);
+                case TutorialStats.StreetsWithoutPower:
+                    return StreetsWithout(world.EntityManager, UtilityKind.Power);
+                case TutorialStats.StreetsWithoutWater:
+                    return StreetsWithout(world.EntityManager, UtilityKind.Water);
+                default:
+                    return null;
+            }
+        }
+
+        static int Facilities(EntityManager em, UtilityKind kind, FacilityRole role, FacilityRole other)
+        {
+            int n = 0;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityFacility>());
+            using NativeArray<UtilityFacility> all = query.ToComponentDataArray<UtilityFacility>(Allocator.Temp);
+            foreach (UtilityFacility f in all)
+            {
+                FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
+                if (type != null && type.Kind == kind && (type.Role == role || type.Role == other)) n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>Pieces of road that were paid for (so not the map's own road) with no line of this kind under them.</summary>
+        static int StreetsWithout(EntityManager em, UtilityKind kind)
+        {
+            int n = 0;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBuilt>());
+            using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity segment in segments)
+            {
+                if (em.GetComponentData<RoadBuilt>(segment).PaidCents <= 0) continue;
+                bool has = false;
+                if (em.HasBuffer<SegmentUndergroundModule>(segment))
+                {
+                    DynamicBuffer<SegmentUndergroundModule> modules = em.GetBuffer<SegmentUndergroundModule>(segment, true);
+                    for (int i = 0; i < modules.Length && !has; i++) has = modules[i].Module.Kind == kind;
+                }
+
+                if (!has) n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>A HUD id's feature: null when it is no toolbar tool or option, empty when never locked.</summary>
+        static string FeatureOf(string hudId)
+        {
+            foreach (HudTool tool in HudRegistry.Tools)
+            {
+                if (tool.Id == hudId) return tool.Feature ?? string.Empty;
+            }
+
+            foreach (HudMenuOption option in HudRegistry.Options)
+            {
+                if (option.Id == hudId) return option.Feature ?? string.Empty;
+            }
+
+            return null;
+        }
+
+        /// <summary>The permission a command of this type name needs, or null.</summary>
+        static string PermissionOf(string typeName)
+        {
+            foreach (Type t in CommandCodec.Schema.CommandTypes)
+            {
+                if (t.Name == typeName) return CommandPermissions.ForType(t);
+            }
+
+            return null;
         }
 
         /// <summary>
-        /// Why <paramref name="tutorial"/> cannot start in this city yet (its
-        /// <see cref="Tutorial.Needs"/>), in the player's language; null when
-        /// it can, or outside a city.
+        /// The key a <c>{key:id}</c> prints: the player's, with letters and
+        /// signs as this keyboard layout names them (the digits stay digits).
+        /// </summary>
+        public static string KeyText(string id)
+        {
+            KeyChord chord = KeyBindings.Current.ChordOf(id);
+            string text = chord.Display();
+            string label = KeyChord.KeyLabel(chord.Key);
+            bool byLayout = label.Length == 1 && !chord.Key.StartsWith("Digit", StringComparison.Ordinal) && !chord.Key.StartsWith("Numpad", StringComparison.Ordinal);
+            if (!byLayout || Keyboard.current == null || !Enum.TryParse(chord.Key, out Key key)) return text;
+            string name = Keyboard.current[key].displayName;
+            return string.IsNullOrEmpty(name) ? text : text.Substring(0, text.Length - label.Length) + name.ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// Why <paramref name="tutorial"/> cannot start in this city yet, in
+        /// the player's language: a tool it asks for is locked, a command it
+        /// asks for is not the player's office's to give, or its
+        /// <see cref="Tutorial.Needs"/>. Null when it can, or outside a city.
         /// </summary>
         public static string Refusal(Tutorial tutorial)
         {
-            if (!InCity) return null;
+            if (!InCity || tutorial == null) return null;
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world != null && world.IsCreated)
+            {
+                EntityManager em = world.EntityManager;
+                string locked = TutorialAccess.LockedFeature(tutorial, FeatureOf, f => RulesStateAccess.IsUnlocked(em, f));
+                if (locked != null) return GameAchievements.WhyLocked(em, locked);
+            }
+
+            string missing = TutorialAccess.MissingPermission(tutorial, PermissionOf, GovernanceSession.LocalMay);
+            if (missing != null) return GovernanceText.Missing(missing);
             Comparison? unmet = TutorialNeeds.Unmet(tutorial, ReadStat);
             if (unmet == null) return null;
             Comparison c = unmet.Value;
@@ -233,8 +357,10 @@ namespace OpenSquare.UI
         readonly List<VisualElement> m_Named = new List<VisualElement>();
         float m_NextFindNames;
 
-        // The middle and heading of the last road the local player built in this tutorial (for "last-road" and "zone-here").
-        (TutorialPoint middle, float dirX, float dirZ)? m_LastRoad;
+        // The land-use plan drawn for a step with "plan = true", and the key bindings the card's text was written with.
+        bool m_PlanShown;
+        KeyBindings m_Keys;
+        int m_KeysVersion;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -329,6 +455,7 @@ namespace OpenSquare.UI
 
             TutorialSession.InCity = false;
             TutorialSession.TakeStartHere();
+            ShowPlan(false);
             HudRegistry.Highlight = null;
             Unlight();
         }
@@ -348,7 +475,6 @@ namespace OpenSquare.UI
             m_Closed = run.Abandoned;
             m_BegunRun = null;
             m_BegunStep = -1;
-            m_LastRoad = null;
             TutorialSession.Active = run;
             // What the player did before the tutorial began (or before the save was loaded) does not count.
             m_HistoryCursor = CommandQueue.History.Count;
@@ -365,10 +491,7 @@ namespace OpenSquare.UI
                 m_Closed = false; // Restart or Resume brings the card back
             }
 
-            if (run.StepIndex == 0 && run.Running && run.Counts.Count == 0)
-            {
-                m_LastRoad = null; // restarted
-            }
+            m_NextCheck = 0f; // a new step's skip_if is judged before the card shows it
 
             TutorialProfile profile = TutorialProfile.Local;
             profile.Record(run, DateTime.UtcNow);
@@ -442,6 +565,7 @@ namespace OpenSquare.UI
                 if (Time.unscaledTime >= m_NextCheck)
                 {
                     m_NextCheck = Time.unscaledTime + CheckEverySeconds;
+                    DropRemovedStreets();
                     m_Run.Check(TutorialSession.ReadStat);
                 }
             }
@@ -454,6 +578,14 @@ namespace OpenSquare.UI
             {
                 m_BegunStep = -1;
                 m_Pointer.Show(null);
+            }
+
+            ShowPlan(m_Run.Running && !m_Closed && m_Run.Current.ShowPlan);
+            if (m_Keys != KeyBindings.Current || m_KeysVersion != KeyBindings.Current.Version)
+            {
+                m_Keys = KeyBindings.Current;
+                m_KeysVersion = m_Keys.Version;
+                m_Dirty = true;
             }
 
             LightPanels();
@@ -492,7 +624,13 @@ namespace OpenSquare.UI
             {
                 RtsCameraController camera = FindAnyObjectByType<RtsCameraController>();
                 float3 focus = camera != null ? camera.CurrentView.Focus : float3.zero;
-                var facts = new TutorialPlaceFinder(World.DefaultGameObjectInjectionWorld, new TutorialPoint(focus.x, focus.z), m_LastRoad);
+                (TutorialPoint middle, float dirX, float dirZ)? lastRoad = null;
+                if (m_Run.LastStreet != null && m_Run.LastStreet.TryMiddle(out TutorialPoint middle, out float dirX, out float dirZ))
+                {
+                    lastRoad = (middle, dirX, dirZ);
+                }
+
+                var facts = new TutorialPlaceFinder(World.DefaultGameObjectInjectionWorld, new TutorialPoint(focus.x, focus.z), lastRoad);
                 TutorialPoint? point = TutorialPlaces.Resolve(step.Place, facts);
                 if (point.HasValue)
                 {
@@ -505,6 +643,33 @@ namespace OpenSquare.UI
             {
                 FlyTo(at.Value);
             }
+        }
+
+        /// <summary>Draws the land-use plan while wanted, unless another map is on screen; takes it away again.</summary>
+        void ShowPlan(bool wanted)
+        {
+            if (!MapSession.HasMap) return;
+            var plan = MapSession.Current.LandUsePlan;
+            if (wanted && TerrainRenderer.Overlay == null && TerrainRenderer.NumberOverlay == null)
+            {
+                TerrainRenderer.Overlay = plan;
+                TerrainRenderer.OverlayColours = v => LandUsePlan.Colour((LandUse)v);
+                m_PlanShown = true;
+            }
+            else if (!wanted && m_PlanShown)
+            {
+                if (TerrainRenderer.Overlay == plan) TerrainRenderer.Overlay = null;
+                m_PlanShown = false;
+            }
+        }
+
+        /// <summary>Takes the streets undone or pulled down off the count.</summary>
+        void DropRemovedStreets()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (m_Run.Streets.Count == 0 || world == null || !world.IsCreated) return;
+            EntityManager em = world.EntityManager;
+            m_Run.DropRemovedStreets(p => RoadNetworkEditor.FindSegment(em, new float3(p.X, 0f, p.Z), 1f, out _) != Entity.Null);
         }
 
         static void FlyTo(float3 at) => FindAnyObjectByType<RtsCameraController>()?.JumpTo(at);
@@ -551,7 +716,8 @@ namespace OpenSquare.UI
 
             TutorialStep step = m_Run.Current;
             string package = m_Run.Tutorial.PackageId; // its own translations first (#821)
-            m_Frame.SetTitle(IconKind.Graduate, Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title));
+            m_Frame.SetTitle(IconKind.Graduate, TutorialText.Expand(
+                Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title), TutorialSession.KeyText));
             // The step's own pictogram, else the tutorial's (#642).
             string icon = !string.IsNullOrEmpty(step.Icon) && GlyphPictures.Has(step.Icon) ? step.Icon
                 : m_Run.Tutorial.Icon != Tutorial.DefaultIcon && GlyphPictures.Has(m_Run.Tutorial.Icon) ? m_Run.Tutorial.Icon : null;
@@ -559,11 +725,11 @@ namespace OpenSquare.UI
             ShowDots(m_Run.StepIndex, total);
             // TRANSLATORS: A tooltip in the tutorial hud. {0} is the step index; {1} is the total
             m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
-            m_Text.text = Translations.TP(package, step.Text);
+            m_Text.text = TutorialText.Expand(Translations.TP(package, step.Text), TutorialSession.KeyText);
             bool hasHint = !string.IsNullOrEmpty(step.Hint);
             m_Hint.SetShown(hasHint);
             m_Hint.SetSelected(hasHint && m_HintShown);
-            m_HintText.text = hasHint ? Translations.TP(package, step.Hint) : string.Empty;
+            m_HintText.text = hasHint ? TutorialText.Expand(Translations.TP(package, step.Hint), TutorialSession.KeyText) : string.Empty;
             m_HintText.SetShown(hasHint && m_HintShown);
             m_Waiting.SetShown(!step.Manual);
             m_Next.SetShown(step.Manual);
@@ -804,19 +970,24 @@ namespace OpenSquare.UI
                 case BuildRoadCommand road:
                     if (road.SegmentsCreated > 0)
                     {
-                        m_Run.Count(TutorialStats.RoadsBuilt);
+                        m_Run.StreetBuilt(PointsOf(road.UndoPoints));
                         CountRoadLines(road.Section?.Modules);
-                        float3 middle = road.Curve.Position(0.5f);
-                        float3 heading = road.Curve.Direction(0.5f);
-                        m_LastRoad = (new TutorialPoint(middle.x, middle.z), heading.x, heading.z);
                     }
 
                     break;
+                case BuildFreePathCommand path:
+                    if (path.SegmentsCreated > 0) m_Run.StreetBuilt(PointsOf(path.UndoPoints));
+                    break;
                 case BuildRoundaboutCommand roundabout:
-                    if (roundabout.Built) m_Run.Count(TutorialStats.RoadsBuilt);
+                    World world = World.DefaultGameObjectInjectionWorld;
+                    if (roundabout.Built && world != null)
+                    {
+                        m_Run.StreetBuilt(PointsOf(UndoCapture.LinesOn(world.EntityManager, roundabout.Plan?.RingSegments)));
+                    }
+
                     break;
                 case BuildRoadGridCommand grid:
-                    if (grid.SegmentsCreated > 0) m_Run.Count(TutorialStats.RoadsBuilt);
+                    if (grid.SegmentsCreated > 0) CountGrid(grid);
                     break;
                 case PaintZoneCommand zone when zone.ZoneId != null && zone.CellsChanged > 0:
                     CountZoned(zone.ZoneId, zone.CellsChanged);
@@ -834,6 +1005,31 @@ namespace OpenSquare.UI
                 case LayRoadUtilityCommand module when module.Add && module.Changed:
                     CountUtility(module.Kind, TutorialStats.PowerLines, TutorialStats.WaterMains);
                     break;
+            }
+        }
+
+        static List<TutorialPoint> PointsOf(float3[] points) => points.Select(p => new TutorialPoint(p.x, p.z)).ToList();
+
+        /// <summary>Each street of a grid that was built counts, so a grid is enough for a step that asks for a few.</summary>
+        void CountGrid(BuildRoadGridCommand grid)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+            EntityManager em = world.EntityManager;
+            foreach (StreetGrid.Street street in grid.Grid.Streets())
+            {
+                Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
+                var points = new List<TutorialPoint>(4);
+                int there = 0;
+                for (int i = 1; i < 8; i += 2)
+                {
+                    float3 p = curve.Position(i / 8f);
+                    points.Add(new TutorialPoint(p.x, p.z));
+                    if (RoadNetworkEditor.FindSegment(em, p, 1f, out _) != Entity.Null) there++;
+                }
+
+                // A street that was refused has nothing under most of it (a crossing one may lie under a point).
+                if (there >= 3) m_Run.StreetBuilt(points);
             }
         }
 

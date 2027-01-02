@@ -252,6 +252,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMapsOwnRoadIsNotTheFirstRoad()
+        {
+            CityFacts city = CityFacts.Empty;
+            city.RoadMetres = city.MapRoadMetres = 900;
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Is.EqualTo(new[] { "roads" }));
+            city.RoadMetres = 1100;
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Is.EqualTo(new[] { "zones" }));
+        }
+
+        [Test]
         public void AContentTownIsOnlyAskedToGrow()
         {
             List<NextGoal> goals = NextGoals.Suggest(Town(300));

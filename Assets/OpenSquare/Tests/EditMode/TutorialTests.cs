@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Tutorials;
 
@@ -585,8 +586,192 @@ namespace OpenSquare.Tests
                 w.Write(false);
                 w.Write(0);
                 w.Write(0);
+                w.Write(0); // no streets
             }));
             Assert.That(far.ToRun(Catalog(), 0), Is.Null);
+        }
+
+        // ---------- Skipped steps, keys, places, counting and access (#1998) ----------
+
+        [Test]
+        public void AStepIsLeftOutWhenTheCityHasWhatItTeaches()
+        {
+            const string file = "name = \"x\"\n[a]\ntext = \"t\"\n" +
+                "[b]\ntext = \"Build a connection.\"\nskip_if = \"power_sources >= 1\"\ncondition = \"power_sources >= 1\"\n" +
+                "[c]\ntext = \"Read.\"\nskip_if = \"unpowered_buildings < 1\"\n[d]\ntext = \"End.\"\nplan = true\n";
+            Tutorial t = Catalog(file).All.Single();
+            Assert.That(t.Steps[1].SkipIf.Stats, Is.EqualTo(new[] { "power_sources" }));
+            Assert.That(t.Steps[3].ShowPlan, Is.True);
+            Assert.That(t.Steps[0].ShowPlan, Is.False);
+
+            var run = new TutorialRun(t);
+            run.Next();
+            Assert.That(run.Check(Stats(("power_sources", 1), ("unpowered_buildings", 0))), Is.EqualTo(2), "both left out, one to read too");
+            Assert.That(run.Current.Id, Is.EqualTo("d"));
+
+            // Judged once, as the step begins: what holds later does not take a step to read away.
+            var later = new TutorialRun(t, startStep: 2);
+            Assert.That(later.Check(Stats(("unpowered_buildings", 3))), Is.Zero);
+            Assert.That(later.Check(Stats(("unpowered_buildings", 0))), Is.Zero);
+            Assert.That(later.Current.Id, Is.EqualTo("c"));
+
+            // A statistic not yet known leaves the step in.
+            var unknown = new TutorialRun(t, startStep: 1);
+            Assert.That(unknown.Check(Stats()), Is.Zero);
+            Assert.That(unknown.Current.Id, Is.EqualTo("b"));
+
+            var errors = new List<string>();
+            Catalog("name = \"x\"\n[a]\ntext = \"t\"\nskip_if = \"when dark\"\n", errors);
+            Assert.That(errors.Single(), Does.Contain("skip_if"));
+        }
+
+        [Test]
+        public void KeyPlaceholdersAreCheckedAndPrintTheKeyInForce()
+        {
+            foreach (string bad in new[] { "text = \"Press {key:road.strait}.\"", "text = \"t\"\nhint = \"{key:}\"", "text = \"t\"\ntitle = \"{key:road.straight\"" })
+            {
+                var errors = new List<string>();
+                Assert.That(Catalog("name = \"x\"\n[a]\n" + bad + "\n", errors).Count, Is.Zero, bad);
+                Assert.That(errors.Single(), Does.Contain("{key:"), bad);
+            }
+
+            const string text = "Press {key:road.straight}, then {key:camera.zoomIn}; {0} and {key:no.such}.";
+            KeyBindings kept = KeyBindings.Current;
+            try
+            {
+                KeyBindings.Current = new KeyBindings();
+                Assert.That(TutorialText.Expand(text), Is.EqualTo("Press 1, then =; {0} and {key:no.such}."));
+                Assert.That(KeyBindings.Current.Rebind(KeyIds.RoadStraight, new KeyChord("J")), Is.True);
+                Assert.That(TutorialText.Expand("{key:road.straight}"), Is.EqualTo("J"));
+                Assert.That(TutorialText.Expand("{key:camera.panUp}", id => "Z"), Is.EqualTo("Z"));
+            }
+            finally
+            {
+                KeyBindings.Current = kept;
+            }
+        }
+
+        [Test]
+        public void TheZonePointerKeepsToLandTheZoneMayBePaintedOn()
+        {
+            var mid = new TutorialPoint(0, 0);
+            var right = new TutorialPoint(20, 0);
+            var left = new TutorialPoint(-20, 0);
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => false, allowed: (x, z) => x < 0), Is.EqualTo(left), "shops are planned on the right");
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => x < 0, allowed: (x, z) => x < 0), Is.EqualTo(left), "zoned, but the only side");
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => x > 0, allowed: (x, z) => true), Is.EqualTo(left));
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => true, allowed: (x, z) => true), Is.EqualTo(right));
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => false, allowed: (x, z) => false), Is.Null);
+
+            var facts = new Facts();
+            facts.Known["zone-here-jobs"] = new TutorialPoint(1, 2);
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("zone-here-jobs"), facts), Is.EqualTo(new TutorialPoint(1, 2)));
+            Assert.That(Catalog("name = \"x\"\n[a]\ntext = \"t\"\nplace = \"zone-here-jobs\"\n").Count, Is.EqualTo(1));
+        }
+
+        static List<TutorialPoint> Line(float z) => new List<TutorialPoint> { new TutorialPoint(1, z), new TutorialPoint(3, z), new TutorialPoint(5, z), new TutorialPoint(7, z) };
+
+        [Test]
+        public void AStreetUndoneOrPulledDownIsTakenOffTheCount()
+        {
+            var run = new TutorialRun(Catalog().All[0], startStep: 2);
+            run.StreetBuilt(Line(10));
+            run.StreetBuilt(Line(20));
+            run.DropRemovedStreets(p => p.Z == 10);
+            Assert.That(run.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(1));
+            Assert.That(run.Check(Stats()), Is.Zero, "one street, not two");
+            Assert.That(run.LastStreet.TryMiddle(out TutorialPoint middle, out float dirX, out float dirZ), Is.True);
+            Assert.That(middle, Is.EqualTo(new TutorialPoint(4, 10)));
+            Assert.That(dirX, Is.EqualTo(2f));
+            Assert.That(dirZ, Is.EqualTo(0f));
+
+            // Part of a street left keeps it.
+            run.DropRemovedStreets(p => p.X == 7);
+            Assert.That(run.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(1));
+            run.DropRemovedStreets(p => false);
+            Assert.That(run.CountOf(TutorialStats.RoadsBuilt), Is.Zero);
+            Assert.That(run.LastStreet, Is.Null);
+
+            // A grid gives one street for each of its lines: a small one is enough.
+            for (int i = 0; i < 4; i++) run.StreetBuilt(Line(i));
+            Assert.That(run.Check(Stats()), Is.EqualTo(1));
+
+            run.Restart();
+            Assert.That(run.Streets, Is.Empty);
+
+            // A long road keeps three of its pieces.
+            var longRoad = new List<TutorialPoint>();
+            for (int i = 0; i < 10; i++) longRoad.AddRange(Line(i));
+            Assert.That(new TutorialStreet(longRoad).Points.Select(p => p.Z).Distinct(), Is.EqualTo(new[] { 0f, 5f, 9f }));
+        }
+
+        [Test]
+        public void StreetsComeBackFromASaveAndAnOlderSaveStillLoads()
+        {
+            TutorialCatalog catalog = Catalog();
+            var run = new TutorialRun(catalog.All[0], startStep: 2);
+            run.StreetBuilt(Line(10));
+            byte[] bytes = Bytes(TutorialSaveState.Of(run, 0));
+            TutorialSaveState read = Read(bytes);
+            Assert.That(Bytes(read), Is.EqualTo(bytes));
+            TutorialRun back = read.ToRun(catalog, 0);
+            back.DropRemovedStreets(p => false);
+            Assert.That(back.CountOf(TutorialStats.RoadsBuilt), Is.Zero);
+
+            // Layout 1 had no streets: the count stays as saved, whatever stands.
+            byte[] old = Write(w =>
+            {
+                w.Write(true);
+                w.Write("tiago.lessons/basics");
+                w.Write(2);
+                w.Write(false);
+                w.Write(0);
+                w.Write(1);
+                w.Write("roads_built");
+                w.Write(1L);
+            });
+            using var r = new BinaryReader(new MemoryStream(old));
+            TutorialRun older = TutorialSaveState.Read(r, layout: 1).ToRun(catalog, 0);
+            older.DropRemovedStreets(p => false);
+            Assert.That(older.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(1));
+            older.StreetBuilt(Line(1));
+            Assert.That(older.Check(Stats()), Is.EqualTo(1));
+
+            // A street with more points than one keeps is refused.
+            Assert.Throws<InvalidDataException>(() => Read(Write(w =>
+            {
+                w.Write(true);
+                w.Write("a/b");
+                w.Write(0);
+                w.Write(false);
+                w.Write(0);
+                w.Write(0);
+                w.Write(1);
+                w.Write(1000);
+            })));
+        }
+
+        [Test]
+        public void ALessonSaysWhatIsLockedOrNotTheOfficesToGive()
+        {
+            const string file = "name = \"Bus\"\nlesson = true\n[depot]\ntext = \"t\"\nhighlight = \"transport.bus.depot\"\n" +
+                "[either]\ntext = \"t\"\nhighlight = [\"power.plant\", \"power.connection\", \"politics.panel\"]\n" +
+                "[tax]\ntext = \"t\"\ncommand = \"SetTaxRateCommand\"\n";
+            Tutorial t = Catalog(file).All.Single();
+            var features = new Dictionary<string, string> { ["transport.bus.depot"] = "transport.bus", ["power.plant"] = "big", ["power.connection"] = "" };
+            Func<string, string> featureOf = id => features.TryGetValue(id, out string f) ? f : null;
+
+            Assert.That(TutorialAccess.LockedFeature(t, featureOf, f => false), Is.EqualTo("transport.bus"));
+            Assert.That(TutorialAccess.LockedFeature(t, featureOf, f => f == "transport.bus"), Is.Null, "one of the tools a step lights is enough");
+
+            Func<string, string> permissionOf = c => c == "SetTaxRateCommand" ? "finance.taxes" : null;
+            Assert.That(TutorialAccess.MissingPermission(t, permissionOf, p => false), Is.EqualTo("finance.taxes"));
+            Assert.That(TutorialAccess.MissingPermission(t, permissionOf, p => true), Is.Null);
+
+            // A refused change of tax does not pass its step.
+            var run = new TutorialRun(t, startStep: 2);
+            Assert.That(TutorialCommands.Refused(new Refusable { Reason = "The state sets this rate." }), Is.True);
+            Assert.That(run.Check(Stats()), Is.Zero);
         }
 
         static byte[] Write(Action<BinaryWriter> write)

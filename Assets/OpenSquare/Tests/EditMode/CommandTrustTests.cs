@@ -103,6 +103,14 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void ARefusedTaxChangeSaysWhy()
+        {
+            var command = new SetTaxRateCommand("no_such_tax", 900, 0, 800);
+            command.Apply(default, 0); // out of its bounds: nothing is touched
+            Assert.That(command.Reason, Is.Not.Empty);
+        }
+
         // ---- issue #500: a peer's values ----
 
         static T Blank<T>() where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
