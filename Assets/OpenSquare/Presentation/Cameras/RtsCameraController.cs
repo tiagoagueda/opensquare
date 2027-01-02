@@ -50,6 +50,7 @@ namespace OpenSquare.Presentation.Cameras
     /// Put it on the GameObject that holds the Camera.
     /// </summary>
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-30)] // its LateUpdate places a following camera before anything is drawn from it
     public sealed class RtsCameraController : MonoBehaviour
     {
         [Header("Start")]
@@ -575,13 +576,6 @@ namespace OpenSquare.Presentation.Cameras
                 }
             }
 
-            if (m_Target != null && !m_Target.IsValid)
-            {
-                string name = m_Target.Name;
-                StopFollowing();
-                TargetLost?.Invoke(name);
-            }
-
             float2 delta = m_PointerDelta.ReadValue<Vector2>();
             if (!Scripted)
             {
@@ -596,11 +590,13 @@ namespace OpenSquare.Presentation.Cameras
             m_Yaw = Mathf.LerpAngle(m_Yaw, m_TargetYaw, k);
             m_Tilt = math.lerp(m_Tilt, m_TargetTilt, k);
 
+            // A followed target is not where it will be drawn yet: see LateUpdate.
             if (m_Target != null)
             {
-                FollowTarget(dt);
+                return;
             }
-            else if (InBore())
+
+            if (InBore())
             {
                 m_Focus = F(TunnelCamera.Keep(N(math.lerp(m_Focus, m_TargetFocus, k)), 0.5f));
             }
@@ -614,6 +610,33 @@ namespace OpenSquare.Presentation.Cameras
                 m_TargetFocus.y = ground;
             }
 
+            ApplyTransform(dt);
+        }
+
+        /// <summary>
+        /// Following is done here, not in <see cref="Update"/> (#1747): the simulation
+        /// ticks after every Update, and the traffic is drawn in LateUpdate. A camera
+        /// placed before the tick stood a step behind what it followed on the frames
+        /// that had one, and not on the others, so the vehicle flickered.
+        /// </summary>
+        void LateUpdate()
+        {
+            if (m_Target == null)
+            {
+                return;
+            }
+
+            // Asked only here: a target remembers where it was for the rest of the frame.
+            if (!m_Target.IsValid)
+            {
+                string name = m_Target.Name;
+                StopFollowing();
+                TargetLost?.Invoke(name);
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            FollowTarget(dt);
             ApplyTransform(dt);
         }
 
