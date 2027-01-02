@@ -96,7 +96,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Preview of a vote on a mining or quarry permit. {0} is a number of homes (singular or plural form), {1} a distance with its unit, {2} the number of those households that are against it.
                 Translations.N(v.NeighbourHouseholds,
                     "{0} home within {1} of the pit's edge; {2} against.", "{0} homes within {1} of the pit's edge; {2} against.",
-                    DisplayUnits.Count(v.NeighbourHouseholds), DisplayUnits.Length(ExtractionPermits.NeighbourhoodM), DisplayUnits.Count(v.NeighbourHouseholdsAgainst)),
+                    DisplayUnits.Length(ExtractionPermits.NeighbourhoodM), DisplayUnits.Count(v.NeighbourHouseholdsAgainst)),
             };
             if (v.DecidedBy == Approver.Body && v.SeatsTotal > 0)
             {

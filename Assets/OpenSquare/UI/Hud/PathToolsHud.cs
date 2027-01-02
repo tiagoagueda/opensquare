@@ -404,7 +404,7 @@ namespace OpenSquare.UI
                     DisplayUnits.Length(p.LengthM), DisplayUnits.Height(p.RiseM), DisplayUnits.Number(p.AverageGradientPct, "0.#"),
                     Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p)));
                 // TRANSLATORS: a funicular's track curving round bends; {0} the number of bends, {1} a radius such as "30 m".
-                if (bends.Count > 0) quote += " " + Translations.N(bends.Count, "Round {0} bend of {1} radius.", "Round {0} bends of {1} radius.", bends.Count, DisplayUnits.Length(type.MinRadiusM));
+                if (bends.Count > 0) quote += " " + Translations.N(bends.Count, "Round {0} bend of {1} radius.", "Round {0} bends of {1} radius.", DisplayUnits.Length(type.MinRadiusM));
                 return (null, quote + TunnelQuote(tunnels, p.TunnelCents));
             },
             Make = (points, stops) => FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) == null

@@ -321,7 +321,7 @@ namespace OpenSquare.UI
 
                 CommandQueue.Enqueue(new SetBusLineTimetableCommand(line, t));
                 // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the line
-                return Translations.N(periods.Count, "Line {0}: {1} service period on that day.", "Line {0}: {1} service periods on that day.", line, periods.Count);
+                return Translations.N(periods.Count, "Line {1}: {0} service period on that day.", "Line {1}: {0} service periods on that day.", line);
             }
             if (kind == "standard")
             {
@@ -650,8 +650,8 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SetBusLineStopsCommand(number, points, 1f));
-            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the number
-            return Translations.N(points.Count, "Line {0} will call at {1} stop.", "Line {0} will call at {1} stops.", number, points.Count);
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the line's number
+            return Translations.N(points.Count, "Line {1} will call at {0} stop.", "Line {1} will call at {0} stops.", number);
         }
 
         static string Split(string[] args)
@@ -1092,7 +1092,7 @@ namespace OpenSquare.UI
 
             CommandQueue.Enqueue(new AddBusLineCommand(points[0], points.GetRange(1, points.Count - 1), buses, 1f, kind));
             // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the count
-            return Translations.N(points.Count - 1, "Opening a line through {0} stop with {1} buses.", "Opening a line through {0} stops with {1} buses.", points.Count - 1, buses);
+            return Translations.N(points.Count - 1, "Opening a line through {0} stop with {1} buses.", "Opening a line through {0} stops with {1} buses.", buses);
         }
 
         static string ParkingStats()
