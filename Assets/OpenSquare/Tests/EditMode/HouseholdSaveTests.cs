@@ -404,6 +404,61 @@ namespace OpenSquare.Tests
             AssertSameBytes(chunks, Save(b));
         }
 
+        /// <summary>The nine settings at the start of the section, and the figures of people after them: how many, and the numbers (issue #1870).</summary>
+        const int SettingsBytes = 9 * sizeof(int), FiguresBytes = (1 + PeopleFigures.Count) * sizeof(int);
+
+        [Test]
+        public void ACitysFiguresOfPeopleAreItsOwnForGood()
+        {
+            // Issue #1870: the figures are in the save, so a package with new ones never changes a running city.
+            World a = NewWorld();
+            Settle(a, 10, 10, 1);
+            PeopleFigures nigeria = PeopleFigures.Default;
+            nigeria.BuiltIn = 0;
+            nigeria.Country = "NG";
+            nigeria.LifeMen = 543;
+            nigeria.NaturalChange = 210;
+            nigeria.HomesLivedIn = 88;
+            a.EntityManager.SetComponentData(People(a.EntityManager), nigeria);
+            List<SaveChunk> chunks = Save(a);
+
+            World b = NewWorld();
+            Load(b, chunks);
+            PeopleFigures read = b.EntityManager.GetComponentData<PeopleFigures>(People(b.EntityManager));
+            Assert.That(read, Is.EqualTo(nigeria));
+            Assert.That(read.Country, Is.EqualTo("NG"));
+            AssertSameBytes(chunks, Save(b));
+
+            // A damaged figure is put back; the others stay.
+            byte[] broken = (byte[])chunks[0].Data.Clone();
+            System.BitConverter.GetBytes(-7).CopyTo(broken, SettingsBytes + sizeof(int) * (1 + PeopleFigures.First));
+            World c = NewWorld();
+            Load(c, new List<SaveChunk> { new SaveChunk(chunks[0].Id, chunks[0].Version, broken) });
+            read = c.EntityManager.GetComponentData<PeopleFigures>(People(c.EntityManager));
+            Assert.That(read.LifeMen, Is.EqualTo(PeopleFigures.Default.LifeMen));
+            Assert.That(read.NaturalChange, Is.EqualTo(210));
+        }
+
+        [Test]
+        public void ASaveOfVersion9KeepsTheFiguresItWasPlayedWith()
+        {
+            World a = AfterALoss(out uint id, out PopulationStats stats);
+            SaveChunk now = Save(a)[0];
+            var old = new List<byte>(now.Data);
+            old.RemoveRange(SettingsBytes, FiguresBytes);
+
+            World b = NewWorld();
+            PeopleFigures other = PeopleFigures.Default;
+            other.BuiltIn = 0;
+            other.LifeMen = 543;
+            b.EntityManager.SetComponentData(PeopleWorld.Ensure(b.EntityManager), other); // what the game chose before it read the save
+            Load(b, new List<SaveChunk> { new SaveChunk(now.Id, 9, old.ToArray()) });
+            Entity people = People(b.EntityManager);
+            Assert.That(b.EntityManager.GetComponentData<PeopleFigures>(people), Is.EqualTo(PeopleFigures.Default));
+            Assert.That(b.EntityManager.GetComponentData<PopulationStats>(people), Is.EqualTo(stats), "the rest is where it was");
+            Assert.That(Households(b.EntityManager)[id].Household.LostMember, Is.True);
+        }
+
         [Test]
         public void ASaveOfVersion8IsReadWithoutThem()
         {
@@ -416,6 +471,7 @@ namespace OpenSquare.Tests
             Assert.That(now.Data[loss], Is.EqualTo(1));
             old.RemoveAt(loss);
             old.RemoveRange(quality, PopulationStats.HomeQualityFieldsBytes);
+            old.RemoveRange(SettingsBytes, FiguresBytes); // version 10's figures of people (issue #1870)
 
             World b = NewWorld();
             Load(b, new List<SaveChunk> { new SaveChunk(now.Id, 8, old.ToArray()) });
