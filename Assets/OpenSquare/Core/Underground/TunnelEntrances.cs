@@ -21,6 +21,12 @@ namespace OpenSquare.Core.Underground
         /// <summary>A second deck in it: its underside and surface, above the bore's running surface; 0 for none.</summary>
         public float DeckUnder, DeckTop;
 
+        /// <summary>How steeply the bore climbs from the mouth inwards, metres for a metre; negative where it goes down. A funicular's may be 0.5.</summary>
+        public float Rise;
+
+        /// <summary>How much higher the bore is at <paramref name="z"/> behind the entrance's plane than at its mouth.</summary>
+        public readonly float RiseAt(float z) => Rise * Math.Max(0f, z - Math.Max(0f, Set));
+
         public readonly float TopAt(float x) => Y + Outline.TopAt(x - X);
         public readonly float BottomAt(float x) => Y + Outline.BottomAt(x - X);
         public readonly float Left => X - Outline.HalfWidth;
@@ -309,9 +315,10 @@ namespace OpenSquare.Core.Underground
 
         static bool Covered(EntranceSite site, in EntranceOpening o, float z)
         {
-            float crown = o.Crown + o.Lining + 0.3f, side = o.Outline.HalfWidth;
+            float side = o.Outline.HalfWidth;
             for (int i = 0; i < 3; i++)
             {
+                float crown = o.Crown + o.RiseAt(z + i * 2f) + o.Lining + 0.3f;
                 if (site.Ground(o.X, z + i * 2f) < crown || site.Ground(o.X - side, z + i * 2f) < crown || site.Ground(o.X + side, z + i * 2f) < crown) return false;
             }
 
@@ -384,9 +391,16 @@ namespace OpenSquare.Core.Underground
                 if (edge.LengthSquared() < 1e-8f) continue;
                 Vector2 n2 = Vector2.Normalize(new Vector2(edge.Y, -edge.X));   // outwards of a counter-clockwise ring
                 var n = new Vector3(n2.X, n2.Y, 0f);
-                Vector3 P(Vector2 p, float z) => new Vector3(o.X + p.X, o.Y + p.Y, z);
-                float f0 = front(a0.Y), f1 = front(a1.Y);
-                mesh.Quad(part, P(b0, f0), P(b1, f1), P(b1, back), P(b0, back), n);
+                Vector3 P(Vector2 p, float z) => new Vector3(o.X + p.X, o.Y + p.Y + o.RiseAt(z), z);
+                float f0 = front(a0.Y), f1 = front(a1.Y), mouth = Math.Max(0f, o.Set);
+                // Level before the bore's mouth, and behind it up or down with the bore: level there too, it would hang in a steep one.
+                if (o.Rise != 0f && back > mouth && (f0 < mouth || f1 < mouth))
+                {
+                    float m0 = Math.Max(f0, mouth), m1 = Math.Max(f1, mouth);
+                    mesh.Quad(part, P(b0, f0), P(b1, f1), P(b1, m1), P(b0, m0), n);
+                    mesh.Quad(part, P(b0, m0), P(b1, m1), P(b1, back), P(b0, back), n);
+                }
+                else mesh.Quad(part, P(b0, f0), P(b1, f1), P(b1, back), P(b0, back), n);
                 if (outsideOnly) continue;
                 if (f0 < 0f || f1 < 0f) mesh.Quad(part, P(a0, f0), P(a1, f1), P(a1, 0f), P(a0, 0f), -n);
                 Vector3 rim = Vector3.Cross(P(a1, f1) - P(a0, f0), P(b0, f0) - P(a0, f0));
@@ -740,7 +754,7 @@ namespace OpenSquare.Core.Underground
 
             float Height(float x, float z)
             {
-                float top = cover - Math.Max(0f, Math.Abs(x) - flat) / 1.5f;
+                float top = cover + Climb(site, z) - Math.Max(0f, Math.Abs(x) - flat) / 1.5f;
                 if (z < 0f && !walled) top = Math.Min(top, cover + z / (cliff ? CliffRun : SlopedRun));
                 float ground = site.Ground(x, z);
                 // Far enough under the ground, where that covers it, never to show through.
@@ -778,8 +792,19 @@ namespace OpenSquare.Core.Underground
         static float EarthCover(TunnelPortalKind kind, float crown) =>
             crown + (kind == TunnelPortalKind.OpenBox || kind == TunnelPortalKind.StreetRamp ? 0.2f : Walled(kind) ? Math.Min(0.5f, Parapet - 0.3f) : OpenCover);
 
-        static bool Over(EntranceSite site, float half, float z, float cover) =>
-            site.Ground(0f, z) >= cover && site.Ground(-half, z) >= cover && site.Ground(half, z) >= cover;
+        static bool Over(EntranceSite site, float half, float z, float cover)
+        {
+            cover += Climb(site, z);
+            return site.Ground(0f, z) >= cover && site.Ground(-half, z) >= cover && site.Ground(half, z) >= cover;
+        }
+
+        /// <summary>How much higher the earth over the bores lies at <paramref name="z"/> than at the mouth: as the one that climbs most, or goes down least.</summary>
+        static float Climb(EntranceSite site, float z)
+        {
+            float most = float.NegativeInfinity;
+            foreach (EntranceOpening o in site.Openings) most = Math.Max(most, o.RiseAt(z));
+            return most;
+        }
 
         static bool Under(EntranceSite site, Vector3 p) => p.Y < site.Ground(p.X, p.Z);
 

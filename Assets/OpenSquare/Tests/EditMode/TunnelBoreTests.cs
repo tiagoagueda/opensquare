@@ -207,6 +207,48 @@ namespace OpenSquare.Tests
             return false;
         }
 
+        /// <summary>The lining behind a mouth and the earth over it went on level: in a funicular's steep bore they hung across it (#1763).</summary>
+        [TestCase(0.2f)]
+        [TestCase(0.5f)]
+        [TestCase(-0.2f)]
+        [TestCase(-0.5f)]
+        public void Behind_the_mouth_of_a_steep_bore_nothing_hangs_in_it(float rise)
+        {
+            foreach (TunnelPortalKind kind in Enum.GetValues(typeof(TunnelPortalKind)))
+            {
+                foreach (BoreOutline outline in s_Outlines)
+                {
+                    EntranceSite site = Site(kind, outline, false);
+                    // The hill climbs behind the mouth, a little slower at first than the bore's crown is high.
+                    site.Ground = (x, z) => z <= 0f ? 0f : Math.Min(40f, z * 0.7f);
+                    EntranceOpening o = site.Openings[0];
+                    o.Rise = rise;
+                    site.Openings[0] = o;
+                    var mesh = new TunnelMesh();
+                    TunnelEntrances.Build(site, mesh);
+                    BoreOutline free = outline.Grown(-0.15f);
+                    for (int part = 0; part < TunnelMesh.Parts; part++)
+                    {
+                        List<int> t = mesh.Triangles[part];
+                        for (int i = 0; i < t.Count; i += 3)
+                        {
+                            Vector3 a = mesh.Vertices[t[i]], b = mesh.Vertices[t[i + 1]], c = mesh.Vertices[t[i + 2]];
+                            for (int k = 0; k <= 8; k++)
+                            {
+                                for (int j = 0; j <= 8 - k; j++)
+                                {
+                                    Vector3 q = a + (b - a) * (k / 8f) + (c - a) * (j / 8f);
+                                    // The entrance's own wall, some decimetres thick, is upright.
+                                    if (q.Z < 1.2f) continue;
+                                    Assert.IsFalse(free.Contains(q.X - o.X, q.Y - o.Y - rise * q.Z), $"{kind} {outline.HalfWidth} {(TunnelPart)part} at {q}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         [Test]
         public void TheGroundIsCutOnlyInTheBore()
         {

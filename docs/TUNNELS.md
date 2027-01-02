@@ -1720,7 +1720,7 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
 - **Entrances** (`TunnelEntrances`, `SharedEntrance` in Core; `TunnelEntranceDrawer`): a model for each kind of
   entrance, made from the bores' outlines, so any shape of bore fits. Mouths of one tunnel, or closer than 4 m, share
   one. Built when the camera comes within 5 km, again only when its bores or the ground round it change. Where the
-  ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown.
+  ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown. That earth and the lining behind the mouth climb or fall with the bore (`EntranceOpening.Rise`).
   An open box and a street ramp have walls on both sides for as long as the road lies more than 0.5 m under the ground
   beside it (followed up to 250 m, to the next junction), 1 m over that ground, with earth behind them where the
   cutting's slope was dug away. A mouth straight in a hillside has no wings; its wall goes on to both sides, falling with
