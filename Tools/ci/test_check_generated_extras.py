@@ -4,7 +4,7 @@
     python3 Tools/ci/test_check_generated_extras.py
 
 Covers Tools/ci/check_pictures.py (with Tools/assets/pictures_sources.py), Tools/ci/check_audio.py,
-Tools/people/tables.py --check and Tools/icon/draw_icon.py --check.
+Tools/people/tables.py --check, Tools/people/countries.py --check and Tools/icon/draw_icon.py --check.
 """
 
 import hashlib
@@ -21,6 +21,7 @@ for sub in ("Tools/ci", "Tools/assets", "Tools/people", "Tools/icon"):
 import asset_pictures  # noqa: E402
 import check_audio  # noqa: E402
 import check_pictures  # noqa: E402
+import countries  # noqa: E402
 import draw_icon  # noqa: E402
 import pictures_sources as ps  # noqa: E402
 import tables  # noqa: E402
@@ -149,6 +150,26 @@ class TablesTests(Temp):
     def test_every_table_is_read_from_the_source(self):
         found = tables.in_source()
         self.assertEqual([len(found[n]) for n in sorted(found)], [35, 111, 111])
+
+
+class CountryTests(Temp):
+    def test_the_committed_files_are_what_the_recorded_tables_make(self):
+        self.assertEqual(countries.differences(countries.load()), [])
+
+    def test_a_changed_figure_names_its_file(self):
+        table = countries.load()
+        values, source, year, stand_in = table["PT", "life_expectancy"]
+        table["PT", "life_expectancy"] = ([values[0] + 1, values[1]], source, year, stand_in)
+        found = countries.differences(table)
+        self.assertEqual(len(found), 1)
+        self.assertIn("europe.toml", found[0])
+
+    def test_shares_that_do_not_add_to_100_are_refused(self):
+        table = {("PT", "ages"): ([10, 10, 10, 10, 10, 10], "wpp2024", 2025, False)}
+        self.assertEqual(countries.problems(table), ["PT ages: does not add to 100"])
+
+    def test_percentages_add_to_100(self):
+        self.assertEqual(countries.percents([1, 1, 1]), [34, 33, 33])
 
 
 class IconTests(unittest.TestCase):
