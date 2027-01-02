@@ -119,7 +119,10 @@ once.
    takes at least one household a day while it has a vacant home, so the first street fills as it is built.
    Meanwhile the monthly step leaves newcomers out, so a share is never counted twice; from 500 residents
    on it does it as before, so grown cities and their saves keep their monthly arrivals. The daily phase judges
-   the town by last month's average quality of life at its homes, like the monthly step. The alpha bar's run
+   the town by last month's average quality of life at its homes, like the monthly step. A young town has an
+   allowance (`EarlyNewcomers.JudgedQuality`): up to 500 residents it is never judged worse than 35, so one that
+   still has no mains, sewers or services grows slower than an ordinary town but does grow; the allowance fades to
+   nothing at 2,000 residents. The alpha bar's run
    ([CI.md](CI.md), "Alpha bar run") checks it: residents after ten minutes at normal speed.
 
 **Neighbours** (`Core/People/NeighbourMigration.cs`, issue #271). Migration

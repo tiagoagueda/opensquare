@@ -34,6 +34,24 @@ namespace OpenSquare.Core.People
         /// <summary>Attraction (0 to 100) under which nobody comes; the same bar the monthly step uses for its minimum of one.</summary>
         public const int MinAttraction = 30;
 
+        /// <summary>The worst quality of life a young town is judged by: nobody expects mains, sewers and services of its first streets.</summary>
+        public const int YoungTownQuality = 35;
+
+        /// <summary>From this many residents on a town is judged by its homes' quality of life as it is.</summary>
+        public const int GrownTownResidents = 2000;
+
+        /// <summary>
+        /// The quality of life a town is weighed by, 0 to 100, from its homes' <paramref name="average"/> (issue #1865):
+        /// at least <see cref="YoungTownQuality"/> up to <see cref="SmallTownResidents"/> residents, so a town still without
+        /// services grows slower but does grow; that allowance fades evenly to nothing at <see cref="GrownTownResidents"/>.
+        /// </summary>
+        public static int JudgedQuality(int average, int residents)
+        {
+            int left = GrownTownResidents - Math.Max(residents, SmallTownResidents);
+            int least = left <= 0 ? 0 : YoungTownQuality * left / (GrownTownResidents - SmallTownResidents);
+            return Math.Max(average, least);
+        }
+
         /// <summary>Whether a town of this many residents is looked for daily.</summary>
         public static bool Applies(int residents) => residents < SmallTownResidents;
 

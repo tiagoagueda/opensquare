@@ -97,9 +97,10 @@ namespace OpenSquare.Core.People
 
         /// <summary>
         /// The quality of life people weigh the city by (newcomers, the demand for homes, the region): last
-        /// month's average, or <see cref="NeutralHomeQuality"/> until there is one.
+        /// month's average, a young town's with some allowance (<see cref="EarlyNewcomers.JudgedQuality"/>),
+        /// or <see cref="NeutralHomeQuality"/> until there is one.
         /// </summary>
-        public readonly int HomeQuality => HomeQualityHouseholds > 0 ? AverageHomeQuality : NeutralHomeQuality;
+        public readonly int HomeQuality => HomeQualityHouseholds > 0 ? EarlyNewcomers.JudgedQuality(AverageHomeQuality, Residents) : NeutralHomeQuality;
 
         /// <summary>Unemployment among those in the labour market, in tenths of a percent.</summary>
         public readonly int UnemploymentPermille => Workers + JobSeekers == 0 ? 0 : JobSeekers * 1000 / (Workers + JobSeekers);

@@ -102,6 +102,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AYoungTownWithoutServicesStillGrows()
+        {
+            // No mains, no sewers: homes near 0, everyone at work, the 65 per thousand and 50 of outside.
+            int At(int average, int residents) => NeighbourMigration.Attraction(65, 50, 0, EarlyNewcomers.JudgedQuality(average, residents), 0, 0);
+            Assert.That(At(1, 300), Is.GreaterThanOrEqualTo(EarlyNewcomers.MinAttraction), "people still come");
+            Assert.That(At(1, 300), Is.LessThan(At(50, 300)), "but fewer than to an ordinary town");
+            Assert.That(At(1, EarlyNewcomers.GrownTownResidents), Is.LessThan(EarlyNewcomers.MinAttraction), "a grown town has no excuse");
+            Assert.That(EarlyNewcomers.JudgedQuality(65, 300), Is.EqualTo(65), "a good town keeps what it has");
+            for (int r = 0, last = 100; r <= 2_500; r += 50)
+            {
+                int q = EarlyNewcomers.JudgedQuality(0, r);
+                Assert.That(q, Is.InRange(last == 100 ? 0 : last - 2, last), $"fades without a step, {r} residents");
+                last = q;
+            }
+        }
+
+        [Test]
         public void OpenJobsAndGoodHomesBringMorePeople()
         {
             int ordinary = Grow(false, 50, 0, true)[Years - 1];
