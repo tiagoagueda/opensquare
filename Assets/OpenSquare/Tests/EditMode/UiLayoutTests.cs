@@ -3,9 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using OpenSquare.Core;
 using OpenSquare.Core.Festivities;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Sky;
+using OpenSquare.Presentation.Tools;
 using OpenSquare.UI;
 using Unity.Entities;
 using UnityEditor;
@@ -24,6 +28,7 @@ namespace OpenSquare.Tests
         PanelSettings panel;
         RenderTexture target;
         World calendarWorld;
+        GameObject toolHost;
 
         [Category(TestCategories.Slow)]
         [Timeout(TestTimeouts.Slow)] // the first to run, it pays for the UI's first start: 65 to 108 s on pegasus, over 180 s when that is busy
@@ -289,6 +294,9 @@ namespace OpenSquare.Tests
                 })), () => { }, () => { })),
                 ("Dialog/Refused join: version", () => ModSetRefusalView.Build("GameVersionMismatch 0.1.0", () => { }, () => { })),
                 ("Dialog/Refused join: other", () => ModSetRefusalView.Build("The host is full: it has room for 8 players and 8 are playing.", null, () => { })),
+                ("HUD/Weather forecast", Weather),
+                ("HUD/Vote forecast", VoteRow),
+                ("HUD/Extraction permits", Permits),
             };
             menu.SetShown(false);
             foreach (var dialog in dialogs)
@@ -298,6 +306,13 @@ namespace OpenSquare.Tests
                 for (int i = 0; i < 10; i++) { EditorApplication.QueuePlayerLoopUpdate(); yield return null; }
                 foreach (string failure in UiLayoutAudit.Tree(view)) failures.Add($"{dialog.name} {language}/{scale}: {failure}");
                 CheckExceptionsNameRealElements(dialog.name, view, failures);
+                // Both forecasts fill their width, each with its own class (#1993).
+                VisualElement row = view.Q("forecast"), now = view.Q(className: "os-fc-now");
+                foreach (VisualElement full in new[] { row, now })
+                {
+                    if (full != null && full.layout.width < full.parent.contentRect.width - 3f)
+                        failures.Add($"{dialog.name} {language}/{scale}: {full.layout.width} wide in {full.parent.contentRect.width}");
+                }
                 view.RemoveFromHierarchy();
             }
 
@@ -320,6 +335,36 @@ namespace OpenSquare.Tests
             view.RemoveFromClassList("os-slot-manage");
             view.SetShown(true);
             return view;
+        }
+
+        /// <summary>The weather forecast's panel for a made-up hour, taken out of its HUD slot: it needs no city.</summary>
+        static VisualElement Weather()
+        {
+            WeatherReport.Publish(new WeatherState { Temperature = 18f, Humidity = 0.6f, CloudCover = 0.4f, WindSpeed = 5f, WindGust = 9f, Visibility = 20000f }, new Climate());
+            var forecast = new WeatherForecastPanel(() => SimClock.Create(1, 0));
+            forecast.Toggle();
+            VisualElement view = forecast.Root;
+            view.RemoveFromClassList("os-slot");
+            view.RemoveFromClassList("os-slot-manage");
+            return view;
+        }
+
+        /// <summary>A vote's forecast row with a price, in a panel as wide as the Politics manager's cards.</summary>
+        static VisualElement VoteRow()
+        {
+            var card = Ui.Box("os-panel", "os-col");
+            card.style.width = 360;
+            card.Add(VoteForecasts.Row(new VotePreview { DecidedBy = Approver.Body, SeatsFor = 12, SeatsAgainst = 8, SeatsTotal = 25, WouldPass = true }, 123_456_789_00));
+            return card;
+        }
+
+        /// <summary>The geology legend's permits section. With no map open the tool shows nothing, so the list is empty.</summary>
+        VisualElement Permits()
+        {
+            toolHost = new GameObject("UI layout geology tool");
+            var legend = Ui.Box("os-panel", "os-legend");
+            legend.Add(ExtractionPermitsView.LegendSection(toolHost.AddComponent<GeologyTool>()));
+            return legend;
         }
 
         /// <summary>The scenario editor's export page; its class is internal to the UI assembly.</summary>
@@ -364,6 +409,9 @@ namespace OpenSquare.Tests
             if (navigationHost != null) Object.DestroyImmediate(navigationHost);
             if (calendarWorld != null && calendarWorld.IsCreated) calendarWorld.Dispose();
             calendarWorld = null;
+            if (toolHost != null) Object.DestroyImmediate(toolHost);
+            WeatherReport.Clear();
+            HudLayout.Closed(WeatherForecastPanel.PanelId);
             if (panel != null) Object.DestroyImmediate(panel);
             if (target != null) { target.Release(); Object.DestroyImmediate(target); }
             Translations.Use(Translations.English, null);
