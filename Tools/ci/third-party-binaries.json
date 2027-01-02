@@ -1,5 +1,5 @@
 {
-  "comment": "The precompiled libraries under Assets/, with the NuGet package they come from, its version and the file's SHA-256 (issue #1019). Tools/ci/check_third_party.py compares this list with the files and with the LibGit2Sharp version in the test project; docs/CI.md, \"Updating third-party binaries\", says how to replace one.",
+  "comment": "The precompiled libraries and the fonts under Assets/, with the NuGet package or the GitHub release they come from, its version and the file's SHA-256 (issue #1019). Tools/ci/check_third_party.py compares this list with the files and with the LibGit2Sharp version in the test project; docs/CI.md, \"Updating third-party binaries\", says how to replace one.",
   "binaries": [
     {
       "path": "Assets/Plugins/LibGit2Sharp/LibGit2Sharp.dll",
@@ -54,6 +54,60 @@
       "package": "System.Runtime.CompilerServices.Unsafe",
       "version": "6.0.0",
       "sha256": "01748200f2400c742aa689f1f5101bd6298efdfd92c00c18f4fa473847235ba9"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansArabic-Regular.ttf",
+      "package": "notofonts/arabic",
+      "version": "2.013",
+      "sha256": "bd86ca02f087d7f3c3788ba458fb6b73744c7639ed276b8d870dba6def6c40d0"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansBengali-Regular.ttf",
+      "package": "notofonts/bengali",
+      "version": "3.011",
+      "sha256": "5dceda02816fece18ea6796f474f5d3170f1d862f21b1e809cdc94b1caa4b6ec"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansDevanagari-Regular.ttf",
+      "package": "notofonts/devanagari",
+      "version": "2.007",
+      "sha256": "9c7d935139ea6a1e6ad9dbac4f6d27ece1e04bca8123c8888d00a0f9df4724cd"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansHebrew-Regular.ttf",
+      "package": "notofonts/hebrew",
+      "version": "3.001",
+      "sha256": "04272f5600d0ec816d31d0df73b23aa8d3501ea359ebe820da31c11ffcf00853"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansJP-Regular.otf",
+      "package": "notofonts/noto-cjk",
+      "version": "Sans2.004",
+      "sha256": "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansKR-Regular.otf",
+      "package": "notofonts/noto-cjk",
+      "version": "Sans2.004",
+      "sha256": "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansSC-Regular.otf",
+      "package": "notofonts/noto-cjk",
+      "version": "Sans2.004",
+      "sha256": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansTC-Regular.otf",
+      "package": "notofonts/noto-cjk",
+      "version": "Sans2.004",
+      "sha256": "5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537"
+    },
+    {
+      "path": "Assets/ThirdParty/NotoFonts/Resources/OpenSquareFonts/NotoSansThai-Regular.ttf",
+      "package": "notofonts/thai",
+      "version": "2.002",
+      "sha256": "d4303fe9c63ebb72759ca8b6d2040c8ae81689f7d08d7b91c656154382b49313"
     }
   ]
 }

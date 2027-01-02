@@ -7,12 +7,16 @@ owners.
 
 Every art, audio or font file not made for this project is listed here with its
 author, source and license. Allowed licenses: CC0, CC BY (with attribution here).
-One exception, decided for #1165: the Noto Emoji images of the picture code,
-under the Apache License 2.0. No Asset Store content.
+Exceptions: the Noto Emoji images of the picture code, under the Apache License
+2.0 (decided for #1165), and fonts under the SIL Open Font License 1.1 (#1997).
+No Asset Store content.
 
 | File or folder | Author | Source | License |
 | --- | --- | --- | --- |
 | `Assets/StreamingAssets/SessionCode/pictures.png` (256 Noto Emoji images, scaled to 64 pixels and put in one atlas by `Tools/sessioncode/build_pictures.py`: the multiplayer picture code, #1165) | Google LLC and the Noto Emoji contributors | https://github.com/googlefonts/noto-emoji at commit 41e31b110b4eb929dffb410264694a06205b7ad7 | Apache-2.0, text in `NotoEmoji/LICENSE.txt` |
+| `NotoFonts/Resources/OpenSquareFonts/NotoSansArabic-Regular.ttf` (2.013), `NotoSansBengali-Regular.ttf` (3.011), `NotoSansDevanagari-Regular.ttf` (2.007), `NotoSansHebrew-Regular.ttf` (3.001), `NotoSansThai-Regular.ttf` (2.002): the interface's letters in those languages, unchanged, the unhinted files of each release (#1997) | The Noto Project Authors | https://github.com/notofonts/arabic, `/bengali`, `/devanagari`, `/hebrew`, `/thai` | OFL-1.1, text in `NotoFonts/LICENSE.txt` |
+| `NotoFonts/Resources/OpenSquareFonts/NotoSansJP-Regular.otf`, `NotoSansKR-Regular.otf`, `NotoSansSC-Regular.otf`, `NotoSansTC-Regular.otf` (Sans2.004, unchanged, #1997) | Adobe | https://github.com/notofonts/noto-cjk, `Sans/SubsetOTF` | OFL-1.1, text in `NotoFonts/LICENSE.txt` |
+| `NotoFonts/Resources/OpenSquareFonts/LanguageNames.ttf` (40 letters of the fonts above, joined into one by `Tools/fonts/build_language_names.py`, #1997) | The Noto Project Authors and Adobe | the fonts above | OFL-1.1, text in `NotoFonts/LICENSE.txt` |
 
 ## Sounds and music
 

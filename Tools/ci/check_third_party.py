@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the precompiled libraries against Tools/ci/third-party-binaries.json (issue #1019; docs/CI.md, "Updating third-party binaries").
+"""Checks the precompiled libraries and the fonts against Tools/ci/third-party-binaries.json (issue #1019; docs/CI.md, "Updating third-party binaries").
 
     python3 Tools/ci/check_third_party.py
 
@@ -65,7 +65,7 @@ def main():
         print(p)
     if found:
         return 1
-    print("%d precompiled libraries match their listed SHA-256." % len(binaries))
+    print("%d precompiled libraries and fonts match their listed SHA-256." % len(binaries))
     return 0
 
 
