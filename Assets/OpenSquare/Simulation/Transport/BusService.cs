@@ -3365,11 +3365,12 @@ namespace OpenSquare.Simulation.Transport
                         b.Write(run.LegStart);
                         b.Write(run.DwellSeconds);
                         b.Write(run.FromDepot);
-                        b.Write(run.Lane);
+                        b.Write(run.Lane); // also of one on its way: where it set off from, for who stands behind it (InRow)
                         b.Write(LaneKeyOf(run.Lane));
                         b.Write(run.Distance);
-                        b.Write(run.NextLane);
-                        b.Write(LaneKeyOf(run.NextLane));
+                        int bound = run.Agent >= 0 ? run.NextLane : -1; // one that stands goes nowhere: what is left of its last leg depends on whether the lines were built again since
+                        b.Write(bound);
+                        b.Write(LaneKeyOf(bound));
                         b.Write(run.NextDistance);
                         b.Write(run.Load.Riders.Count);
                         foreach (Rider r in run.Load.Riders) b.Write(index[r]);

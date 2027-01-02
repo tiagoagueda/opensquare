@@ -449,7 +449,29 @@ namespace OpenSquare.Tests
             Assert.That(finishedB, Is.EqualTo(finishedA));
             Assert.That(loaded.Stats.RidersArrived, Is.EqualTo(buses.Stats.RidersArrived));
             Assert.That(loaded.Stats.StopCalls, Is.EqualTo(buses.Stats.StopCalls));
-            Assert.That(WorldSaver.StateHash(b.Em), Is.EqualTo(WorldSaver.StateHash(a.Em)), "the loaded game went on exactly like the original");
+            Assert.That(Differing(a, b), Is.Empty, "the loaded game went on exactly like the original");
+        }
+
+        // The saved sections in which two worlds differ, and where: a hash alone says nothing of what went wrong.
+        static List<string> Differing(TrafficTestWorld a, TrafficTestWorld b)
+        {
+            var result = new List<string>();
+            List<SaveChunk> x = a.Save(), y = b.Save();
+            foreach (SaveChunk c in x)
+            {
+                SaveChunk d = y.Find(o => o.Id == c.Id);
+                if (d == null) { result.Add($"{c.Id}: only in the first"); continue; }
+                int at = 0, n = math.min(c.Data.Length, d.Data.Length);
+                while (at < n && c.Data[at] == d.Data[at]) at++;
+                if (at < n || c.Data.Length != d.Data.Length) result.Add($"{c.Id}: from byte {at} of {c.Data.Length} and {d.Data.Length}");
+            }
+
+            foreach (SaveChunk d in y)
+            {
+                if (!x.Exists(o => o.Id == d.Id)) result.Add($"{d.Id}: only in the second");
+            }
+
+            return result;
         }
 
         /// <summary>One bus line between two stops on a street, run until a bus is on its way with riders and people wait.</summary>
