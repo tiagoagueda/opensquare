@@ -314,9 +314,10 @@ namespace OpenSquare.UI
         /// <summary>
         /// How much lower the road's search takes the ground than the
         /// generator's managed code gives it, metres: the drawn tiles come from
-        /// Burst, which rounds differently and can be up to 12 cm lower on steep
-        /// ground (docs/TESTING.md), so ground the search calls dry is dry on
-        /// the tiles too.
+        /// Burst, which rounds differently (docs/TESTING.md). The two are mostly a
+        /// few cm apart, but up to 92 cm has been measured (#1630), more than this
+        /// margin. Road the search calls dry is still dry on the tiles, as it
+        /// also stays <see cref="OutsideRoadPlan.DryHeight"/> above the sea.
         /// </summary>
         public const double TileHeightMargin = 0.15;
 

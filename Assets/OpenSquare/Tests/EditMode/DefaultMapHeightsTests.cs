@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.UI;
 using Unity.Mathematics;
@@ -59,6 +60,35 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(worst, Is.LessThan(0.5f), $"worst at {worstAt}");
+        }
+
+        [Test]
+        public void TheTilesAreNeverSoFarBelowTheManagedHeightThatTheRoadSearchsDryGroundIsWet()
+        {
+            // The two paths round apart (#1630: 92 cm seen on seed 99, sea 0.3, 12 km, 16 m cells). The road to the
+            // outside is searched on the managed heights, DryHeight above the sea; this measures what the tiles do.
+            MapDefinition d = MapDefinition.Create(12000f, 12000f, 16f);
+            ProceduralSettings s = ProceduralSettings.Default(99);
+            s.SeaShare = 0.3f;
+            var source = new ProceduralHeightSource(s);
+            using var map = new TerrainMap(d, source);
+            double sum = 0, lowest = 0;
+            int count = 0;
+            float2 lowestAt = default;
+            for (int z = 0; z < d.SamplesZ; z += 9)
+            {
+                for (int x = 0; x < d.SamplesX; x += 9)
+                {
+                    float2 at = d.Min + new float2(x, z) * d.CellSize;
+                    float off = map.BaseHeightAt(at) - source.HeightAt(d, at);
+                    sum += math.abs(off);
+                    count++;
+                    if (off < lowest) { lowest = off; lowestAt = at; }
+                }
+            }
+
+            TestContext.WriteLine($"mean {sum / count:0.000} m, lowest tile {lowest:0.000} m at {lowestAt}");
+            Assert.That(-lowest, Is.LessThan(OutsideRoadPlan.DryHeight - MapCreation.TileHeightMargin), $"at {lowestAt}");
         }
 
         /// <summary>The generator before layouts (1443942a), unchanged: do not edit.</summary>
