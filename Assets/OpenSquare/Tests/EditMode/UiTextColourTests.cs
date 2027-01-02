@@ -153,13 +153,13 @@ namespace OpenSquare.Tests
             yield return ("faint", new[] { Label("os-faint") });
             yield return ("dim", new[] { Label("os-note") });
             yield return ("dim", new[] { Label("os-h3") });
-            yield return ("danger", new[] { Label("os-error") });
+            yield return ("danger-text", new[] { Label("os-error") });
             yield return ("faint", new[] { Label("os-version") });
             yield return ("warn", new[] { Label("os-keys-clash") });
-            yield return ("danger", new[] { Box("os-row"), Label("os-econ-cell", "os-econ-bad") });
+            yield return ("danger-text", new[] { Box("os-row"), Label("os-econ-cell", "os-econ-bad") });
             yield return ("on", new[] { Box("os-row"), Label("os-econ-cell", "os-econ-good") });
             // The balance and the approval in the status bar.
-            yield return ("danger", new[] { Button("os-stat", "os-stat-button"), Label("os-stat-value", "os-econ-bad") });
+            yield return ("danger-text", new[] { Button("os-stat", "os-stat-button"), Label("os-stat-value", "os-econ-bad") });
             yield return ("on", new[] { Button("os-stat", "os-stat-button"), Label("os-stat-value", "os-econ-good") });
         }
 
@@ -280,7 +280,7 @@ namespace OpenSquare.Tests
                 {
                     Rgb under = Value(tokens[ground], city);
                     // Words at 4.5 to 1; the signal colours, mostly bold figures and marks, at 3 to 1.
-                    foreach ((string name, float least) in new[] { ("text", 4.5f), ("dim", 4.5f), ("faint", 4.5f), ("warn", 3f), ("danger", 3f), ("on", 3f), ("info", 3f), ("accent", 3f) })
+                    foreach ((string name, float least) in new[] { ("text", 4.5f), ("dim", 4.5f), ("faint", 4.5f), ("danger-text", 4.5f), ("warn", 3f), ("danger", 3f), ("on", 3f), ("info", 3f), ("accent", 3f) })
                     {
                         float ratio = Rgb.Contrast(Value(tokens[name], under), under);
                         if (ratio < least) problems.Add($"{palette ?? "normal"}: {name} on {ground} {ratio:0.00}, under {least}");
@@ -292,6 +292,55 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        // Rules that keep the plain danger colour: they colour marks, never words.
+        static readonly string[] MarkRules = { "os-icon", "os-trend-down", "os-importance-critical" };
+
+        [Test]
+        public void RedWordsUseTheTextShade()
+        {
+            List<string> plain = Game()
+                .Where(r => r.Properties.TryGetValue("color", out string c) && c == Token("danger") && r.Parts.Length > 0)
+                .Select(r => r.Parts.Last().classes)
+                .Where(classes => !classes.Any(MarkRules.Contains))
+                .Select(classes => "." + string.Join(".", classes)).ToList();
+            Assert.That(plain, Is.Empty, "text takes --os-danger-text: " + string.Join(" ", plain));
+        }
+
+        [Test]
+        public void TheRedOfWordsIsToldApartFromGoodAndWarning()
+        {
+            List<Rule> rules = Game();
+            foreach (string palette in PaletteClasses)
+            {
+                Dictionary<string, string> tokens = Tokens(rules, palette);
+                // As seen by the eyes the palette is for (Machado and others, 2009, full strength).
+                double[] eyes = palette == "os-pal-deuteranopia" ? new[] { 0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881 }
+                    : palette == "os-pal-protanopia" ? new[] { 0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998 }
+                    : palette == "os-pal-tritanopia" ? new[] { 1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900 }
+                    : new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+                double[] red = Lab(Value(tokens["danger-text"], Rgb.Hex(0)), eyes);
+                foreach (string other in new[] { "on", "warn" })
+                {
+                    double[] o = Lab(Value(tokens[other], Rgb.Hex(0)), eyes);
+                    double apart = Math.Sqrt(Enumerable.Range(0, 3).Sum(i => (red[i] - o[i]) * (red[i] - o[i])));
+                    Assert.That(apart, Is.GreaterThan(20.0), $"{palette ?? "normal"}: danger-text against {other}");
+                }
+            }
+        }
+
+        /// <summary>CIELAB of a colour seen through a 3x3 matrix over linear red, green and blue.</summary>
+        static double[] Lab(Rgb colour, double[] m)
+        {
+            static double Linear(float c) => c <= 0.03928f ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            static double F(double t) => t > 0.008856 ? Math.Pow(t, 1.0 / 3.0) : 7.787 * t + 16.0 / 116.0;
+            double[] seen = { Linear(colour.R), Linear(colour.G), Linear(colour.B) };
+            double[] c = Enumerable.Range(0, 3).Select(i => Math.Min(1.0, Math.Max(0.0, m[3 * i] * seen[0] + m[3 * i + 1] * seen[1] + m[3 * i + 2] * seen[2]))).ToArray();
+            double x = (0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047;
+            double y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            double z = (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883;
+            return new[] { 116 * F(y) - 16, 500 * (F(x) - F(y)), 200 * (F(y) - F(z)) };
         }
 
         [Test]

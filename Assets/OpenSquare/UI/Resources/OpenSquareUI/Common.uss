@@ -29,7 +29,7 @@
     --os-danger-bg: #33201E;
     --os-danger-dark: #4A2620;
     --os-danger-darker: #4A1E1A;
-    --os-danger-text: #F3A79B;
+    --os-danger-text: #F08374;
     --os-white: #FFFFFF;
     --os-black: #000000;
     --os-tint: rgba(255, 255, 255, 0.06);
@@ -92,6 +92,7 @@
     --os-info: #CC79A7;
     --os-warn: #F0E442;
     --os-danger: #D55E00;
+    --os-danger-text: #F57C30;
     --os-chart-1: #0072B2;
     --os-chart-2: #E69F00;
     --os-chart-3: #009E73;
@@ -108,6 +109,7 @@
     --os-info: #8FA8FF;
     --os-warn: #FFD166;
     --os-danger: #FF4D6D;
+    --os-danger-text: #FF6E86;
     --os-chart-1: #E63946;
     --os-chart-2: #1B1B6B;
     --os-chart-3: #FFB3C1;
@@ -155,7 +157,7 @@
     --os-danger-bg: #2A0000;
     --os-danger-dark: #3A0A0A;
     --os-danger-darker: #3A0A0A;
-    --os-danger-text: #FFB3AA;
+    --os-danger-text: #FF8A80;
     --os-tint: rgba(255, 255, 255, 0.15);
     --os-tint-line: rgba(255, 255, 255, 0.5);
     --os-accent-tint: rgba(255, 212, 0, 0.25);
@@ -274,7 +276,10 @@
     color: var(--os-dim);
 }
 .os-root .unity-button.os-quiet:hover { color: var(--os-text); background-color: var(--os-tint); }
-.os-root .unity-button.os-danger { color: var(--os-danger); }
+/* Red words take the text shade of the danger colour, 4.5:1 on a panel in every palette; bars, icons and grounds
+   keep --os-danger (#1984). */
+.os-root .unity-button.os-danger { color: var(--os-danger-text); }
+.os-root .unity-button.os-danger > .os-icon { color: var(--os-danger); }
 
 /* Segmented choice: a row of buttons where one is selected. */
 .os-segmented { flex-direction: row; flex-wrap: wrap; }
@@ -425,7 +430,7 @@
 .os-footer { flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 12px; flex-shrink: 0; }
 .os-root .unity-button.os-big { font-size: 18px; padding: 10px 26px; }
 
-.os-error { color: var(--os-danger); white-space: normal; }
+.os-error { color: var(--os-danger-text); white-space: normal; }
 .os-note { color: var(--os-dim); white-space: normal; font-size: 13px; }
 
 .os-empty {

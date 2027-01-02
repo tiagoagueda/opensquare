@@ -45,6 +45,7 @@
 .os-trend-label { font-size: 11px; margin-left: 1px; }
 .os-trend-up { color: var(--os-on); }
 .os-trend-down { color: var(--os-danger); }
+.os-trend-down > .os-trend-label { color: var(--os-danger-text); }
 /* Demand for homes, shops, offices and industry: an icon and a thin bar each. */
 .os-root .unity-button.os-demand { flex-direction: row; align-items: center; padding: 2px 6px; }
 .os-demand-item { flex-direction: row; align-items: center; margin-right: 8px; }
@@ -109,7 +110,7 @@
 .os-cursor-line { color: var(--os-text); white-space: nowrap; }
 .os-cursor-readout > .os-cursor-line { color: var(--os-dim); }
 .os-cursor-cost { margin-top: 2px; }
-.os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger); }
+.os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger-text); }
 /* M12 w4 T: a gravity line that runs uphill or too steep (#413) */
 .os-cursor-warn > .os-cursor-line { color: var(--os-warn); }
 /* M12 w5 T: what to do and the keys, last on the card and quieter; the hint line above the toolbar is gone (#463).

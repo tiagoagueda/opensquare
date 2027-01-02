@@ -31,12 +31,13 @@
 .os-pending { padding: 1px 4px 1px 26px; border-radius: 5px; background-color: var(--os-panel-2); }
 .os-politics-card .os-pending { padding-left: 4px; }
 .os-forecast-pass { color: var(--os-on); }
-.os-forecast-fail { color: var(--os-danger); }
+.os-forecast-fail { color: var(--os-danger-text); }
+.os-icon.os-forecast-fail { color: var(--os-danger); }
 .os-felt { align-items: center; }
 .os-felt-topic { align-items: center; margin-right: 10px; }
 .os-felt-arrow { width: 11px; height: 11px; }
 .os-stat.os-politics-good { color: var(--os-on); }
-.os-stat.os-politics-bad { color: var(--os-danger); }
+.os-stat.os-politics-bad { color: var(--os-danger-text); }
 
 /* Team panel (UI/Politics/TeamHud): the politics box, one card per office. */
 .os-team { width: 440px; }
@@ -158,7 +159,8 @@
 .os-econ-right { flex-grow: 1; }
 .os-econ-strong { -unity-font-style: bold; }
 .os-econ-good { color: var(--os-on); }
-.os-econ-bad { color: var(--os-danger); }
+.os-econ-bad { color: var(--os-danger-text); }
+.os-econ-bad > .os-icon { color: var(--os-danger); }
 .os-root .unity-button.os-econ-small { width: 26px; height: 24px; margin: 0 2px; }
 .os-root .unity-button.os-econ-small > .os-icon { width: 14px; height: 14px; }
 .os-root .unity-button.os-econ-offer { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 3px 9px; }
@@ -486,7 +488,8 @@
 .os-tr-head { align-items: center; margin-top: 8px; }
 .os-tr-chip { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); }
 .os-tr-chip-value { font-size: 13px; margin-left: 4px; }
-.os-tr-chip.os-tr-bad { border-color: var(--os-danger); color: var(--os-danger); }
+.os-tr-chip.os-tr-bad { border-color: var(--os-danger); color: var(--os-danger-text); }
+.os-tr-chip.os-tr-bad > .os-icon { color: var(--os-danger); }
 .os-tr-bars { align-items: flex-end; justify-content: space-around; margin-top: 4px; }
 .os-tr-month { align-items: center; }
 .os-tr-pair { align-items: flex-end; }
@@ -536,7 +539,8 @@
 .os-fc-value { font-size: 12px; margin-left: 4px; }
 .os-fc-warnings, .os-fc-season { margin-top: 6px; }
 .os-fc-warning { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-warn); color: var(--os-warn); }
-.os-fc-warning.os-fc-danger { border-color: var(--os-danger); color: var(--os-danger); }
+.os-fc-warning.os-fc-danger { border-color: var(--os-danger); color: var(--os-danger-text); }
+.os-fc-warning.os-fc-danger > .os-icon { color: var(--os-danger); }
 .os-fc-warning.os-fc-ok { border-color: var(--os-line); color: var(--os-on); }
 .os-fc-strip { margin-top: 8px; align-items: flex-start; }
 .os-fc-hour { flex-grow: 1; flex-basis: 0; min-width: 0; align-items: center; }
@@ -723,7 +727,7 @@
 }
 /* M12 E: scenario objectives in the same card (NextGoalsHud): met ones dim, missed ones in the warning colour. */
 .os-objective-met .os-goals-text { color: var(--os-dim); }
-.os-objective-failed .os-goals-text { color: var(--os-danger); }
+.os-objective-failed .os-goals-text { color: var(--os-danger-text); }
 .os-root .os-highlight { border-width: 2px; border-color: var(--os-accent); }
 .os-root .unity-button.os-highlight,
 .os-root .unity-button.os-tool.os-highlight,
@@ -739,7 +743,7 @@
 .os-plugin-panel-text { white-space: normal; margin-top: 2px; margin-bottom: 2px; }
 .os-plugin-panel-row { margin-top: 3px; margin-bottom: 3px; }
 .os-root .unity-button.os-plugin-panel-button { margin-top: 4px; flex-direction: row; align-items: center; justify-content: center; }
-.os-plugin-panel-error { margin-top: 6px; color: var(--os-danger); }
+.os-plugin-panel-error { margin-top: 6px; color: var(--os-danger-text); }
 .os-plugin-separator { height: 1px; margin-top: 6px; margin-bottom: 6px; background-color: var(--os-line); }
 .os-plugin-bar {
     height: 8px;
@@ -754,7 +758,7 @@
 .os-plugin-bar-fill.os-plugin-tone-bad { background-color: var(--os-danger); }
 .os-stat-value.os-plugin-tone-good { color: var(--os-on); }
 .os-stat-value.os-plugin-tone-warning { color: var(--os-warn); }
-.os-stat-value.os-plugin-tone-bad { color: var(--os-danger); }
+.os-stat-value.os-plugin-tone-bad { color: var(--os-danger-text); }
 
 /* HUD slots (issue #454, UI/Hud/HudLayout.cs): where a panel placed in a slot sits.
    After the panels' own anchors, so a panel moved into a slot takes the slot's place. */
@@ -893,7 +897,7 @@
 .os-compare-cell { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-right; font-size: 13px; }
 .os-root .unity-button.os-compare-head { flex-grow: 1; flex-basis: 0; margin: 0; padding: 2px 0; -unity-text-align: middle-right; font-size: 12px; white-space: normal; }
 .os-compare-best { color: var(--os-on); }
-.os-compare-worst { color: var(--os-danger); }
+.os-compare-worst { color: var(--os-danger-text); }
 
 /* M13 w4 D3: the meteor tool's preview of the body, the crater and the danger radius (#840) */
 .os-disaster-preview { margin: 4px 0; }
