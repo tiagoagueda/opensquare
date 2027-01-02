@@ -3200,6 +3200,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | --- | --- |
 | `expect-shown name` / `expect-hidden name` | The named element (or `.class`) is shown, or is not |
 | `key-until Key name [n]` | Press the key, up to n times (3), until the element is shown |
+| `expect-paused` | The game is paused |
 | `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
 | `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |

@@ -37,6 +37,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePauseMenuHoldsBackEveryKeyThatChangesTheGame()
+        {
+            // #1995: Space, the speed keys, people, the lenses, undo, Enter and the tools wait behind the menu.
+            foreach (string id in new[]
+                     {
+                         KeyIds.Pause, KeyIds.Faster, KeyIds.Slower, KeyIds.RunUntil, KeyIds.CalendarPace, KeyIds.People,
+                         KeyIds.Lens1, KeyIds.Lens4, KeyIds.Undo, KeyIds.Confirm, KeyIds.SearchTools, KeyIds.PhotoMode,
+                         KeyIds.RoadBulldoze, KeyIds.ToolZoning,
+                     })
+            {
+                Assert.That(KeyMap.ActsUnderPauseMenu(id), Is.False, id);
+            }
+
+            // The menu's own key still closes it, and the game can still be saved, loaded and photographed.
+            foreach (string id in new[] { KeyIds.Menu, KeyIds.QuickSave, KeyIds.QuickLoad, KeyIds.Screenshot })
+            {
+                Assert.That(KeyMap.ActsUnderPauseMenu(id), Is.True, id);
+            }
+        }
+
+        [Test]
         public void EditorPricingIsNoKeyOfThePlayers()
         {
             // Issue #1809: F9 made everything free in any city; it is the developer's, behind a start switch.

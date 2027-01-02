@@ -536,7 +536,7 @@ namespace OpenSquare.UI
             {
                 // Keep the game paused: the space bar must not start the city under a posed shot.
                 // A cinematic path may let it run while it plays.
-                GameSpeed.Paused = !(CinematicCamera.IsPlaying && CinematicCamera.CityRuns);
+                GameSpeed.Paused = ToolCoordinator.MenuOpen || !(CinematicCamera.IsPlaying && CinematicCamera.CityRuns);
                 if (m_AutoFocus && m_Dof != null)
                 {
                     UpdateFocus();

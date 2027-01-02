@@ -291,7 +291,7 @@ namespace OpenSquare.Presentation.Tools
             if (KeyInput.Pressed(KeyIds.TerrainFlatten, keyboard)) Select(TerraformOperation.Flatten);
             if (KeyInput.Pressed(KeyIds.TerrainSmooth, keyboard)) Select(TerraformOperation.Smooth);
             if (KeyInput.Pressed(KeyIds.TerrainRestore, keyboard)) Select(TerraformOperation.Restore);
-            if (m_EditorSwitch && keyboard.f9Key.wasPressedThisFrame) CommandQueue.Enqueue(new SwitchEditorPricingCommand(!GameSession.IsScenarioEditor));
+            if (m_EditorSwitch && !ToolCoordinator.MenuOpen && keyboard.f9Key.wasPressedThisFrame) CommandQueue.Enqueue(new SwitchEditorPricingCommand(!GameSession.IsScenarioEditor));
 
             m_HasHover = false;
             if (!m_Active || !MapSession.HasMap)

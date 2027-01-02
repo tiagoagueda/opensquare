@@ -143,7 +143,7 @@ namespace OpenSquare.Presentation.Tools
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard == null || !keyboard.backquoteKey.wasPressedThisFrame || !ToolCoordinator.PlainKeys(keyboard)) return;
+            if (keyboard == null || ToolCoordinator.MenuOpen || !keyboard.backquoteKey.wasPressedThisFrame || !ToolCoordinator.PlainKeys(keyboard)) return;
             Mouse mouse = Mouse.current;
             World world = World.DefaultGameObjectInjectionWorld;
             Camera camera = Camera.main;

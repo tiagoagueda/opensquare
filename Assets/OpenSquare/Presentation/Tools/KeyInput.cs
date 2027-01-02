@@ -19,7 +19,7 @@ namespace OpenSquare.Presentation.Tools
         public static bool Pressed(string id, Keyboard keyboard = null)
         {
             keyboard ??= Keyboard.current;
-            if (keyboard == null) return false;
+            if (keyboard == null || HeldBack(id)) return false;
             KeyAction action = KeyMap.Find(id);
             if (action == null) return false;
             KeyChord chord = KeyBindings.Current.ChordOf(action);
@@ -33,12 +33,15 @@ namespace OpenSquare.Presentation.Tools
         public static bool Held(string id, Keyboard keyboard = null)
         {
             keyboard ??= Keyboard.current;
-            if (keyboard == null) return false;
+            if (keyboard == null || HeldBack(id)) return false;
             KeyAction action = KeyMap.Find(id);
             if (action == null) return false;
             KeyChord chord = KeyBindings.Current.ChordOf(action);
             return !chord.IsEmpty && Modifiers(keyboard, chord, action.AnyShift) && TryKey(chord.Key, out Key key) && keyboard[key].isPressed;
         }
+
+        // The pause menu holds the game (#1995).
+        static bool HeldBack(string id) => ToolCoordinator.MenuOpen && !KeyMap.ActsUnderPauseMenu(id);
 
         static bool Modifiers(Keyboard keyboard, KeyChord chord, bool anyShift) =>
             keyboard.ctrlKey.isPressed == chord.Ctrl &&
