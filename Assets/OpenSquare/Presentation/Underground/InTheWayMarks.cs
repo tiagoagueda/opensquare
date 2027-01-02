@@ -11,8 +11,8 @@ namespace OpenSquare.Presentation.Underground
 {
     /// <summary>
     /// Shows where something below ground is in the way of a landmark or a building about to be placed (#1688), or of a
-    /// tunnel about to be dug (#2006): a red ring on the ground over each place where they meet, and, with the
-    /// underground view on, the pieces in the way themselves in red. Drawn for a frame at a time by the tool that found them.
+    /// tunnel about to be dug (#2006): a red ring on the ground over each place where they meet, seen through the building
+    /// that stands on it, and, with the underground view on, the pieces in the way themselves in red. Drawn for a frame at a time by the tool that found them.
     /// </summary>
     public sealed class InTheWayMarks
     {
@@ -40,13 +40,14 @@ namespace OpenSquare.Presentation.Underground
             }
 
             m_Builder.ToMesh(m_Rings);
-            Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Bad)), m_Rings, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
-            if (UndergroundView.Mode == UndergroundViewMode.Off) return;
-
+            // A tunnel meets a building under its floor: the walls would hide a ring that is only drawn where nothing is in front.
             if (m_Red == null) m_Red = new Material(Resources.Load<Shader>("Shaders/Underground")) { name = "In the way below ground" };
             m_Red.SetColor(s_BaseColour, ViewColours.Of(ViewTone.Bad));
-            if (m_Cube == null) m_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var red = new RenderParams(m_Red);
+            Graphics.RenderMesh(red, m_Rings, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+            if (UndergroundView.Mode == UndergroundViewMode.Off) return;
+
+            if (m_Cube == null) m_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             foreach (InTheWay c in clashes)
             {
                 foreach (UndergroundVolume v in c.Volumes)

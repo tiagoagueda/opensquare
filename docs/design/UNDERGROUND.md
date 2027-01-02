@@ -196,7 +196,7 @@ moved, and the length and price of the lines that can):
     in the way below ground."). A widened stretch of a railway tunnel where a
     burning train stops is called its rescue platforms, not a station. The tool shows it before the click: a red ring
     on the ground over each place where they meet and, in the underground view,
-    the pieces in the way in red (`InTheWayMarks`): the props menu's tools, a
+    the pieces in the way in red (`InTheWayMarks`; the ring is seen through a building on it): the props menu's tools, a
     copy or a blueprint held, and the service tool with its rows. A landmark's
     card has an eye button that goes there.
   - *The same marks for a tunnel being drawn (#2006).* Where a tunnel about to be
