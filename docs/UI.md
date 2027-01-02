@@ -3003,6 +3003,36 @@ any text cached until its figure changes. The HUD does both, and rebuilds
 only its dock and the two painting legends in place; the pause menu writes
 its settings page again.
 
+**Fonts** (#1997). The interface's own font is the one of Unity's default
+theme (`Theme.tss` imports it), a version of Inter called NotInter. It has the
+Latin, Greek and Cyrillic letters, Vietnamese included, and none of Arabic,
+Persian, Hebrew, Hindi, Bengali, Thai, Chinese, Japanese or Korean.
+`Core/Localization/LanguageScript.cs` says what each language needs, and
+`UI/Common/LanguageFonts.cs` loads that one Noto font from
+`Assets/ThirdParty/NotoFonts` when the language is chosen, at the start or
+while the game runs. It is asked only for letters the own font lacks; after it
+come the fonts of the player's computer, as before. A font that is missing
+changes nothing else.
+
+- Chinese (simplified and traditional), Japanese and Korean have a font each:
+  they draw many of the same characters differently.
+- Arabic, Persian, Hebrew, Hindi, Bengali and Thai are drawn by Unity's
+  Advanced Text Generator, which joins letters, orders and places vowel signs,
+  mixes directions and breaks Thai lines; the standard generator does none of
+  that. All other languages keep the standard one. The advanced one needs
+  `m_EnableAdvancedText` in `ProjectSettings/UIToolkitProjectSettings.asset`
+  (for the editor) and a `PanelSettings` asset that holds Unity's text data
+  (for the build): `Resources/OpenSquareUI/Panel.asset`, which `Ui.Panel`
+  copies. A panel made with `CreateInstance` has no such data in a built game.
+- Arabic, Persian and Hebrew text runs from right to left; the layout is not
+  mirrored (#775).
+- The settings' list writes each language's name in its own letters, from a
+  font of 40 letters that is always loaded. After changing a name in
+  `KnownLanguages.cs`, run `Tools/fonts/build_language_names.py`.
+- A new language with other letters needs its font in that folder, a line in
+  `LanguageScript.Of`, the font's line in `CREDITS.md` and
+  `Tools/ci/third-party-binaries.json`, and a picture in `languages.hud`.
+
 Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
@@ -3239,6 +3269,7 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `status.hud` | the status bar and what its pieces open: the Treasury, the statistics, the residents, the weather forecast, the music player, the news and the rename dialog; toasts and advisor cards (made with `notify`) |
 | `lens.hud` | the lens box with its palette; the traffic, zoning and noise lenses with their legends; each layer; the minimap; a lens following a tool |
 | `pause.hud` | the pause menu |
+| `languages.hud` | the HUD and the treasury in each language with letters of its own (Arabic, Persian, Hebrew, Hindi, Bengali, Thai, Japanese, Korean, both Chinese), and the settings' list of languages; at the first size only (#1997) |
 | `git.hud` | no picture: the git client shipped with the game clones a small local repository (`git-check`, #586) |
 | `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |

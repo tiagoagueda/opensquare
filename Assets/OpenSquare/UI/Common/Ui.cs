@@ -40,13 +40,14 @@ namespace OpenSquare.UI
             {
                 if (s_Panel == null)
                 {
-                    s_Panel = ScriptableObject.CreateInstance<PanelSettings>();
+                    s_Panel = LanguageFonts.CreatePanel();
                     s_Panel.name = "OpenSquare UI";
                     s_Panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>(ResourceFolder + "Theme");
                     s_Panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
                     s_Panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                     s_Panel.match = 1f;
                     s_Panel.clearColor = false;
+                    LanguageFonts.Choose(s_Panel, Translations.Language);
                     ApplyScale(UserSettings.Current.UiScale);
                 }
 
@@ -208,6 +209,8 @@ namespace OpenSquare.UI
                 if (IsTextInput(e.target as VisualElement)) ToolCoordinator.TextInputActive = false;
             }, TrickleDown.TrickleDown);
             TrackForRetranslation(root);
+            LanguageFonts.ApplyTo(root);
+            root.RegisterCallback<AttachToPanelEvent>(_ => LanguageFonts.ApplyTo(root)); // shown again after every document was hidden: a new panel
             return root;
         }
 
@@ -502,14 +505,16 @@ namespace OpenSquare.UI
         /// choices). The names are shown as given. The menu's dark look is in
         /// <c>Theme.tss</c>, as for every dropdown. <paramref name="hover"/>
         /// gives a choice's tooltip (a language's share translated, #1509), shown
-        /// on greyed choices too; null or empty for none.
+        /// on greyed choices too; null or empty for none. <paramref name="languageNames"/>:
+        /// the choices are languages' own names, in any script (#1997).
         /// </summary>
         public static Button Dropdown(IReadOnlyList<(string name, bool enabled)> choices, Func<int> get, Action<int> set,
-            Func<int, string> hover = null)
+            Func<int, string> hover = null, bool languageNames = false)
         {
             var field = Plain(new Button());
             field.AddToClassList("os-dropdown");
             var label = Raw(string.Empty, "os-grow");
+            if (languageNames) LanguageFonts.ShowNames(label);
             field.Add(label);
             field.Add(new Icon("chevron-down").Classes("os-icon-md"));
             void Show()
@@ -539,6 +544,7 @@ namespace OpenSquare.UI
                     }
                 }
 
+                if (languageNames) LanguageFonts.ShowNames(menu.contentContainer);
                 menu.DropDown(field.worldBound, field, true);
                 if (hover != null)
                 {
@@ -722,17 +728,23 @@ namespace OpenSquare.UI
 
         static void RetranslateAll()
         {
+            bool newFont = s_Panel != null && LanguageFonts.Choose(s_Panel, Translations.Language);
+            VisualElement shown = null; // any document on screen: they share one panel
             for (int i = s_Roots.Count - 1; i >= 0; i--)
             {
                 if (s_Roots[i].TryGetTarget(out VisualElement root) && root.panel != null)
                 {
                     Retranslate(root);
+                    shown = root;
                 }
                 else if (root == null)
                 {
                     s_Roots.RemoveAt(i);
                 }
             }
+
+            LanguageFonts.ApplyTo(shown);
+            if (newFont) LanguageFonts.Redraw(shown);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

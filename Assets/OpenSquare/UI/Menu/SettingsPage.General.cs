@@ -42,7 +42,8 @@ namespace OpenSquare.UI
                 i => languages[i].Share < 0
                     ? null
                     // TRANSLATORS: A language's tooltip in the settings' language menu. {0} is a whole number from 0 to 100. Short text: keep the translation short too
-                    : Translations.T("{0} % translated", (int)Math.Floor(languages[i].Share * 100)));
+                    : Translations.T("{0} % translated", (int)Math.Floor(languages[i].Share * 100)),
+                languageNames: true);
             language.name = "language";
             // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Language", language));
