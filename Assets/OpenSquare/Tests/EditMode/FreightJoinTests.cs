@@ -275,7 +275,7 @@ namespace OpenSquare.Tests
             PlaceFreightStorageCommand between = Do(Park(60f));
             Assert.That(Of(pad).Connection, Is.EqualTo(YardConnection.Signalled));
             Do(Park(140f));   // needs no points
-            if (drawnSince) Assert.That(Do(new DrawLoadingPlaceCommand(OnTrack, 470f, 560f, -1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None)).Reason, Is.Null);
+            if (drawnSince) Assert.That(Do(new DrawLoadingPlaceCommand(OnTrack, 470f, 580f, -1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None)).Reason, Is.Null);
             Undo(between);
             Assert.That(Of(pad).Connection, Is.EqualTo(drawnSince ? YardConnection.Signalled : YardConnection.GroundFrame));
             Assert.That(Of(south).Connection, Is.EqualTo(YardConnection.Signalled));

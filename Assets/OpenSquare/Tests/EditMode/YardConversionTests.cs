@@ -491,7 +491,7 @@ namespace OpenSquare.Tests
             foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
             {
                 FreightStorage built = Em.GetComponentData<FreightStorage>(e);
-                Assert.That(built.Flags, Is.EqualTo(Of(built.Kind).Flags), $"{built.Kind}: what the tool showed");
+                Assert.That(built.Flags, Is.EqualTo(offer.Parts.Single(p => p.Declared.Store == built.Kind && p.Declared.Product == built.Product).Flags), $"{built.Kind} {built.Product}: what the tool showed");
             }
         }
 

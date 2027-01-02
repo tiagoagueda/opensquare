@@ -337,7 +337,7 @@ namespace OpenSquare.Tests
         public void AReadyMadeTerminalTurnsItsGateToTheStreet([Values("rail.freight.sidings", "rail.goods.shed")] string type, [Values(0, 90, 180, 270)] int bearing,
             [Values(RoadPresets.LocalStreet, RoadPresets.Avenue)] string street)
         {
-            float2 away = math.round(new float2(math.sin(math.radians(bearing)), math.cos(math.radians(bearing)))), along = new float2(away.y, -away.x), middle = new float2(2000f, 2000f);
+            float2 away = math.round(new float2(math.sin(math.radians(bearing)), math.cos(math.radians(bearing)))), along = new float2(away.y, -away.x), middle = float2.zero;
             Road(middle - along * 500f, middle + along * 500f, street);
             foreach (float2 off in new[] { float2.zero, new float2(0f, 55f), new float2(0f, -40f), new float2(55f, 0f), new float2(-40f, 40f) })
                 Shown(type, middle + away * (DepthOf(type) + 10f + off.y) + along * off.x, $"{bearing} degrees off {street}");
@@ -349,10 +349,10 @@ namespace OpenSquare.Tests
         [Test]
         public void AReadyMadeTerminalStandsOffABendAndAtAStreetsEnd([Values("rail.freight.sidings", "rail.goods.shed")] string type, [Values(-60f, 60f)] float bow)
         {
-            Road(new float2(1700f, 2000f), new float2(2300f, 2000f), bow: new float2(0f, bow));
-            Shown(type, new float2(2000f, 2000f + bow * 0.75f + DepthOf(type) + 20f), "at a bend");
-            Shown(type, new float2(2340f, 2000f + DepthOf(type)), "at its end");
-            Assert.That(Click(type, new float2(2000f, 2000f + bow * 0.75f - DepthOf(type) - 20f), "on the other side of it").Reason, Is.Null);
+            Road(new float2(-300f, 0f), new float2(300f, 0f), bow: new float2(0f, bow));
+            Shown(type, new float2(0f, bow * 0.75f + DepthOf(type) + 20f), "at a bend");
+            Shown(type, new float2(340f, DepthOf(type)), "at its end");
+            Assert.That(Click(type, new float2(0f, bow * 0.75f - DepthOf(type) - 20f), "on the other side of it").Reason, Is.Null);
         }
 
         [Test]
@@ -387,7 +387,7 @@ namespace OpenSquare.Tests
         [Test]
         public void AReadyMadeTerminalBesideAnotherStaysOneOfItsOwn([Values("rail.freight.sidings", "rail.goods.shed")] string type)
         {
-            Street(0f, 3000f);
+            Street(0f, 2000f);   // to the edge: no map is open
             float wide = type == "rail.goods.shed" ? 160f : 330f;
             Assert.That(Click(type, new float2(1000f, DepthOf(type) + 10f), "first").Reason, Is.Null);
             Assert.That(Click(type, new float2(1000f + wide - 20f, DepthOf(type) + 10f), "beside it").Reason, Is.Null);
