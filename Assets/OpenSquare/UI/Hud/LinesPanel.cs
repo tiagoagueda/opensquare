@@ -1408,7 +1408,7 @@ namespace OpenSquare.UI
             tag.enableRichText = false; // a player's text, shown as typed
             tag.style.backgroundColor = ToColor(colour);
             tag.style.color = UiColours.OnGround(LineColours.Dark(colour));
-            tag.style.fontSize = 11;
+            tag.AddToClassList("os-map-tag");
             tag.style.unityFontStyleAndWeight = FontStyle.Bold;
             tag.style.whiteSpace = WhiteSpace.NoWrap;
             tag.style.paddingLeft = tag.style.paddingRight = 3;

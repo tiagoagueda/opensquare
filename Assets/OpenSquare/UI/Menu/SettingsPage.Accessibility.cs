@@ -15,7 +15,7 @@ namespace OpenSquare.UI
     {
         // ---------- Accessibility ----------
 
-        static readonly (ColourPalette, string)[] PaletteChoices =
+        internal static readonly (ColourPalette, string)[] PaletteChoices =
         {
             (ColourPalette.Normal, "Normal"),
             (ColourPalette.Deuteranopia, "Deuteranopia"),
@@ -24,7 +24,7 @@ namespace OpenSquare.UI
             (ColourPalette.HighContrast, "High contrast"),
         };
 
-        static readonly (TextSize, string)[] TextSizeChoices =
+        internal static readonly (TextSize, string)[] TextSizeChoices =
         {
             (TextSize.Normal, "Normal"),
             (TextSize.Large, "Large"),
@@ -81,7 +81,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Text("Lightning glows faintly and rarely instead of flashing, and the camera cuts to a bookmark or a place instead of flying there.", "os-note"));
         }
 
-        static VisualElement Swatch(Rgb colour)
+        internal static VisualElement Swatch(Rgb colour)
         {
             var swatch = Ui.Box();
             swatch.style.width = 18;

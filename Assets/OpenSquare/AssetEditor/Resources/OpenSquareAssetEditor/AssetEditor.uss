@@ -12,7 +12,7 @@
 
 .ae-title {
     -unity-font-style: bold;
-    font-size: 16px;
+    font-size: var(--os-size-heading);
     margin-left: 8px;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .ae-big {
-    font-size: 18px;
+    font-size: var(--os-size-heading);
     -unity-font-style: bold;
     color: var(--os-accent);
 }
@@ -138,7 +138,7 @@
     border-radius: 5px;
     background-color: var(--os-overlay);
     color: var(--os-accent);
-    font-size: 13px;
+    font-size: var(--os-size-tiny);
     -unity-font-style: bold;
 }
 

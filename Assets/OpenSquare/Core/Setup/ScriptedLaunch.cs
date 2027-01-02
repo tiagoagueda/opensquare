@@ -57,6 +57,13 @@ namespace OpenSquare.Core.Setup
             FreshSettingsFlag, "-osnewmap", "-osuiscript", "-osuishot", "-osuipage", "-osdemo", "-osgraphicsprobe", PackagesFlag, ChallengeFlag,
         };
 
+        /// <summary>
+        /// True when the command line has any switch of the game's (<c>-os...</c>): a script started it, so nothing
+        /// that waits for a person, such as the first start screen (#1997), is shown.
+        /// </summary>
+        public static bool HasSwitches(string[] args) =>
+            args != null && Array.Exists(args, a => a != null && a.StartsWith("-os", StringComparison.Ordinal));
+
         /// <summary>True when a launch with these command-line arguments starts from default settings.</summary>
         public static bool UsesDefaultSettings(string[] args)
         {

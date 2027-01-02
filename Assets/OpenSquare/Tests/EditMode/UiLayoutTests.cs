@@ -281,6 +281,7 @@ namespace OpenSquare.Tests
             // whole screen, as the modal layer shows them.
             var dialogs = new List<(string name, Func<VisualElement> build)>
             {
+                ("Dialog/First start", () => FirstStartPage.Build(new UserSettings(), () => { })),
                 ("Dialog/Export scenario", () => Ui.Box("os-modal-backdrop").With(ExportScenarioPage())),
                 ("Dialog/Refused join: content", () => ModSetRefusalView.Build(ModSetRefusal.Encode(new ModSetComparison(new[]
                 {

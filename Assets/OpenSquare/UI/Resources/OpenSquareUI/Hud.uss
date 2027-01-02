@@ -18,21 +18,21 @@
     border-radius: 12px;
 }
 /* "Paused, press Space" under the top bar (#639) */
-.os-root .unity-button.os-paused-banner { margin-top: 6px; padding: 4px 18px; border-radius: 9px; border-width: 1px; border-color: var(--os-god); background-color: var(--os-overlay-strong); color: var(--os-god); font-size: 14px; -unity-font-style: bold; max-width: 70%; white-space: normal; -unity-text-align: middle-center; }
+.os-root .unity-button.os-paused-banner { margin-top: 6px; padding: 4px 18px; border-radius: 9px; border-width: 1px; border-color: var(--os-god); background-color: var(--os-overlay-strong); color: var(--os-god); font-size: var(--os-size-small); -unity-font-style: bold; max-width: 70%; white-space: normal; -unity-text-align: middle-center; }
 .os-topbar-section { flex-direction: row; align-items: center; padding: 0 10px; border-right-width: 1px; border-color: var(--os-line); }
 .os-topbar-section.os-last { border-right-width: 0; }
-.os-city-name { margin-left: 6px; -unity-font-style: bold; font-size: 16px; max-width: 260px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
-.os-player-role { margin-left: 8px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); font-size: 11px; color: var(--os-dim); max-width: 160px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-city-name { margin-left: 6px; -unity-font-style: bold; font-size: var(--os-size-heading); max-width: 260px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-player-role { margin-left: 8px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); font-size: var(--os-size-tiny); color: var(--os-dim); max-width: 160px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
 .os-player-role.os-god { color: var(--os-god); border-color: var(--os-god); }
-.os-cheats-badge { margin-left: 6px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-god); font-size: 11px; color: var(--os-god); flex-shrink: 0; }
+.os-cheats-badge { margin-left: 6px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-god); font-size: var(--os-size-tiny); color: var(--os-god); flex-shrink: 0; }
 .os-music-mini { flex-direction: row; align-items: center; margin-left: 6px; padding-left: 8px; border-left-width: 1px; border-color: var(--os-line); }
-.os-music-title { font-size: 12px; color: var(--os-dim); max-width: 180px; margin-right: 4px; overflow: hidden; white-space: nowrap; -unity-text-overflow-position: end; text-overflow: ellipsis; }
-.os-date { -unity-font-style: bold; font-size: 16px; min-width: 190px; -unity-text-align: middle-center; }
-.os-root .unity-button.os-pace { flex-direction: row; align-items: center; font-size: 12px; color: var(--os-dim); padding: 2px 8px; }
+.os-music-title { font-size: var(--os-size-tiny); color: var(--os-dim); max-width: 180px; margin-right: 4px; overflow: hidden; white-space: nowrap; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-date { -unity-font-style: bold; font-size: var(--os-size-heading); min-width: 190px; -unity-text-align: middle-center; }
+.os-root .unity-button.os-pace { flex-direction: row; align-items: center; font-size: var(--os-size-tiny); color: var(--os-dim); padding: 2px 8px; }
 .os-stat { flex-direction: row; align-items: center; margin: 0 8px; }
 .os-stat > .os-icon { width: 18px; height: 18px; margin-right: 5px; color: var(--os-dim); }
-.os-stat-value { -unity-font-style: bold; font-size: 15px; }
-.os-stat-label { font-size: 11px; color: var(--os-dim); }
+.os-stat-value { -unity-font-style: bold; font-size: var(--os-size-body); }
+.os-stat-label { font-size: var(--os-size-tiny); color: var(--os-dim); }
 
 /* M12 D1: the status bar in three clusters, trends, demand bars, four speed buttons (#471, #472) */
 .os-cluster { flex-direction: row; align-items: center; }
@@ -42,9 +42,10 @@
 .os-weather { padding: 2px 8px; }
 .os-trend { flex-direction: row; align-items: center; margin-left: 4px; color: var(--os-dim); }
 .os-trend > .os-icon { width: 12px; height: 12px; }
-.os-trend-label { font-size: 11px; margin-left: 1px; }
+.os-trend-label { font-size: var(--os-size-tiny); margin-left: 1px; }
 .os-trend-up { color: var(--os-on); }
 .os-trend-down { color: var(--os-danger); }
+.os-trend-down > .os-trend-label { color: var(--os-danger-text); }
 /* Demand for homes, shops, offices and industry: an icon and a thin bar each. */
 .os-root .unity-button.os-demand { flex-direction: row; align-items: center; padding: 2px 6px; }
 .os-demand-item { flex-direction: row; align-items: center; margin-right: 8px; }
@@ -61,7 +62,7 @@
 .os-root .unity-button.os-speed-step { width: 34px; margin: 0 1px; }
 .os-root .unity-button.os-speed-step.os-paused { border-color: var(--os-accent); color: var(--os-accent); background-color: var(--os-accent-dark); }
 .os-paceby { flex-direction: row; align-items: center; margin-left: 6px; color: var(--os-accent); max-width: 140px; }
-.os-paceby-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-paceby-name { font-size: var(--os-size-tiny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .os-root .unity-button.os-icon-button {
     width: 38px;
@@ -71,7 +72,7 @@
     justify-content: center;
 }
 .os-root .unity-button.os-icon-button > .os-icon { width: 20px; height: 20px; }
-.os-root .unity-button.os-speed { width: 40px; font-size: 13px; -unity-font-style: bold; }
+.os-root .unity-button.os-speed { width: 40px; font-size: var(--os-size-tiny); -unity-font-style: bold; }
 
 .os-hud-bottom {
     position: absolute;
@@ -83,8 +84,8 @@
 /* The news ticker: one line above the toolbar (issue #668). */
 .os-ticker { align-items: center; max-width: 60%; padding: 2px 6px; margin-bottom: 6px; border-radius: 7px; }
 .os-root .unity-button.os-ticker-line { flex-direction: row; align-items: center; flex-shrink: 1; background-color: transparent; border-width: 0; margin: 0; padding: 2px 6px; }
-.os-ticker-lead { color: var(--os-accent); -unity-font-style: bold; font-size: 13px; margin-right: 8px; flex-shrink: 0; }
-.os-ticker-text { font-size: 13px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-ticker-lead { color: var(--os-accent); -unity-font-style: bold; font-size: var(--os-size-tiny); margin-right: 8px; flex-shrink: 0; }
+.os-ticker-text { font-size: var(--os-size-tiny); flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Why the game refused something, by the pointer (issue #632). */
 .os-cursor-refusal {
     position: absolute;
@@ -96,7 +97,7 @@
     border-color: var(--os-warn);
     color: var(--os-text);
     padding: 5px 10px;
-    font-size: 13px;
+    font-size: var(--os-size-tiny);
 }
 /* M12 H2: the card by the cursor while a tool draws: length and angle, then the price (#463, #598; CursorPriceTag.cs). */
 .os-cursor-card {
@@ -104,12 +105,12 @@
     background-color: var(--os-overlay);
     border-radius: 7px;
     padding: 4px 9px;
-    font-size: 13px;
+    font-size: var(--os-size-tiny);
 }
 .os-cursor-line { color: var(--os-text); white-space: nowrap; }
 .os-cursor-readout > .os-cursor-line { color: var(--os-dim); }
 .os-cursor-cost { margin-top: 2px; }
-.os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger); }
+.os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger-text); }
 /* M12 w4 T: a gravity line that runs uphill or too steep (#413) */
 .os-cursor-warn > .os-cursor-line { color: var(--os-warn); }
 /* M12 w5 T: what to do and the keys, last on the card and quieter; the hint line above the toolbar is gone (#463).
@@ -117,10 +118,10 @@
 .os-cursor-card { max-width: 360px; }
 .os-cursor-cost > .os-cursor-line { white-space: normal; }
 .os-cursor-how { margin-top: 3px; }
-.os-cursor-how > .os-cursor-line { color: var(--os-dim); white-space: normal; font-size: 12px; }
+.os-cursor-how > .os-cursor-line { color: var(--os-dim); white-space: normal; font-size: var(--os-size-tiny); }
 .os-cursor-how--alone { margin-top: 0; }
 /* M12 w5 T: the "?" keycap: hold the key for what to do. */
-.os-cursor-help { align-self: flex-end; margin-top: 3px; padding: 0 4px; font-size: 10px; color: var(--os-dim); border-width: 1px; border-color: var(--os-dim); border-radius: 3px; -unity-text-align: middle-center; }
+.os-cursor-help { align-self: flex-end; margin-top: 3px; padding: 0 4px; font-size: var(--os-size-tiny); color: var(--os-dim); border-width: 1px; border-color: var(--os-dim); border-radius: 3px; -unity-text-align: middle-center; }
 .os-cursor-help.os-cursor-how--alone { margin-top: 0; }
 /* Wraps onto a second row when the tools no longer fit the screen width. */
 .os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
@@ -130,7 +131,7 @@
 .os-tool-group { flex-direction: column; align-items: center; padding: 0 8px; border-right-width: 1px; border-color: var(--os-line); }
 .os-tool-group.os-last { border-right-width: 0; }
 .os-tool-group-buttons { flex-direction: row; }
-.os-tool-group-label { font-size: 10px; color: var(--os-faint); margin-top: 2px; letter-spacing: 1px; }
+.os-tool-group-label { font-size: var(--os-size-tiny); color: var(--os-faint); margin-top: 2px; letter-spacing: 1px; }
 .os-root .unity-button.os-tool {
     width: 52px;
     height: 48px;
@@ -148,7 +149,7 @@
     position: absolute;
     right: 3px;
     top: 1px;
-    font-size: 9px;
+    font-size: var(--os-size-tiny);
     color: var(--os-faint);
 }
 
@@ -171,12 +172,12 @@
 .os-root .unity-button.os-tool.os-option > .os-icon { width: 22px; height: 22px; }
 .os-option-readout { flex-direction: row; align-items: center; height: 40px; padding: 0 8px; }
 .os-option-readout > .os-icon { width: 18px; height: 18px; margin-right: 4px; }
-.os-option-value { font-size: 13px; }
+.os-option-value { font-size: var(--os-size-tiny); }
 /* A variant as a named button: pictogram, name, price under it (#601) */
 .os-root .unity-button.os-tool.os-option.os-variant { width: auto; height: 40px; flex-direction: row; align-items: center; padding: 0 8px; margin: 1px 2px; }
 .os-root .unity-button.os-tool.os-option.os-variant > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
-.os-variant-name { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-left; }
-.os-variant-price { font-size: 11px; margin: 0; padding: 0; color: var(--os-faint); -unity-text-align: middle-left; }
+.os-variant-name { font-size: var(--os-size-tiny); margin: 0; padding: 0; -unity-text-align: middle-left; }
+.os-variant-price { font-size: var(--os-size-tiny); margin: 0; padding: 0; color: var(--os-faint); -unity-text-align: middle-left; }
 /* M12 B2: the build dock (#460, #462, #464, #470; Hud.Dock.cs, OptionsCard.cs). The strip is .os-toolbar, the
    tray above it .os-submenu.os-dock-tray: tabs with names, one scrolling row of tiles by section, the options card. */
 .os-submenu.os-dock-tray { align-self: center; align-items: stretch; max-width: 96%; padding: 4px 8px 6px 8px; }
@@ -186,9 +187,9 @@
 .os-root .unity-button.os-dock-tab.os-on .os-dock-tab-name { color: var(--os-on); }
 .os-dock-tab-picture { width: 22px; height: 22px; margin-right: 5px; align-items: center; justify-content: center; }
 .os-dock-tab-picture > .os-icon { width: 18px; height: 18px; }
-.os-dock-tab-name { font-size: 12px; margin: 0; padding: 0; color: var(--os-dim); }
+.os-dock-tab-name { font-size: var(--os-size-tiny); margin: 0; padding: 0; color: var(--os-dim); }
 .os-root .unity-button.os-dock-tab.os-open .os-dock-tab-name { color: var(--os-text); }
-.os-dock-note { font-size: 12px; margin: 0 0 4px 4px; }
+.os-dock-note { font-size: var(--os-size-tiny); margin: 0 0 4px 4px; }
 .os-dock-body { flex-direction: row; align-items: flex-start; }
 .os-dock-tiles { flex-grow: 1; flex-shrink: 1; min-width: 120px; }
 .os-dock-tiles > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-direction: row; }
@@ -212,12 +213,12 @@
 .os-dock-option-row-named > .os-dock-option-name { flex-shrink: 0; max-width: 140px; }
 .os-dock-option-row.os-dock-option-row-next { border-top-width: 1px; border-color: var(--os-line); }
 .os-dock-option-controls { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
-.os-dock-option-name { font-size: 12px; color: var(--os-dim); margin: 0 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-dock-option-name { font-size: var(--os-size-tiny); color: var(--os-dim); margin: 0 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .os-dock-choice > .os-dock-option-name { min-width: 60px; }
-.os-dock-key { position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--os-faint); margin: 0; padding: 0; }
+.os-dock-key { position: absolute; right: 3px; top: 1px; font-size: var(--os-size-tiny); color: var(--os-faint); margin: 0; padding: 0; }
 .os-root .unity-button.os-dock-card-more { flex-direction: row; align-items: center; align-self: flex-start; height: 24px; padding: 0 8px; margin-top: 2px; background-color: transparent; border-width: 0; }
 .os-root .unity-button.os-dock-card-more > .os-icon { width: 14px; height: 14px; margin-right: 4px; }
-.os-dock-card-more-text { font-size: 12px; margin: 0; padding: 0; color: var(--os-dim); }
+.os-dock-card-more-text { font-size: var(--os-size-tiny); margin: 0; padding: 0; color: var(--os-dim); }
 
 /* The favourites bar above the toolbar (#695) and the level tool's height box (#699) */
 .os-favourites { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 96%; padding: 3px 6px; margin-bottom: 6px; border-radius: 12px; }
@@ -234,9 +235,9 @@
 .os-lens-header { flex-direction: row; align-items: center; padding: 2px 4px 6px 4px; }
 .os-lens-header-swatch { width: 36px; height: 12px; margin-right: 8px; }
 .os-lens-header-icon > .os-icon { width: 20px; height: 20px; margin-right: 6px; }
-.os-lens-name { font-size: 13px; color: var(--os-text); -unity-font-style: bold; }
+.os-lens-name { font-size: var(--os-size-tiny); color: var(--os-text); -unity-font-style: bold; }
 .os-lens-group { flex-direction: column; margin-bottom: 4px; }
-.os-lens-group-name { font-size: 10px; color: var(--os-faint); letter-spacing: 1px; margin: 2px 4px; }
+.os-lens-group-name { font-size: var(--os-size-tiny); color: var(--os-faint); letter-spacing: 1px; margin: 2px 4px; }
 .os-lens-tiles { flex-direction: row; flex-wrap: wrap; }
 .os-root .unity-button.os-lens-tile { width: 44px; height: 44px; margin: 2px; padding: 3px; align-items: center; justify-content: center; border-radius: 6px; }
 .os-root .unity-button.os-lens-tile > .os-icon { width: 24px; height: 24px; }
@@ -253,7 +254,7 @@
 .os-lens-favourites { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
 .os-root .unity-button.os-lens-favourite { width: 34px; height: 34px; margin: 2px; padding: 3px; }
 .os-root .unity-button.os-lens-favourite > .os-icon { width: 20px; height: 20px; }
-.os-lens-favourite-key { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: var(--os-faint); }
+.os-lens-favourite-key { position: absolute; right: 2px; bottom: 0; font-size: var(--os-size-tiny); color: var(--os-faint); }
 .os-lens-legend > .os-legend.os-legend-hosted { position: relative; right: auto; bottom: auto; width: auto; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
 .os-lens-minimap { align-items: center; }
 .os-minimap { position: relative; border-width: 1px; border-color: var(--os-faint); border-radius: 3px; overflow: hidden; }
@@ -264,7 +265,7 @@
 /* M12 I: the News manager is a frame in the manage slot (#476), which places it; only its width is its own. */
 .os-timeline { width: 380px; }
 .os-timeline-filters { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
-.os-root .os-timeline-filters > .unity-button { font-size: 11px; padding: 2px 7px; margin: 1px; }
+.os-root .os-timeline-filters > .unity-button { font-size: var(--os-size-tiny); padding: 2px 7px; margin: 1px; }
 .os-note-item {
     padding: 7px 8px 7px 10px;
     margin-bottom: 5px;
@@ -276,9 +277,9 @@
 .os-note-item--notable { border-color: var(--os-on); }
 .os-note-item--warning { border-color: var(--os-warn); }
 .os-note-item--critical { border-color: var(--os-danger); background-color: var(--os-danger-bg); }
-.os-note-meta { flex-direction: row; font-size: 11px; color: var(--os-faint); }
+.os-note-meta { flex-direction: row; font-size: var(--os-size-tiny); color: var(--os-faint); }
 .os-note-title { -unity-font-style: bold; white-space: normal; }
-.os-note-body { color: var(--os-dim); white-space: normal; font-size: 13px; }
+.os-note-body { color: var(--os-dim); white-space: normal; font-size: var(--os-size-tiny); }
 .os-note-count { -unity-font-style: bold; margin-left: 6px; margin-right: 4px; }
 .os-note-member { margin-top: 5px; padding-top: 4px; border-top-width: 1px; border-color: var(--os-line); }
 .os-unread {
@@ -290,7 +291,7 @@
     border-radius: 9px;
     background-color: var(--os-danger);
     color: white;
-    font-size: 11px;
+    font-size: var(--os-size-tiny);
     -unity-text-align: middle-center;
     padding: 0 4px;
 }
@@ -306,9 +307,9 @@
     background-color: var(--os-console-bg);
 }
 .os-console-output { flex-grow: 1; margin: 4px 0; }
-.os-console-line { font-size: 13px; white-space: pre-wrap; color: var(--os-dim); }
+.os-console-line { font-size: var(--os-size-tiny); white-space: pre-wrap; color: var(--os-dim); }
 .os-console-echo { color: var(--os-accent); margin-top: 4px; }
-.os-root .os-console-input .unity-base-text-field__input { background-color: var(--os-console-input); border-color: var(--os-accent); font-size: 14px; }
+.os-root .os-console-input .unity-base-text-field__input { background-color: var(--os-console-input); border-color: var(--os-accent); font-size: var(--os-size-small); }
 
 /* Importance levels: coloured pictograms */
 .os-root .unity-button.os-importance-info { color: var(--os-info); }

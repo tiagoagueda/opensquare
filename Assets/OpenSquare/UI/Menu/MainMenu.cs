@@ -111,6 +111,8 @@ namespace OpenSquare.UI
                 case "tutorials": Show(Page.Tutorials); break;
                 case "multiplayer": Show(Page.Multiplayer); break;
             }
+
+            FirstStartPage.OpenIfDue(gameObject); // #1997
         }
 
         IEnumerator Start()
