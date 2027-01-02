@@ -270,6 +270,56 @@ namespace OpenSquare.Core.Roads.Audit
             column = end % columns;
         }
 
+        /// <summary>
+        /// The place nearest (<paramref name="x"/>, <paramref name="z"/>), no further than the two rooms along x and z, where a cell's
+        /// arms lie dry: from the centre along each of the <paramref name="ways"/> for <paramref name="reach"/> metres and
+        /// <paramref name="side"/> to each side, looked at every <paramref name="step"/>. False, and the place itself, where there is none.
+        /// </summary>
+        public static bool DryPlace(float x, float z, float roomX, float roomZ, IReadOnlyList<(float x, float z)> ways, float reach, float side, float step,
+            Func<float, float, bool> wet, out float dryX, out float dryZ)
+        {
+            const float Move = 40f;
+
+            bool Dry(float cx, float cz)
+            {
+                foreach ((float wx, float wz) in ways)
+                {
+                    for (float along = 0f; along <= reach; along += step)
+                    {
+                        for (float off = -side; off <= side; off += step)
+                        {
+                            if (wet(cx + wx * along - wz * off, cz + wz * along + wx * off)) return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+            int nx = (int)(Math.Max(0f, roomX) / Move), nz = (int)(Math.Max(0f, roomZ) / Move);
+            var places = new List<(int i, int j)>();
+            for (int i = -nx; i <= nx; i++)
+            {
+                for (int j = -nz; j <= nz; j++) places.Add((i, j));
+            }
+
+            places.Sort((a, b) =>
+            {
+                int near = (a.i * a.i + a.j * a.j).CompareTo(b.i * b.i + b.j * b.j);
+                return near != 0 ? near : a.CompareTo(b);
+            });
+            foreach ((int i, int j) in places)
+            {
+                dryX = x + i * Move;
+                dryZ = z + j * Move;
+                if (Dry(dryX, dryZ)) return true;
+            }
+
+            dryX = x;
+            dryZ = z;
+            return false;
+        }
+
         /// <summary>How many rows blocks of these many cells take, placed one after the other by <see cref="Place"/>.</summary>
         public static int Rows(IEnumerable<int> blocks, int columns, bool shared)
         {

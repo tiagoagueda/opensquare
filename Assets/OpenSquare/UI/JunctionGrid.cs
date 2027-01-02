@@ -371,7 +371,49 @@ namespace OpenSquare.UI
                 }
             }
 
+            KeepDry(cells, spacing, pitch);
             return cells;
+        }
+
+        /// <summary>
+        /// An invented map has its river wherever it runs, whatever its water is asked to be: a cell of roads or tracks with water
+        /// under an arm is moved to the nearest dry place on its own ground, or the log says that it has none (#1763).
+        /// </summary>
+        static void KeepDry(List<Cell> cells, float across, float along)
+        {
+            const float Side = 24f;
+            TerrainMap map = MapSession.Current;
+            foreach (Cell cell in cells)
+            {
+                if (cell.Grade > 0 || cell.Ridge != null || cell.Kind.Contains('@') || Mover(cell.Kind) != null || IsSwitch(cell.Kind) || cell.Kind.StartsWith("line:", StringComparison.Ordinal) || IsOil(cell.Kind)) continue;
+                float reach = ArmLength;
+                foreach (string side in cell.Kind.Split('*'))
+                {
+                    Level level = LevelOf(side, out string inner);
+                    CrossSection section = level == Level.Ground ? null : Section(inner, out _);
+                    if (section != null) reach = math.max(reach, Reach(section, level, out _, out _));
+                }
+
+                var ways = new List<(float x, float z)>();
+                float heading = 0f;
+                for (int k = 0; k < cell.Arms; k++)
+                {
+                    ways.Add((math.cos(math.radians(heading)), math.sin(math.radians(heading))));
+                    heading += cell.Gaps[k];
+                }
+
+                float step = map.Definition.CellSize;
+                if (!JunctionGridChecks.DryPlace(cell.Centre.x, cell.Centre.z, (along - 60f) * 0.5f - reach, (across - 60f) * 0.5f - reach, ways, reach, Side, step,
+                    (x, z) => map.IsWater(new float2(x, z)), out float dryX, out float dryZ))
+                {
+                    Debug.LogWarning(LogPrefix + $"{cell.Name}: water lies under its arms and there is no dry place for it near {cell.Centre.x:0}, {cell.Centre.z:0}");
+                    continue;
+                }
+
+                if (dryX == cell.Centre.x && dryZ == cell.Centre.z) continue;
+                Debug.Log(LogPrefix + $"{cell.Name}: water lies under its arms: moved from {cell.Centre.x:0}, {cell.Centre.z:0} to {dryX:0}, {dryZ:0}");
+                cell.Centre = new float3(dryX, MapSession.GroundHeight(dryX, dryZ), dryZ);
+            }
         }
 
         static List<string> Kinds()
@@ -2066,6 +2108,9 @@ namespace OpenSquare.UI
         static IEnumerator Picture(string path, float settle)
         {
             yield return new WaitForSecondsRealtime(settle);
+            for (int f = 0; f < 2; f++) yield return null;
+            // The ground as it is, not the coarse pieces that stand in for it while it is built: those lie lower beside a cutting.
+            yield return NetworkAudit.GroundDrawn(path);
             for (int f = 0; f < 3; f++) yield return null;
             if (OffscreenShots.Active)
             {
