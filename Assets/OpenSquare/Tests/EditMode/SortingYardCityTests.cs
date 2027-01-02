@@ -134,6 +134,10 @@ namespace OpenSquare.Tests
             var undo = (UndoBuildCommand)entry.Inverse;
             undo.Apply(Em, 1);
             Assert.That((undo.Undone, T(yard).Sorts), Is.EqualTo((1, (byte)1)));
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied)); // #2006
+            undo.Apply(Em, 2);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Gone), "once only: no later press tries it again");
             Assert.That(Do(new SetWagonSortingCommand(99, true)).Reason, Is.Not.Null, "no such terminal");
         }
 

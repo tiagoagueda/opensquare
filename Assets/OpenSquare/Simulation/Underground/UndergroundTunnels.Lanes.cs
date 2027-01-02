@@ -95,13 +95,14 @@ namespace OpenSquare.Simulation.Underground
         /// Why a segment's tunnel cannot be widened to <paramref name="after"/>, in English for the UI to translate,
         /// or null: something below the city that cannot be moved lies where the wider bores would be, and does not
         /// lie in the way of the bores that stand (<paramref name="dug"/>). Utility lines in the way are moved at a
-        /// price, <paramref name="relocateCents"/>. The tunnel's own segments (<paramref name="tunnel"/>), the roads
+        /// price, <paramref name="relocateCents"/>; <paramref name="blocking"/> is what stops it and where, else null. The tunnel's own segments (<paramref name="tunnel"/>), the roads
         /// that meet this one and their lines are not in its way; nor is a station box its track runs through.
         /// </summary>
         public static string WideningClash(EntityManager em, Entity segment, CrossSection section, in TunnelSection dug, in TunnelSection after,
-            IReadOnlyList<Entity> tunnel, out long relocateCents)
+            IReadOnlyList<Entity> tunnel, out long relocateCents, out List<InTheWay> blocking)
         {
             relocateCents = 0;
+            blocking = null;
             if (!MapSession.HasMap) return null;
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             float3[] profile = RoadGrading.CurveProfile(s.Curve);
@@ -153,13 +154,10 @@ namespace OpenSquare.Simulation.Underground
 
             // What the standing bores run into already (a save from other rules) does not stop them growing.
             if (!before.Clear && !before.CanRelocate) return null;
-            foreach (Clash c in ClashCheck.Find(wide, others))
-            {
-                if (c.Owner.Kind == UndergroundKind.UtilityLine) continue;
-                return AssetUnderground.IsNamed(c.Owner) ? UndergroundIndex.BlockedText(c.Owner) : BlockedText(c.Owner.Kind);
-            }
-
-            return null;
+            blocking = SitingCheck.Along(wide, others);
+            if (blocking.Count == 0) return null;
+            UndergroundOwner first = blocking[0].Owner;
+            return AssetUnderground.IsNamed(first) ? UndergroundIndex.BlockedText(first) : BlockedText(first.Kind);
         }
     }
 }

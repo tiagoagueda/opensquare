@@ -5,6 +5,7 @@ using OpenSquare.Core.Forestry;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Zoning;
 using Unity.Entities;
 
@@ -181,7 +182,7 @@ namespace OpenSquare.Commands
     /// Gives woodland swapped a moment ago its old kind back (issue #692), within the undo minute and only to the player
     /// who swapped it (<see cref="UndoLedger"/>). A stand felled or cleared since is left.
     /// </summary>
-    public sealed class UndoWoodlandSwapCommand : ISimCommand, IGovernedCommand, IValidatedCommand, IIssuedCommand
+    public sealed class UndoWoodlandSwapCommand : IUndoCommand, IGovernedCommand, IValidatedCommand, IIssuedCommand
     {
         /// <summary>The most stands one swap can hold: a rectangle's, each side at most <see cref="AreaSelection.MaxSide"/>, with one over for the edges.</summary>
         public const int MaxStands = ((int)(AreaSelection.MaxSide / ForestStands.CellMetres) + 2) * ((int)(AreaSelection.MaxSide / ForestStands.CellMetres) + 2);
@@ -199,6 +200,9 @@ namespace OpenSquare.Commands
 
         public string Reason { get; private set; }
 
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
+
         public UndoWoodlandSwapCommand(ulong builtTick, int[] stands, TreeKind was)
         {
             BuiltTick = builtTick;
@@ -214,6 +218,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
@@ -221,14 +228,22 @@ namespace OpenSquare.Commands
             }
 
             if (Validate() != null) return;
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
             }
 
             Undone = WoodlandSwap.Restore(ForestrySession.Current, Stands, Was);
-            if (Undone == 0) Reason = Translations.Mark("Nothing of it is left to undo.");
+            if (Undone > 0)
+            {
+                Answer = UndoAnswer.Applied;
+                UndoLedger.Use(entityManager, proof);
+            }
+            else
+            {
+                Reason = Translations.Mark("Nothing of it is left to undo.");
+            }
         }
     }
 }

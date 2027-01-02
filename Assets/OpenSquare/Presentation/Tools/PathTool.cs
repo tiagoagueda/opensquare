@@ -6,6 +6,7 @@ using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
 using Unity.Entities;
@@ -58,6 +59,9 @@ namespace OpenSquare.Presentation.Tools
         /// cost, translated, when it can.
         /// </summary>
         public Func<EntityManager, IReadOnlyList<float3>, IReadOnlyList<bool>, (string reason, string quote)> Check;
+
+        /// <summary>What the last <see cref="Check"/> found below ground in the way of the line's tunnels, marked on the map while the preview stands (#2006); null for a tool without tunnels.</summary>
+        public Func<IReadOnlyList<InTheWay>> Blocking;
 
         /// <summary>The command that builds the points.</summary>
         public Func<IReadOnlyList<float3>, IReadOnlyList<bool>, ISimCommand> Make;
@@ -153,6 +157,8 @@ namespace OpenSquare.Presentation.Tools
 
         // The preview's check, worked out again only when the points or the cursor move.
         readonly List<float3> m_Checked = new List<float3>();
+        IReadOnlyList<InTheWay> m_Blocking;
+        readonly Underground.InTheWayMarks m_InTheWayMarks = new Underground.InTheWayMarks();
         string m_Reason;
         string m_Quote;
         string m_Picked;
@@ -182,7 +188,12 @@ namespace OpenSquare.Presentation.Tools
             m_Mark = ViewColours.Unlit(ViewTone.Mark);
         }
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            m_InTheWayMarks.Destroy();
+        }
+
         void OnEnable()
         {
             ToolCoordinator.Activated += OnOtherTool;
@@ -230,6 +241,7 @@ namespace OpenSquare.Presentation.Tools
             Values = m_Values;
             m_Checked.Clear();
             m_Reason = m_Quote = m_Picked = null;
+            m_Blocking = null;
             m_Overlay = null;
             m_OverlayStale = true;
         }
@@ -393,10 +405,12 @@ namespace OpenSquare.Presentation.Tools
                 {
                     Values = new List<float2>(m_Values) { ValueNow };
                     (m_Reason, m_Quote) = Spec.Check(em, points, stops);
+                    m_Blocking = Spec.Blocking?.Invoke();
                 }
                 else
                 {
                     m_Reason = m_Quote = null;
+                    m_Blocking = null;
                 }
 
                 m_OverlayStale = true;
@@ -546,6 +560,7 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
+            if (m_HasHover) m_InTheWayMarks.Draw(m_Blocking); // where the line's tunnel meets something below ground (#2006)
             m_Builder.Clear();
             int bucket = m_Reason == null ? 0 : 1;
             float w = Spec.HalfWidth;

@@ -567,6 +567,20 @@ namespace OpenSquare.Presentation.Tools
             if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
             m_LowTrafficStrips?.Destroy(); // #735
+            m_InTheWayMarks.Destroy();
+        }
+
+        readonly Presentation.Underground.InTheWayMarks m_InTheWayMarks = new Presentation.Underground.InTheWayMarks();
+
+        /// <summary>
+        /// Marks what lies below ground in the way of the tunnel drawn, the roundabout or the wider road under the
+        /// cursor (#2006), as a building's place is marked (#1688). Called with a cursor on the map.
+        /// </summary>
+        void DrawInTheWay()
+        {
+            if (m_Mode == Mode.Roundabout) m_InTheWayMarks.Draw(m_RoundaboutPlan?.CavernBlocking);
+            else if (m_Mode == Mode.Upgrade && m_HoverSegment != Entity.Null && m_HoverSegment == m_PricedSegment) m_InTheWayMarks.Draw(m_RebuildBlocking);
+            else if (m_HasPreviewCurve && m_Mode is Mode.StraightRoad or Mode.CurvedRoad) m_InTheWayMarks.Draw(m_Plan?.Tunnel.Blocking);
         }
 
         // ---------- A second deck in the preview (issue #569) ----------
@@ -1163,6 +1177,7 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
+            DrawInTheWay();
             World world = World.DefaultGameObjectInjectionWorld;
             m_Builder.Clear();
             Material material;

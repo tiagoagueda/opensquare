@@ -1049,7 +1049,9 @@ deck and 2 m thick, kept 2 m clear (`pier_margin`).
 - **Transport facilities** (car parks, depots, stations, lay-bys),
   **public services** and **utility works** are no longer refused merely
   because a road runs overhead in plan: only road on the ground or on an
-  embankment runs through them (`TransportEditor.OverlapsRoad(..., underDecks: true)`),
+  embankment runs through them (`TransportEditor.OverlapsRoad(..., underDecks: true)`;
+  with `overTunnels: true`, for public services and what is dug itself, nor does
+  the part in a tunnel, which is asked by its depth instead, #2006),
   and under a deck they must fit with `building_clearance` (2.5 m) over their
   roof: "Too tall to fit under the bridge: 1.5 m short of clearance", or "A
   bridge pier stands here". Their height is the model's, or by kind where it
@@ -3876,7 +3878,10 @@ centre node should have 4 arms; for an underpass or an overpass only the 2
 of the line off the ground; a bridge's and a ridge's nodes are not checked. No wild trees stand
 round tunnel and ridge cells: that land is planned as transport land, on
 which none are drawn (a bare map has a lone tree now and then on land that
-is not planned). The log lines begin `OpenSquare: junction grid:`.
+is not planned). A road or track cell that would lie over water (a flat map
+still has rivers) is moved to the nearest dry place, or the log says that
+there is none. A picture waits up to 10 s for the ground to be drawn in
+full. The log lines begin `OpenSquare: junction grid:`.
 
 ```
 OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/arms2 ^

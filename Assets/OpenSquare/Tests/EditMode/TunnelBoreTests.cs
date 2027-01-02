@@ -207,6 +207,48 @@ namespace OpenSquare.Tests
             return false;
         }
 
+        /// <summary>The lining behind a mouth and the earth over it went on level: in a funicular's steep bore they hung across it (#1763).</summary>
+        [TestCase(0.2f)]
+        [TestCase(0.5f)]
+        [TestCase(-0.2f)]
+        [TestCase(-0.5f)]
+        public void Behind_the_mouth_of_a_steep_bore_nothing_hangs_in_it(float rise)
+        {
+            foreach (TunnelPortalKind kind in Enum.GetValues(typeof(TunnelPortalKind)))
+            {
+                foreach (BoreOutline outline in s_Outlines)
+                {
+                    EntranceSite site = Site(kind, outline, false);
+                    // The hill climbs behind the mouth, a little slower at first than the bore's crown is high.
+                    site.Ground = (x, z) => z <= 0f ? 0f : Math.Min(40f, z * 0.7f);
+                    EntranceOpening o = site.Openings[0];
+                    o.Rise = rise;
+                    site.Openings[0] = o;
+                    var mesh = new TunnelMesh();
+                    TunnelEntrances.Build(site, mesh);
+                    BoreOutline free = outline.Grown(-0.15f);
+                    for (int part = 0; part < TunnelMesh.Parts; part++)
+                    {
+                        List<int> t = mesh.Triangles[part];
+                        for (int i = 0; i < t.Count; i += 3)
+                        {
+                            Vector3 a = mesh.Vertices[t[i]], b = mesh.Vertices[t[i + 1]], c = mesh.Vertices[t[i + 2]];
+                            for (int k = 0; k <= 8; k++)
+                            {
+                                for (int j = 0; j <= 8 - k; j++)
+                                {
+                                    Vector3 q = a + (b - a) * (k / 8f) + (c - a) * (j / 8f);
+                                    // The entrance's own wall, some decimetres thick, is upright.
+                                    if (q.Z < 1.2f) continue;
+                                    Assert.IsFalse(free.Contains(q.X - o.X, q.Y - o.Y - rise * q.Z), $"{kind} {outline.HalfWidth} {(TunnelPart)part} at {q}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         [Test]
         public void TheGroundIsCutOnlyInTheBore()
         {
@@ -235,6 +277,138 @@ namespace OpenSquare.Tests
             float crown = TunnelEntrances.Crown(site);
             Assert.IsTrue(CoveredAt(mesh, 0f, 10.3f, crown), "above the crown where the ground is at 2 m");
             Assert.That(TunnelEntrances.Cuts(site)[0].To, Is.GreaterThan(crown / 0.2f), "the cut reaches as far as the ground is low");
+        }
+
+        /// <summary>A slope's earth came down with its edge 0.3 m over the road, half a metre before the ground was cut open: a strip of grass across it (#1763).</summary>
+        [Test]
+        public void TheEarthOverASlopedEntranceLiesNowhereAcrossTheWayIn()
+        {
+            foreach (BoreOutline outline in s_Outlines)
+            {
+                foreach (bool twin in new[] { false, true })
+                {
+                    {
+                        EntranceSite site = Site(TunnelPortalKind.Sloped, outline, twin);
+                        var mesh = new TunnelMesh();
+                        TunnelEntrances.Build(site, mesh);
+                        List<EntranceCut> cuts = TunnelEntrances.Cuts(site);
+                        List<int> t = mesh.Triangles[(int)TunnelPart.Earth];
+                        Assert.That(t.Count, Is.GreaterThan(0));
+                        for (int i = 0; i < t.Count; i += 3)
+                        {
+                            Vector3 a = mesh.Vertices[t[i]], b = mesh.Vertices[t[i + 1]], c = mesh.Vertices[t[i + 2]];
+                            for (int k = 0; k <= 12; k++)
+                            {
+                                for (int j = 0; j <= 12 - k; j++)
+                                {
+                                    Vector3 p = a + (b - a) * (k / 12f) + (c - a) * (j / 12f);
+                                    foreach (EntranceCut cut in cuts)
+                                    {
+                                        EntranceOpening o = cut.Opening;
+                                        if (p.Y <= TunnelEntrances.CutFloor || !o.Outline.Contains(p.X - o.X, p.Y - o.Y)) continue;
+                                        Assert.That(p.Z, Is.InRange(cut.From, cut.To), $"{outline.HalfWidth} m, twin {twin}: earth in the way in at {p}");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>A monorail's beams run metres over the ground: the earth over its sloped entrance stopped level with them, its edge in the air (#1763).</summary>
+        [TestCase(-1.5f)]
+        [TestCase(-4f)]
+        public void TheEarthOverASlopedEntranceComesDownToTheGroundBesideIt(float ground)
+        {
+            var site = new EntranceSite { Kind = TunnelPortalKind.Sloped, ClearHalf = 3f, Ground = (x, z) => z > 1f ? 12f : ground };
+            site.Openings.Add(new EntranceOpening { Outline = BoreOutline.Box(9f, 4f - ground, ground), Floor = ground, Lining = 0.4f });
+            var mesh = new TunnelMesh();
+            TunnelEntrances.Build(site, mesh);
+            List<int> t = mesh.Triangles[(int)TunnelPart.Earth];
+            float front = float.PositiveInfinity;
+            foreach (int i in t) front = Math.Min(front, mesh.Vertices[i].Z);
+            foreach (int i in t)
+            {
+                Vector3 p = mesh.Vertices[i];
+                if (p.Z < front + 0.01f) Assert.That(p.Y, Is.LessThan(ground + 0.05f), $"the front edge at {p}");
+            }
+
+            // And it is open to the bore's floor wherever the earth lies across the way in.
+            EntranceCut cut = TunnelEntrances.Cuts(site)[0];
+            Assert.That(cut.From, Is.LessThan(front));
+        }
+
+        /// <summary>The outside of one bore's lining stood in the other where the wall between them is thinner than it: dark patches on the median wall (#1763).</summary>
+        [TestCase(0.3f)]
+        [TestCase(0.5f)]
+        [TestCase(0.8f)]
+        public void NoLiningStandsInTheBoreBesideIt(float wall)
+        {
+            foreach (TunnelPortalKind kind in Enum.GetValues(typeof(TunnelPortalKind)))
+            {
+                foreach (BoreOutline outline in new[] { BoreOutline.Box(10f, 6f, -0.3f), BoreOutline.Arched(10f, 6f, -0.3f, 2f) })
+                {
+                    var site = new EntranceSite { Kind = kind, Hood = 20f, ClearHalf = 4f, Sealed = true, Ground = (x, z) => z > 1f ? 12f : 0f };
+                    float at = outline.HalfWidth + wall * 0.5f;
+                    site.Openings.Add(new EntranceOpening { X = -at, Outline = outline, Lining = 0.5f });
+                    site.Openings.Add(new EntranceOpening { X = at, Outline = outline, Lining = 0.5f });
+                    var mesh = new TunnelMesh();
+                    TunnelEntrances.Build(site, mesh);
+                    foreach (TunnelPart part in new[] { TunnelPart.Concrete, TunnelPart.Stone, TunnelPart.Steel })
+                    {
+                        List<int> t = mesh.Triangles[(int)part];
+                        for (int i = 0; i < t.Count; i += 3)
+                        {
+                            Vector3 a = mesh.Vertices[t[i]], b = mesh.Vertices[t[i + 1]], c = mesh.Vertices[t[i + 2]];
+                            for (int k = 0; k <= 12; k++)
+                            {
+                                for (int j = 0; j <= 12 - k; j++)
+                                {
+                                    Vector3 p = a + (b - a) * (k / 12f) + (c - a) * (j / 12f);
+                                    if (p.Z < 1.2f || p.Y < 0.1f || p.Y > 3.5f) continue;   // past the wall across the mouths
+                                    foreach (EntranceOpening o in site.Openings)
+                                    {
+                                        // Nor on the bore's own wall: the two would flicker into each other.
+                                        Assert.IsFalse(Math.Abs(p.X - o.X) < o.Outline.HalfWidth + 0.1f, $"{kind}, wall {wall} m: {part} at {p}");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ground drawn with a sample every 8, 16 or 32 m until the fine is built lies lower beside a cutting, in the bore far past where
+        /// the ground itself covers it: it is cut there too (#1763). Those pieces give way to the ones the ground itself needs.
+        /// </summary>
+        [Test]
+        public void CoarseGroundStandingInIsCutOutOfTheBoreToo()
+        {
+            TunnelBore bore = Bore(0f, 200f);
+            SharedEntrance e = SharedEntrance.Of(new List<TunnelBore> { bore })[0];
+            float Ground(float z) => z <= 0f ? 0f : Math.Min(8f, z * 0.4f);
+            e.Site.Ground = (x, z) => Ground(z);
+            List<HolePiece> holes = e.Holes();
+            foreach (float spacing in new[] { 8f, 16f, 32f })
+            {
+                // Each sample at the lowest ground within one spacing of it (TerrainLevelFloor), straight between them.
+                float Sample(int k) => Ground((k - 1) * spacing);
+                for (float z = 0.5f; z < 150f; z += 0.5f)
+                {
+                    int k = (int)(z / spacing);
+                    float y = Sample(k) + (Sample(k + 1) - Sample(k)) * (z / spacing - k);
+                    if (y <= 0.05f || y > bore.Outline.Roof) continue;
+                    Assert.IsTrue(holes.Exists(h => h.Cuts(new Vector3(0f, y, z))), $"ground every {spacing} m, {z} m in, {y} m up");
+                }
+            }
+
+            int first = holes.FindIndex(h => h.Spare);
+            Assert.That(first, Is.GreaterThan(0));
+            Assert.IsTrue(holes.GetRange(first, holes.Count - first).TrueForAll(h => h.Spare), "the spare ones last");
+            Assert.IsFalse(holes.Exists(h => h.Cuts(new Vector3(0f, bore.Outline.Roof + 1f, 60f))), "never the ground over the bore");
         }
 
         static bool CoveredAt(TunnelMesh mesh, float x, float z, float above)
@@ -383,6 +557,43 @@ namespace OpenSquare.Tests
         }
 
         // ---- The camera ---------------------------------------------------------------------
+
+        [TestCase(0.06f)]
+        [TestCase(0.5f)]
+        public void In_a_climbing_tunnel_the_camera_stands_over_the_track_not_under_it(float grade)
+        {
+            // A funicular's: its bed fills the lowest 0.6 m, and the track lies on it.
+            TunnelBore bore = Bore(0f, 200f);
+            bore.Path = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 200f * grade, 200f) };
+            bore.Outline = BoreOutline.Box(5f, 4.6f, -0.6f);
+            bore.FloorLevel = -0.6f;
+            Use(bore);
+            float High(float x, float z) => 500f;
+            foreach (float way in new[] { 1f, -1f })
+            {
+                Vector3 focus = new Vector3(0f, 100f * grade + TunnelCamera.FocusHeight, 100f);
+                float Above(float pitch, out float reach)
+                {
+                    double a = pitch * Math.PI / 180.0;
+                    Vector3 wanted = focus + new Vector3(0f, (float)Math.Sin(a), way * (float)Math.Cos(a)) * 25f;
+                    reach = TunnelCamera.Reach(focus, wanted, High, out bool inside);
+                    Assert.IsTrue(inside);
+                    Vector3 at = Vector3.Lerp(focus, wanted, reach);
+                    return at.Y - at.Z * grade;
+                }
+
+                // Level, whichever way it looks: it comes nearer before it is under the track or in the roof.
+                Assert.That(Above(1f, out _), Is.GreaterThan(0.15f), $"looking {way}");
+                // Along the grade it has all its room.
+                float rise = TunnelCamera.Rise(focus, new Vector2(0f, way));
+                Assert.That(rise, Is.EqualTo(way * Math.Atan(grade) * 180.0 / Math.PI).Within(0.1));
+                Assert.That(Above(rise + 1f, out float full), Is.GreaterThan(1f));
+                Assert.That(full, Is.EqualTo(1f));
+            }
+
+            Assert.That(TunnelCamera.Rise(new Vector3(0f, 100f * grade + 1f, 100f), new Vector2(1f, 0f)), Is.EqualTo(0f).Within(0.01f), "across it");
+            Assert.That(TunnelCamera.Rise(new Vector3(50f, 1f, 100f), new Vector2(0f, 1f)), Is.EqualTo(0f), "outside");
+        }
 
         [Test]
         public void AChaseCameraComesThroughTheMouthAndKeepsInTheBore()
@@ -808,7 +1019,7 @@ namespace OpenSquare.Tests
             SharedEntrance e = SharedEntrance.Of(new List<TunnelBore> { bore })[0];
             e.Site.Ground = (x, z) => z <= 0f ? 0f : Math.Min(20f, z * 0.2f);
             List<HolePiece> holes = e.Holes();
-            Assert.That(holes.Count, Is.InRange(3, 8));
+            Assert.That(holes.FindAll(h => !h.Spare).Count, Is.InRange(3, 8));
             for (float d = 0.5f; d < 34f; d += 1f)
             {
                 Vector3 p = bore.At(d, out Vector2 way);

@@ -32,8 +32,8 @@ namespace OpenSquare.UI
         /// <summary>The picture of an entrance as one standing before it sees it: the eyes come to about 2 m over the ground.</summary>
         const float EyeDistance = 35f, EyePitch = 3f, EyeBefore = 5f;
 
-        /// <summary>The picture out of a tunnel: what it looks at is so far inside the mouth, and the camera so much further in. The camera takes 7 degrees off its own in a bore.</summary>
-        const float OutFrom = 6f, OutDistance = 25f, OutTilt = -4f;
+        /// <summary>The picture out of a tunnel: what it looks at is so far inside the mouth, and the camera so much further in. The camera takes 7 degrees off its own in a bore, and comes to about 2 m over the road: higher, a tunnel that goes down brings it up to the overhead wire, which then stands before it as a dark wedge.</summary>
+        const float OutFrom = 6f, OutDistance = 25f, OutTilt = -6f;
 
         /// <summary>Trees are kept this far from a tunnel cell's middle and from its entrances, metres.</summary>
         const float TreesFrom = 200f;

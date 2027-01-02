@@ -510,7 +510,160 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             UndoMoveAssetCommand refused = Undo(moved, 10, Me, out _);
             Assert.That(refused.Undone, Is.Zero);
             Assert.That(refused.Reason, Is.EqualTo("A tunnel is in the way below ground."));
+            Assert.That(refused.Answer, Is.EqualTo(UndoAnswer.Refused));
             Assert.That(budget.BalanceCents, Is.EqualTo(before - PipeCents));
+
+            // The tunnel gone, the same undo goes through (#2006), once.
+            m_There.RemoveAll(v => v.Owner.Id == 900);
+            UndoMoveAssetCommand done = Undo(moved, 11, Me, out _);
+            Assert.That(done.Undone, Is.EqualTo(1), done.Reason);
+            Assert.That(done.Answer, Is.EqualTo(UndoAnswer.Applied));
+            Assert.That(math.distance(PlacedAssets.All(Em).Single().Position, to + new float2(0f, 3f)), Is.LessThan(0.01f));
+            UndoMoveAssetCommand twice = Undo(moved, 12, Me, out _);
+            Assert.That(twice.Undone, Is.Zero);
+            Assert.That(twice.Answer, Is.EqualTo(UndoAnswer.Gone));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - PipeCents));
+        }
+
+        [Test]
+        public void ARefusedUndoStaysTheNextStepOfThePlayer() // #2006
+        {
+            World before = World.DefaultGameObjectInjectionWorld;
+            World.DefaultGameObjectInjectionWorld = m_World;
+            CommandQueue.Clear();
+            BuildUndo.Listen();
+            BuildUndo.Clear();
+            try
+            {
+                var apply = m_World.CreateSystemManaged<ApplyCommandsSystem>();
+                void Press()
+                {
+                    BuildUndo.Undo();
+                    BuildUndo.Tick();
+                }
+
+                float2 from = new float2(200f, 200f), to = new float2(300f, -200f);
+                CommandQueue.Enqueue(new PlaceAssetsCommand("test.below/bench", new float2(-300f, 200f), 0f));
+                CommandQueue.Enqueue(new PlaceAssetsCommand("test.below/cellar", from, 0f));
+                apply.Update();
+                int id = PlacedAssets.All(Em).Single(a => a.AssetKey == AssetCatalog.KeyOf("test.below/cellar")).Id;
+                CommandQueue.Enqueue(new MovePlacedAssetCommand(id, to, 0f));
+                apply.Update();
+                float2 At() => PlacedAssets.All(Em).Single(a => a.Id == id).Position;
+                Assert.That(math.distance(At(), to), Is.LessThan(0.01f));
+                Assert.That(BuildUndo.Next.Kind, Is.EqualTo(UndoKind.Move));
+
+                // A tunnel dug since where it stood. Pressed twice in a hurry: the move is refused, and the building stays built.
+                Lies(UndergroundKind.Tunnel, 900, from, 5f);
+                Press();
+                Assert.That(BuildUndo.Next.Kind, Is.EqualTo(UndoKind.Props), "what a further press asks for");
+                Press();
+                apply.Update();
+                BuildUndo.Tick();
+                apply.Update();
+                Assert.That(math.distance(At(), to), Is.LessThan(0.01f));
+                Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2), "no older step was undone in its stead");
+                Assert.That(BuildUndo.Next.Kind, Is.EqualTo(UndoKind.Move));
+
+                // The tunnel gone, a press takes the move back, and the next ones what was built before it.
+                m_There.Clear();
+                Press();
+                Press();
+                apply.Update();
+                Assert.That(math.distance(At(), from), Is.LessThan(0.01f));
+                BuildUndo.Tick();
+                apply.Update();
+                Assert.That(PlacedAssets.All(Em).Single().AssetKey, Is.EqualTo(AssetCatalog.KeyOf("test.below/bench")));
+                Press();
+                apply.Update();
+                Assert.That(PlacedAssets.All(Em), Is.Empty);
+                Assert.That(BuildUndo.CanUndo, Is.False);
+            }
+            finally
+            {
+                BuildUndo.Clear();
+                CommandQueue.Clear();
+                World.DefaultGameObjectInjectionWorld = before;
+            }
+        }
+
+        [Test]
+        public void APublicBuildingIsJudgedAgainstATunnelByItsDepth() // #2006
+        {
+            ServiceRegistry.Current.Register(new ServiceType { Id = "test.hospital", Name = "Hospital", CategoryId = "education", BuildCostCents = SchoolCents, AssetIds = { "test.below/hall" } });
+            Tunnel();
+            string Tool(string type, string asset, float2 at, List<InTheWay> where) => ServiceTool.Check(Em, ServiceRegistry.Current.Find(type), AssetCatalog.Current.Find(asset), at, 0f, true, out _, out _, null, where);
+            string Command(string type, float2 at)
+            {
+                var place = new PlaceServiceBuildingCommand(type, at, 0f, true);
+                place.Apply(Em, 1);
+                Assert.That(place.Placed > 0, Is.EqualTo(place.Reason == null));
+                return place.Reason;
+            }
+
+            // On top of the hill the ground is nearly level: 55 m of basements reach the tunnel, 8 m do not.
+            var there = new List<InTheWay>();
+            Assert.That(Tool("test.hospital", "test.below/hall", float2.zero, there), Is.EqualTo("A road tunnel is in the way below ground."));
+            Assert.That(there, Is.Not.Empty, "marked where it is");
+            Assert.That(Command("test.hospital", float2.zero), Is.EqualTo("A road tunnel is in the way below ground."));
+            there.Clear();
+            Assert.That(Tool("test.school", "test.below/school", float2.zero, there), Is.Null, "it stands over the tunnel");
+            Assert.That(there, Is.Empty);
+
+            // Where the road runs on the ground it is refused as before.
+            Assert.That(Tool("test.school", "test.below/school", new float2(385f, 0f), there), Is.EqualTo("A road runs through it."));
+            var over = new Core.Zoning.Rect2(float2.zero, new float2(0f, 1f), new float2(15f, 15f));
+            Assert.That(TransportEditor.OverlapsRoad(Em, over, underDecks: true), Is.True, "in plan it runs through");
+            Assert.That(TransportEditor.OverlapsRoad(Em, over, underDecks: true, overTunnels: true), Is.False);
+            over.Centre = new float2(385f, 0f);
+            Assert.That(TransportEditor.OverlapsRoad(Em, over, underDecks: true, overTunnels: true), Is.True);
+            Assert.That(Command("test.school", float2.zero), Is.Null);
+        }
+
+        [Test]
+        public void ATunnelShowsWhereItMeetsABasement() // #2006
+        {
+            int school = ServiceBuildings.Place(Em, ServiceRegistry.Current.Find("test.school"), AssetCatalog.KeyOf("test.below/hall"), float2.zero, 0f, 0);
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 5), new float3(400, 0, 5)), null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game);
+            Assert.That(plan.Tunnel.Problem, Is.EqualTo("Runs into the basement of a public building: School."));
+            InTheWay mark = plan.Tunnel.Blocking.Single();
+            Assert.That(mark.Owner.Id, Is.EqualTo(school));
+            Assert.That(mark.At.X, Is.InRange(-15.1f, 15.1f));
+            Assert.That(mark.At.Z, Is.EqualTo(5f).Within(10f));
+            Assert.That(mark.Volumes, Is.Not.Empty, "the basement, for the underground view");
+
+            // The lines that are not roads: funiculars, monorails and canals plan with the same call.
+            var route = new List<Vector3>();
+            for (int x = -300; x <= 300; x += 5) route.Add(new Vector3(x, 22f, 0f));
+            Core.Transit.FunicularType hill = Core.Transit.Funiculars.Type("funicular.hill");
+            LineTunnelPlan line = LineTunnels.Plan(Em, route, TunnelUse.Funicular, 25f, Core.Transit.FunicularTunnels.TunnelFrom(hill), Core.Transit.FunicularTunnels.Bore(hill), null, default);
+            Assert.That(line.Problem, Is.EqualTo("Runs into the basement of a public building: School."));
+            Assert.That(line.Blocking.Single().Owner.Id, Is.EqualTo(school));
+            Assert.That(line.Blocking.Single().At.Z, Is.EqualTo(0f).Within(5f));
+
+            Assert.That(ServiceBuildings.Remove(Em, school), Is.True);
+            plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 5), new float3(400, 0, 5)), null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game);
+            Assert.That(plan.Tunnel.Problem, Is.Null);
+            Assert.That(plan.Tunnel.Blocking, Is.Null);
+            line = LineTunnels.Plan(Em, route, TunnelUse.Funicular, 25f, Core.Transit.FunicularTunnels.TunnelFrom(hill), Core.Transit.FunicularTunnels.Bore(hill), null, default);
+            Assert.That(line.Problem, Is.Null);
+            Assert.That(line.Blocking, Is.Null);
+        }
+
+        [Test]
+        public void ThePublicBuildingsStreetIsTheOneItsFrontFaces() // #2006
+        {
+            // Its front is 15 m north of its middle: a street 45 m north is in reach of its front, though not of its middle, and one 45 m south is not.
+            var at = new float2(300f, -200f);
+            int id = ServiceBuildings.Place(Em, ServiceRegistry.Current.Find("test.school"), AssetCatalog.KeyOf("test.below/school"), at, 0f, 0);
+            ServiceBuilding school = ServiceBuildings.All(Em).Single(b => b.Id == id);
+            void Street(float z) => Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(200f, 0f, z), new float3(400f, 0f, z)), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Street(at.y - 45f);
+            Assert.That(ServiceUnderground.StreetOf(Em, school), Is.EqualTo(Entity.Null));
+            Street(at.y + 45f);
+            Assert.That(ServiceUnderground.StreetOf(Em, school), Is.EqualTo(RoadNetworkEditor.FindSegment(Em, new float3(at.x, 0f, at.y + 45f), 5f, out _)));
+            school.Yaw = 180f;
+            Assert.That(ServiceUnderground.StreetOf(Em, school), Is.EqualTo(RoadNetworkEditor.FindSegment(Em, new float3(at.x, 0f, at.y - 45f), 5f, out _)), "turned round");
         }
 
         [Test]
@@ -596,13 +749,13 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
                 Assert.That(Judged(works), Is.EqualTo("Runs into the basement of a public building: School."), works.ToString());
             }
 
-            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(200f, 0f, at.y - 32f), new float3(400f, 0f, at.y - 32f)), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
-            Entity street = RoadNetworkEditor.FindSegment(Em, new float3(at.x, 0f, at.y - 32f), 5f, out _);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(200f, 0f, at.y + 32f), new float3(400f, 0f, at.y + 32f)), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Entity street = RoadNetworkEditor.FindSegment(Em, new float3(at.x, 0f, at.y + 32f), 5f, out _);   // it faces north
             Assert.That(StreetNameEditor.Set(Em, street, "Rua Direita"), Is.True);
             Assert.That(Judged(UndergroundKind.CarPark), Is.EqualTo("Runs into the basement of a public building: School, Rua Direita."));
 
             // Basements are kept apart above ground, as ever.
-            Assert.That(ByHand("cellar", at + new float2(0f, 60f)).Placed, Is.EqualTo(1));
+            Assert.That(ByHand("cellar", at + new float2(0f, -60f)).Placed, Is.EqualTo(1));
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Commands;
@@ -5,10 +6,12 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Undo;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation;
@@ -520,6 +523,126 @@ namespace OpenSquare.Tests
             // The same road, had it been there already.
             StoodBefore before = StoodBefore.Read(StoodBefore.Now(Em, WaterworksSession.Current, id).Write());
             Assert.That(Dig(Line(0f, -100f, 0f, 100f), before).Built, Is.EqualTo(id));
+        }
+
+        [Test]
+        public void ARefusedRestoreOfACanalKeepsItsProofAndWhatStoodThere() // #2006
+        {
+            int id = Dig(Line(0f, -100f, 0f, 100f)).Built;
+            var remove = new RemoveCanalCommand(id);
+            remove.Apply(Em, 2);
+            var dig = (DigCanalCommand)remove.Remake;
+            UndoLedger.Keep(Em, GovernanceActors.LocalPlayer, 2, dig, remove.Stood);
+            var undo = new RestoreAreaCanalsCommand(2, new[] { (int)dig.Bank }, new[] { (int)dig.Use }, new[] { dig.Line.Length }, dig.Line, dig.Widths, dig.Depths);
+
+            Entity road = Road();
+            undo.Apply(Em, 3);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Reason, Is.EqualTo(GroundStanding.BridgeFirst));
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Refused));
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1));
+
+            // The road gone, the same undo digs it again under its old number, once.
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, road), Is.True);
+            undo.Apply(Em, 4);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
+            Assert.That(WaterworksSession.Current.Canal(id), Is.Not.Null);
+            Assert.That(UndoLedger.All(Em), Is.Empty);
+            undo.Apply(Em, 5);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Gone));
+        }
+
+        [Test]
+        public void ARefusedRestoreOfAWallGivesItsRelayingBackOnlyOnceItStands() // #2006
+        {
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            budget.Receive("grants:test", 1_000_000_00);
+            BuildWallCommand wall = Wall(WallKind.Retaining, Line(0f, -60f, 0f, 60f), Ground + 3f);
+            Assert.That(wall.Reason, Is.Null);
+            var remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            var build = (BuildWallCommand)remove.Remake;
+            UndoLedger.Keep(Em, GovernanceActors.LocalPlayer, 2, build, StoodBefore.Now(Em, WaterworksSession.Current, wall.Built, 5_000_00).Write());
+            var undo = new RestoreAreaWallsCommand(2, new[] { (int)build.Kind }, new[] { build.Type == null ? -1 : (int)build.Type.Value }, new[] { build.Line.Length },
+                new[] { build.Top }, new[] { build.Foot }, new[] { build.BandM }, new[] { build.HighSideLeft ? 1 : 0 }, build.Line);
+
+            long before = budget.BalanceCents;
+            House(-10f, 0f); // on the ground the terrace would raise
+            undo.Apply(Em, 3);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Refused), undo.Reason);
+            Assert.That(budget.BalanceCents, Is.EqualTo(before));
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1));
+
+            using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) Em.DestroyEntity(houses);
+            undo.Apply(Em, 4);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before + 5_000_00));
+            undo.Apply(Em, 5);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Gone));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before + 5_000_00), "once only");
+        }
+
+        /// <summary>Ground that climbs from 10 to 14 and 18 m towards +x, as a canal's locks need.</summary>
+        sealed class Steps : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    heights[(j << HeightTile.Shift) + i] = gi < 80 ? 10f : gi < 120 ? 14f : 18f;
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        [Test]
+        public void ACanalLocksUndoRefusedByTheGroundRaisedSinceCanBeTriedAgain() // #2006
+        {
+            MapSession.Close();
+            m_Map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Steps());
+            MapSession.Open(m_Map, "Steps");
+            float2 min = m_Map.Definition.Min;
+            var dig = new DigCanalCommand(new[] { min + new float2(80f, 768f), min + new float2(1200f, 768f) }, new[] { 12f }, new[] { 2.5f }, CanalBank.Earth, CanalUse.Navigation, true);
+            dig.Apply(Em, 1);
+            Assert.That(dig.Reason, Is.Null);
+            var place = new PlaceCanalLockCommand(dig.Built, min + new float2(800f, 768f));
+            place.Apply(Em, 2);
+            Assert.That(place.Reason, Is.Null);
+            RemoveCanalLockCommand undo = RemoveCanalLockCommand.ForUndo(dig.Built, place.Along, 2);
+            UndoLedger.Keep(Em, GovernanceActors.LocalPlayer, 2, undo);
+
+            // The ground beside the stretch after the lock raised far above the old water: without the lock, too deep a cutting.
+            TerrainPitGround ground = WaterworksSession.Ground(m_Map);
+            var before = new List<(int i, int j, float metres)>();
+            for (int j = 64; j < 129; j++)
+            for (int i = 92; i < 192; i++)
+            {
+                if (math.abs(j - 96) < 3) continue;
+                before.Add((i, j, ground.Delta(i, j)));
+                ground.SetDelta(i, j, 30f);
+            }
+
+            undo.Apply(Em, 3);
+            Assert.That(undo.Removed, Is.False);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Refused), undo.Reason);
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1));
+
+            foreach ((int i, int j, float metres) in before) ground.SetDelta(i, j, metres);
+            undo.Apply(Em, 4);
+            Assert.That(undo.Removed, Is.True, undo.Reason);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
+            Assert.That(UndoLedger.All(Em), Is.Empty);
         }
 
         [Test]

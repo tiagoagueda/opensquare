@@ -1043,7 +1043,8 @@ proof (issue #1070). Every undo is proved from state every machine has:
   removed thing again; for a drawn street stop also its drawing, #1552, which
   the undo itself does not carry). Platforms an area bulldoze cleared (#1580)
   need one too. The undo applies only when it matches a proof of its
-  sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
+  sender's, no older than `MaxTicks`, and uses it up once it took something
+  back (#2006). The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones;
 - what each player's stroke of the terraform brush has relaid so far (#1808, `RelayStrokes`) is worked
   out from the commands, their player and the stroke's number in them, and saved
@@ -1059,6 +1060,17 @@ proof (issue #1070). Every undo is proved from state every machine has:
   would zone now (issue #1094): a zone the rules know, the land-use plan and
   protected areas allowing it, inside the city's boundary; and every cell,
   not a sample, counts for where it acts (a territorial office's district).
+
+Whether an undo is refused is known only as it applies, on every machine
+alike (#2006). One that takes nothing back leaves its proof
+(`UndoLedger.Holds` reads it, `UndoLedger.Use` uses it up), so its player can
+send it again when what was in its way is gone. The wood its command felled stays
+felled and paid for as well (`WoodlandWorks.TakeBack`). One that takes back any part of
+what it names uses the proof up: the rest is an ordinary demolition, and nothing
+is paid back twice. Each undo command says which it was (`IUndoCommand.Answer`:
+applied, refused, or gone for good), and the sender's own machine keeps or drops
+the step by that (see [UI.md](UI.md), "Undo"). The answer is not in the wire
+bytes, as no result is.
 
 So a modified client cannot undo what was never built, what another player
 built, or what was built long ago, nor ask for a refund it was never owed.

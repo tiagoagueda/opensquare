@@ -339,7 +339,7 @@ namespace OpenSquare.Commands
     /// #692), within the undo minute and only to the player who replaced them
     /// (<see cref="UndoLedger"/>). One removed or changed again since is left.
     /// </summary>
-    public sealed class UndoReplacedAssetsCommand : ISimCommand, IGovernedCommand, IPlacedCommand, IValidatedCommand, IIssuedCommand
+    public sealed class UndoReplacedAssetsCommand : IUndoCommand, IGovernedCommand, IPlacedCommand, IValidatedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
         public readonly int[] Ids;
@@ -353,6 +353,9 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
 
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public UndoReplacedAssetsCommand(ulong builtTick, int[] ids, string wasId, string becameId)
         {
@@ -372,6 +375,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
@@ -379,7 +385,7 @@ namespace OpenSquare.Commands
             }
 
             if (Validate() != null) return;
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -398,7 +404,15 @@ namespace OpenSquare.Commands
                 Undone = PlacedAssets.Swap(entityManager, back, was.Key);
             }
 
-            if (Undone == 0) Reason = Translations.Mark("Nothing of it is left to undo.");
+            if (Undone > 0)
+            {
+                Answer = UndoAnswer.Applied;
+                UndoLedger.Use(entityManager, proof);
+            }
+            else
+            {
+                Reason = Translations.Mark("Nothing of it is left to undo.");
+            }
         }
     }
 }

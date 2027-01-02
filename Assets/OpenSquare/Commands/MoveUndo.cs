@@ -23,12 +23,12 @@ namespace OpenSquare.Commands
 
     /// <summary>
     /// Takes back a move of something placed by hand (issue #1688): it goes back to where it stood, by the rules of any move
-    /// (<see cref="MovePlacedAssetCommand"/>), so what was built or dug there since refuses it. What moving the pipes and
+    /// (<see cref="MovePlacedAssetCommand"/>), so what was built or dug there since refuses it, until that is gone (#2006). What moving the pipes and
     /// cables cost where it went comes back (<c>refund:landmarks</c>), as each machine kept it with the undo's proof
     /// (<see cref="UndoLedger"/>); those where it stood were moved for it before and are not paid again. Ground it levelled
     /// stays as it is. One moved again or removed since stays as it is.
     /// </summary>
-    public sealed class UndoMoveAssetCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class UndoMoveAssetCommand : IUndoCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
         public readonly int Id;
@@ -60,6 +60,9 @@ namespace OpenSquare.Commands
         /// <summary>Why it did not go back (English marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
+
         public UndoMoveAssetCommand(ulong builtTick, int id, float2 from, float fromYaw, float2 to, float toYaw)
         {
             BuiltTick = builtTick;
@@ -82,13 +85,17 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            RefundCents = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
                 return;
             }
 
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this, out byte[] kept))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof, out byte[] kept))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -107,14 +114,17 @@ namespace OpenSquare.Commands
             }
 
             MovePlacedAssetCommand back = Back();
-            RefundCents = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => back.Apply(entityManager, tick)); // the wood it moved into (#1823)
+            RefundCents = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => back.Apply(entityManager, tick), () => back.Moved); // the wood it moved into (#1823)
             if (!back.Moved)
             {
                 Reason = back.Reason;
+                Answer = UndoAnswer.Refused;
                 return;
             }
 
             Undone = 1;
+            Answer = UndoAnswer.Applied;
+            UndoLedger.Use(entityManager, proof);
             long refund = Editor ? 0 : UndoLedger.CentsFor(kept, new[] { Id });
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget == null || refund <= 0) return;

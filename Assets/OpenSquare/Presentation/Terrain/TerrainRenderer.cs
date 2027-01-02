@@ -527,7 +527,7 @@ namespace OpenSquare.Presentation.Terrain
             m_HolesHere.Clear();
             foreach (GroundHoles.Hole hole in GroundHoles.All)
             {
-                if (Overlaps(chunk.Key, hole.Bounds)) m_HolesHere.Add(hole.Piece);
+                if (!hole.Piece.Spare && Overlaps(chunk.Key, hole.Bounds)) m_HolesHere.Add(hole.Piece);
             }
 
             // Under the chunk's edges its skirts would stand across a bore seen from inside (the mouths' holes come first).
@@ -536,6 +536,13 @@ namespace OpenSquare.Presentation.Terrain
             {
                 if (m_HolesHere.Count >= GroundHoles.Most) break;
                 if (Overlaps(chunk.Key, under.Bounds)) OpenSquare.Core.Underground.HolePiece.UnderEdges(under.Bore, b.x, b.y, b.z, b.w, m_HolesHere);
+            }
+
+            // What only coarse ground needs comes last.
+            foreach (GroundHoles.Hole hole in GroundHoles.All)
+            {
+                if (m_HolesHere.Count >= GroundHoles.Most) break;
+                if (hole.Piece.Spare && Overlaps(chunk.Key, hole.Bounds)) m_HolesHere.Add(hole.Piece);
             }
 
             chunk.HasHoles = m_HolesHere.Count > 0;

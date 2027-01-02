@@ -417,10 +417,15 @@ namespace OpenSquare.Tests
             Entity store = Stockpile(new float2(375f, 0f));
             RefusedByGoods(undo, 0);
 
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Refused));
+
+            // Refused, it keeps its proof (#2006): with the store gone it goes through, once.
             FreightEditor.Remove(Em, store);
+            Done(undo);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
             undo.Apply(Em, Tick);
-            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours), "a refused undo is used up, as any");
-            Done(UndoOf(clear, Tick));   // with a proof again, nothing is in its way
+            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours), "once only");
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Gone));
         }
 
         [Test]

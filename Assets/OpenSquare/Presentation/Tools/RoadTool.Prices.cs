@@ -5,6 +5,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace OpenSquare.Presentation.Tools
         long m_RebuildBill;
         int m_RebuildTunnelDays;
         string m_RebuildTunnelRefusal;
+        System.Collections.Generic.List<InTheWay> m_RebuildBlocking;
 
         /// <summary>The wood a widening fells, on the card, and the permit it lacks (#1823).</summary>
         string m_RebuildWoodNote, m_RebuildWoodLocked;
@@ -112,6 +114,7 @@ namespace OpenSquare.Presentation.Tools
 
                 m_RebuildTunnelDays = tunnels.Days;
                 m_RebuildTunnelRefusal = tunnels.Problem;
+                m_RebuildBlocking = tunnels.Blocking;
             }
 
             RebuildShowsRefused = m_RebuildTunnelRefusal == null && m_RebuildWoodLocked != null;

@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Undo;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -15,7 +16,8 @@ namespace OpenSquare.Commands
     // these, so building them for nothing leaves the city's money as it was before the bulldoze), where it stood and as it was drawn; what hung on it (a stop's
     // lines, a wall's gates, a canal's locks and gates) does not come back. Checked on the simulation's tick, as
     // RestoreAreaPropsCommand; the real minute is the player's machine's to keep (BuildUndo). Each one comes back only
-    // when its sender removed it within the window, as noted on every machine (issue #1070, UndoLedger), and once.
+    // when its sender removed it within the window, as noted on every machine (issue #1070, UndoLedger), and once: one that
+    // is refused keeps its proof (#2006), and the whole can be tried again as long as nothing of it came back.
 
     static class AreaRestoreRules
     {
@@ -24,6 +26,9 @@ namespace OpenSquare.Commands
             tick < builtTick || tick - builtTick > UndoBuildCommand.MaxTicks
                 ? Translations.Mark("Too late to undo: it was built too long ago.")
                 : null;
+
+        /// <summary>What becomes of a restore that put <paramref name="undone"/> back, with something in the way of the rest or not (#2006).</summary>
+        public static UndoAnswer AnswerFor(int undone, bool refused) => undone > 0 ? UndoAnswer.Applied : refused ? UndoAnswer.Refused : UndoAnswer.Gone;
 
         public static string Same(string what, params int[] lengths)
         {
@@ -51,7 +56,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the stops, stations, depots and car parks an area bulldoze took (undo kind 14), each as placing it by hand.</summary>
-    public sealed class RestoreAreaStopsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaStopsCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -69,6 +74,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RestoreAreaStopsCommand(ulong builtTick, string[] types, float3[] positions, float[] yaws, int[] levels, int[] mitigations)
         {
@@ -106,14 +114,17 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Answer = UndoAnswer.Gone;
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
+            bool refused = false;
             for (int i = 0; i < Types.Length; i++)
             {
                 // Not one of the same place already (the bulldoze did not in the end remove it, or it was put back by hand).
                 if (Simulation.Transport.TransportEditor.FindFacility(entityManager, Positions[i], 0.5f) != Entity.Null) continue;
                 var place = new PlaceTransportFacilityCommand(Types[i], Positions[i], Yaws[i], Levels[i], GameSession.IsScenarioEditor,
                     (Core.Underground.GroundMitigation)Mitigations[i]) { Free = true };
-                if (!UndoLedger.Take(entityManager, Issuer, tick, place, out byte[] drawing))
+                if (!UndoLedger.Holds(entityManager, Issuer, tick, place, out UndoProof proof, out byte[] drawing))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
@@ -131,16 +142,26 @@ namespace OpenSquare.Commands
                     Simulation.Freight.FreightZones.PuttingBack = before;
                 }
 
-                if (place.Placed != Entity.Null) Undone++;
-                else Reason ??= place.Reason;
+                if (place.Placed != Entity.Null)
+                {
+                    Undone++;
+                    UndoLedger.Use(entityManager, proof);
+                }
+                else
+                {
+                    // What stands in the way is said first, before what has no proof.
+                    if (!refused) Reason = place.Reason ?? Reason;
+                    refused = true;
+                }
             }
 
+            Answer = AreaRestoreRules.AnswerFor(Undone, refused);
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
         }
     }
 
     /// <summary>Puts back the walls an area bulldoze took (undo kind 15), each as building it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaWallsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaWallsCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -160,6 +181,9 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
 
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RestoreAreaWallsCommand(ulong builtTick, int[] kinds, int[] types, int[] pointCounts, float[] tops, float[] foots, float[] bands, int[] highSideLeft, float2[] points)
         {
@@ -227,10 +251,13 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Answer = UndoAnswer.Gone;
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
+            bool refused = false;
             foreach (BuildWallCommand build in Builds())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, build, out byte[] stood))
+                if (!UndoLedger.Holds(entityManager, Issuer, tick, build, out UndoProof proof, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
@@ -239,16 +266,26 @@ namespace OpenSquare.Commands
                 build.Free = true;
                 build.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 build.Apply(entityManager, tick);
-                if (build.Built > 0) Undone++;
-                else Reason ??= build.Reason;
+                if (build.Built > 0)
+                {
+                    Undone++;
+                    UndoLedger.Use(entityManager, proof);
+                }
+                else
+                {
+                    // What stands in the way is said first, before what has no proof.
+                    if (!refused) Reason = build.Reason ?? Reason;
+                    refused = true;
+                }
             }
 
+            Answer = AreaRestoreRules.AnswerFor(Undone, refused);
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
         }
     }
 
     /// <summary>Puts back the canals an area bulldoze took (undo kind 16), each as digging it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaCanalsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaCanalsCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -267,6 +304,9 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
 
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RestoreAreaCanalsCommand(ulong builtTick, int[] banks, int[] uses, int[] pointCounts, float2[] points, float[] widths, float[] depths)
         {
@@ -336,10 +376,13 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Answer = UndoAnswer.Gone;
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
+            bool refused = false;
             foreach (DigCanalCommand dig in Digs())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, dig, out byte[] stood))
+                if (!UndoLedger.Holds(entityManager, Issuer, tick, dig, out UndoProof proof, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
@@ -348,10 +391,20 @@ namespace OpenSquare.Commands
                 dig.Free = true;
                 dig.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 dig.Apply(entityManager, tick);
-                if (dig.Built > 0) Undone++;
-                else Reason ??= dig.Reason;
+                if (dig.Built > 0)
+                {
+                    Undone++;
+                    UndoLedger.Use(entityManager, proof);
+                }
+                else
+                {
+                    // What stands in the way is said first, before what has no proof.
+                    if (!refused) Reason = dig.Reason ?? Reason;
+                    refused = true;
+                }
             }
 
+            Answer = AreaRestoreRules.AnswerFor(Undone, refused);
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
         }
     }

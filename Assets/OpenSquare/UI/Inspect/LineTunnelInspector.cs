@@ -204,8 +204,8 @@ namespace OpenSquare.UI
             }
 
             if (row.childCount == 0) return;
-            // TRANSLATORS: A tooltip on the card of a funicular's or a monorail's tunnel, on the pipes and cables through it. {0} is a distance
             view.Row(IconKind.Utilities, Translations.T("Lines through the tunnel"),
+                // TRANSLATORS: A tooltip on the card of a funicular's or a monorail's tunnel, on the pipes and cables through it. {0} is a distance
                 Translations.T("At each entrance a line joins the nearest of its kind within {0}.", DisplayUnits.Length(TunnelRules.Current.Lines.JoinReach)));
             view.Add(row);
         }

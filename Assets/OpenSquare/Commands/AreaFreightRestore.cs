@@ -5,6 +5,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Transport;
 using Unity.Collections;
@@ -19,7 +20,7 @@ namespace OpenSquare.Commands
     /// track that went too stays gone, as the track does. Each comes back only when its sender removed it within the window
     /// (<see cref="UndoLedger"/>), and once: the proof is this command with that one part and no tick (<see cref="Of"/>).
     /// </summary>
-    public sealed class RestoreAreaFreightCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaFreightCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>The most bytes the parts of one bulldoze take: under what the network carries in one command.</summary>
         const int MaxBytes = 400 * 1024;
@@ -43,6 +44,11 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
+
+        [Net.NotSent] bool m_Refused;
 
         public RestoreAreaFreightCommand(ulong builtTick, byte[] record, ulong[] yardIds, string[] yardTypes, float3[] yardPositions, float[] yardYaws, int[] yardLevels)
         {
@@ -179,6 +185,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            m_Refused = false;
+            Answer = UndoAnswer.Gone;
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             FreightTerminalState all = Validate() == null ? Read() : null;
             if (all == null) return;
@@ -210,6 +219,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            Answer = AreaRestoreRules.AnswerFor(Undone, m_Refused);
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
         }
 
@@ -232,14 +242,22 @@ namespace OpenSquare.Commands
             ulong facility = one.Terminals[0].Facility;
             TransportFacility yard = default;
             if (facility != 0 && yards.TryGetValue(facility, out yard)) its[facility] = yard;
-            if (!UndoLedger.Take(em, Issuer, tick, Of(0, one, its)))
+            if (!UndoLedger.Holds(em, Issuer, tick, Of(0, one, its), out UndoProof proof))
             {
                 Reason ??= UndoLedger.NotYours;
                 return;
             }
 
-            if (FreightRecords.PutBack(em, one, yard, out string reason)) Undone++;
-            else Reason ??= reason;
+            if (FreightRecords.PutBack(em, one, yard, out string reason))
+            {
+                Undone++;
+                UndoLedger.Use(em, proof);
+                return;
+            }
+
+            // What stands in the way is said first, before what has no proof.
+            if (!m_Refused) Reason = reason ?? Reason;
+            m_Refused = true;
         }
     }
 }

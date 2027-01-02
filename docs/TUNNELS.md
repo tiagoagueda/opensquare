@@ -1281,7 +1281,7 @@ room for lines and dangerous-goods category are read from the road and the bores
 | Any other lanes on two decks | The bore is made for its two carriageways |
 | Wider in an immersed tube or a floating tunnel | As for sidewalks |
 | Wider where the tunnel meets others below ground (a chamber, a roundabout's ring), in a box shared with the line beside it, or at a hall dug for platforms | Those are built round the bores as they are |
-| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`); what the standing bores touch already does not count |
+| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`), and the road tool marks where, as it does for a new one ([UNDERGROUND.md](design/UNDERGROUND.md), #2006); what the standing bores touch already does not count |
 | Another use the tunnel's entrance is not for (a street ramp for cars, daylight screens for trams) | Give it another entrance first |
 | Lanes the rules do not let in the tunnel (two-way traffic in one long bore, too steep for a road) | The rules' own words (`TunnelSafety.Equip`) |
 | Sidewalks removed or narrowed over a gas main or a transmission cable in their trench; a line that may not lie beside the new traffic | #1745: take the line out first |
@@ -1292,7 +1292,8 @@ price it higher, and an ordinary rebuild where they do not. A road's tunnel give
 keeps its bores, and so takes vehicles again: where the bores kept as dug hold the new lanes
 (`TunnelLaneChanges.UseProblem` with `Holds`), it is no underpass dug for people, and the change back, or the
 undo of the change, is made like any other (nothing is dug; the equipment a road needs more is tunnel works).
-An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is.
+An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is; when
+it could take back nothing at all it stays the next step to undo (#2006, [UI.md](UI.md), "Undo").
 
 **Saved** in a section of its own, `core.tunnel-bores` v2 (`TunnelBoresSaveSection`), by segment: an entry for
 each tunnel that keeps bores as dug, or is marked with the older rules it was dug by (#1744 and #1763, above). Every city
@@ -1655,7 +1656,8 @@ slowest, what hoods cost, the lines' names. No hood is given.
 
 Each month a segment's upkeep is worked out again from its bores, traffic (`NoiseSession.Average`), water, equipment, entrances and
 age (`TunnelUpkeep`), and `RoadUpkeepSystem` adds the roads up again. The first check sets the equipment's day; an older save's equipment is
-priced once from the rules, and nothing is charged.
+priced once from the rules, and nothing is charged. A tunnel built where nothing is charged (the scenario editor, a city import) knows from the start
+what its equipment and entrances are worth.
 
 When the equipment reaches its life (`RenewalYears`) one notice says so for all such tunnels, again every five years. The player plans the
 renewal; its owner pays when it starts (put off 30 days when the city cannot). Works are `RoadWorksKind.TunnelRenewal`: 10 days a
@@ -1756,7 +1758,7 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
 - **Entrances** (`TunnelEntrances`, `SharedEntrance` in Core; `TunnelEntranceDrawer`): a model for each kind of
   entrance, made from the bores' outlines, so any shape of bore fits. Mouths of one tunnel, or closer than 4 m, share
   one. Built when the camera comes within 5 km, again only when its bores or the ground round it change. Where the
-  ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown.
+  ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown. That earth and the lining behind the mouth climb or fall with the bore (`EntranceOpening.Rise`).
   An open box and a street ramp have walls on both sides for as long as the road lies more than 0.5 m under the ground
   beside it (followed up to 250 m, to the next junction), 1 m over that ground, with earth behind them where the
   cutting's slope was dug away. A mouth straight in a hillside has no wings; its wall goes on to both sides, falling with
@@ -1769,6 +1771,9 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
   The ground is drawn in squares, each with a strip hanging 14 m or more below its edges that hides the gaps to a
   coarser neighbour; where a bore whose inside is drawn passes under such an edge, the strip is cut out of it as well
   (`HolePiece.UnderEdges`, from just under the bore's floor up), or it would stand across the bore as a green wall.
+  Until the fine squares round a mouth are built, coarser ones stand in, which lie lower beside a cutting and so in the
+  bore far past where the ground itself covers it. Where the bore runs on straight the cut goes on for up to 64 m against
+  those (`SharedEntrance.Beyond`, `HolePiece.Spare`); these pieces give way when more than 16 are asked for.
 - **Inside** (`TunnelInsides`, `TunnelInsideDrawer`, `TunnelInside.shader`): lining, floor, walkways, lamps, a second
   deck, in sections of 120 m, built when first seen. From outside the first 260 m of open bores; with the camera in a
   tunnel 1.3 km along the bores and through their joints.
@@ -1793,7 +1798,7 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
   (`DeckLayout`), and a wall with a parapet beside the climbing road. The roads on both decks are the road presenter's; the camera keeps to the deck it is on.
 - **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
 - **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
-  bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is
+  bore with it, come nearer when there is no room, and level out along the bore's own grade (`TunnelCamera.Rise`), over the road or track and never in the bed under it. The free camera goes in through a mouth when it is
   low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end (looking back through the mouth from over the road until the ordinary view takes over; what it looks at lies on the ground there, so `TunnelCamera.Reach` lets the way back start that low), stays in the tunnel while its own place is in the bore still (`TunnelCamera.Stays`: stopped just outside a mouth, as in a short cutting between two tunnels, it looks out of the mouth however long, where it used to jump onto the hill after four seconds and from there was too high to walk into the next tunnel; with both it and what it looks at outside and the ground in its way it gives up after `GivesUpAfter`, 4 s), and rises
   out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
   towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.

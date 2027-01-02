@@ -387,7 +387,7 @@ namespace OpenSquare.Tests
                 RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, out _, out _, shape: shape);
             Assert.That(built, Is.GreaterThan(1), RoadNetworkEditor.LastRefusal.ToString());
             long entrances = Entrances();
-            Assert.That(entrances, Is.GreaterThan(0));
+            Assert.That(entrances, Is.GreaterThan(0), "known in the scenario editor too, where nothing is charged");
             foreach (MouthApproach asked in new[] { MouthApproach.Cutting, MouthApproach.Straight, MouthApproach.Cutting, MouthApproach.Straight })
             {
                 TunnelMouthChange change = Turn(AtMouth(out _), asked);
@@ -446,19 +446,39 @@ namespace OpenSquare.Tests
         [Test]
         public void TheGamePicksTheMouthsAtAJunctionBetweenTwoTunnels()
         {
-            // Two hills with a street through the valley between them, which the line crosses on the level.
-            static float Peak(float x) => math.clamp(math.min(x, 200f - x), 0f, 60f);
-            Open(x => Peak(x + 260f) + Peak(x - 60f));
-            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -100), new float3(0, 0, 100)));
-            var shape = new RoadShape(default, 0f, 0f) { Tunnel = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting } };
-            RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), RoadPresets.Get(RoadPresets.LocalStreet), RoadVerticalMode.ConstantSlopeTunnel,
-                TerraformContext.ScenarioEditor, shape: shape);
-            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.None), plan.Tunnel.Problem);
+            // Two paths meet on the level.
+            RoadPlan plan = ThroughTwoHills(RoadPresets.Footpath);
+            Assert.That(plan.Junctions, Is.EqualTo(1));
             Assert.That(plan.TunnelStretches.Count, Is.EqualTo(2));
             Assert.That(plan.TunnelStretches[0].Run.ApproachStart, Is.EqualTo(MouthApproach.Cutting), "the first mouth, as asked");
             Assert.That(plan.TunnelStretches[0].Run.ApproachEnd, Is.EqualTo(MouthApproach.Straight), "the ground's pick");
             Assert.That(plan.TunnelStretches[1].Run.ApproachStart, Is.EqualTo(MouthApproach.Straight));
             Assert.That(plan.TunnelStretches[1].Run.ApproachEnd, Is.EqualTo(MouthApproach.Cutting), "the last mouth, as asked");
+        }
+
+        [Test]
+        public void AStreetDipsUnderTheOneBetweenTwoTunnels()
+        {
+            // A street drawn in tunnel mode goes under the streets it meets: its underpass is a tunnel between those of the hills.
+            RoadPlan plan = ThroughTwoHills(RoadPresets.LocalStreet);
+            Assert.That((plan.Junctions, plan.GradeSeparations), Is.EqualTo((0, 1)));
+            Assert.That(plan.TunnelStretches.Count, Is.EqualTo(3));
+            Assert.That(math.lerp(-400f, 400f, (plan.TunnelStretches[1].From + plan.TunnelStretches[1].To) * 0.5f), Is.EqualTo(0f).Within(3f), "right under the street");
+            Assert.That(plan.TunnelStretches[0].Run.ApproachStart, Is.EqualTo(MouthApproach.Cutting), "the first mouth, as asked");
+            Assert.That(plan.TunnelStretches[2].Run.ApproachEnd, Is.EqualTo(MouthApproach.Cutting), "the last mouth, as asked");
+        }
+
+        /// <summary>A line through two hills, planned to have cuttings at its ends, across another of its preset through the valley between them.</summary>
+        RoadPlan ThroughTwoHills(string preset)
+        {
+            static float Peak(float x) => math.clamp(math.min(x, 200f - x), 0f, 60f);
+            Open(x => Peak(x + 260f) + Peak(x - 60f));
+            CrossSection section = RoadPresets.Get(preset);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -100), new float3(0, 0, 100)), section, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _), Is.GreaterThan(0));
+            var shape = new RoadShape(default, 0f, 0f) { Tunnel = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting } };
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), section, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, shape: shape);
+            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.None), plan.Tunnel.Problem);
+            return plan;
         }
 
         [Test]

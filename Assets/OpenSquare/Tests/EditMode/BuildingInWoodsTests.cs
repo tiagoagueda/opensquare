@@ -330,6 +330,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARefusedUndoLeavesTheFellingForAnotherTry() // #2006
+        {
+            long money = Money;
+            BuildRoadCommand street = Apply(Street(300f), 100);
+            long felling = WoodlandWorks.LastFelling, wood = WoodlandWorks.UndoCents(Player, felling), paid = Money;
+            Assert.That(wood, Is.Not.Zero);
+            Assert.That(WoodlandWorks.TakeBack(m_Em, Player, felling, () => { }, () => false), Is.Zero);
+            Assert.That(Money, Is.EqualTo(paid));
+            Assert.That(WoodlandWorks.UndoCents(Player, felling), Is.EqualTo(wood));
+            Assert.That(ForestrySession.Current.StandsAt(4f, 4f, out _), Is.False);
+
+            // What was in its way is gone: the same undo brings the wood and its money back, once.
+            UndoBuildCommand undo = BuildUndo.EntryFor(street, Now, 100, 0.0).Inverse;
+            undo.Issuer = Player;
+            Apply(undo, 200);
+            Assert.That(undo.Undone, Is.EqualTo(street.SegmentsCreated), undo.Reason);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
+            Assert.That(ForestrySession.Current.StandsAt(4f, 4f, out _), Is.True);
+            long after = Money;
+            Assert.That(after, Is.EqualTo(money).Within((long)math.round(street.Grading.Cost * 100.0) + 1));
+            Apply(undo, 300);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Gone));
+            Assert.That(Money, Is.EqualTo(after));
+        }
+
+        [Test]
+        public void ARefusedUndoDoesNotPayForAWorkTakenAwayOtherwise() // #2006
+        {
+            Apply(Street(300f), 100);
+            long felling = WoodlandWorks.LastFelling, paid = Money;
+            WoodlandWorks.TakeBack(m_Em, Player, felling, () => { }, () => false);
+
+            // Another undo is under way as the street goes: the street's felling was not taken up, so it is not part of that one.
+            Entity street = RoadNetworkEditor.FindSegment(m_Em, new float3(0f, 10f, 0f), 5f, out _);
+            Assert.That(WoodlandWorks.TakeBack(m_Em, Player + 1, 0, () => RoadNetworkEditor.Bulldoze(m_Em, street)), Is.Zero);
+            Assert.That(Money, Is.EqualTo(paid));
+            Assert.That(ForestrySession.Current.StandsAt(4f, 4f, out _), Is.False);
+        }
+
+        [Test]
         public void ABlueprintIsOneWork()
         {
             PoliticsSession.Start(new SimpleRules(), 42, Start);

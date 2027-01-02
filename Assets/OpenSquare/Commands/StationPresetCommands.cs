@@ -332,8 +332,10 @@ namespace OpenSquare.Commands
                 UndoBuildCommand undo = BuildUndo.EntryFor(built[i], ms, tick, 0.0)?.Inverse;
                 if (undo == null) continue;
                 undo.Issuer = Issuer;
-                if (UndoLedger.NeedsProof(undo)) UndoLedger.Keep(em, Issuer, tick, undo);
+                bool proof = UndoLedger.NeedsProof(undo);
+                if (proof) UndoLedger.Keep(em, Issuer, tick, undo);
                 undo.Apply(em, tick);
+                if (proof) UndoLedger.Take(em, Issuer, tick, undo); // refused, it would stay for another try (#2006): this one is not the player's
             }
 
             before?.RemoveNewRoads(em);
@@ -448,7 +450,7 @@ namespace OpenSquare.Commands
     /// proof every machine noted as the preset was put down (<see cref="UndoLedger"/>, issue #1094): only its own player's,
     /// once, within the minute.
     /// </summary>
-    public sealed class UndoPresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class UndoPresetCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
         public readonly ulong[] Platforms;
@@ -467,6 +469,9 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
         public long RefundCents { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
         public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
@@ -525,27 +530,33 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            RefundCents = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
                 return;
             }
 
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
             }
 
             // One command built it all, so its wood comes back at once (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick));
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick), () => Undone > 0);
             RefundCents += wood;
+            if (Undone > 0) UndoLedger.Use(entityManager, proof);
         }
 
         void TakeAway(EntityManager entityManager, ulong tick)
         {
             int undone = StationPresets.Remove(entityManager, Platforms, Parts);
             long refund = 0;
+            string refused = null;
             if (undone > 0)
             {
                 refund = BuildRecords.Refund(PaidCents, Editor);
@@ -559,6 +570,7 @@ namespace OpenSquare.Commands
                 t.Apply(entityManager, tick);
                 undone += t.Undone;
                 refund += t.RefundCents;
+                if (t.Answer == UndoAnswer.Refused) refused ??= t.Reason;
             }
 
             if (Pieces != null)
@@ -567,11 +579,13 @@ namespace OpenSquare.Commands
                 Pieces.Apply(entityManager, tick);
                 undone += Pieces.Undone;
                 refund += Pieces.RefundCents;
+                if (Pieces.Answer == UndoAnswer.Refused) refused ??= Pieces.Reason;
             }
 
             Undone = undone;
             RefundCents = refund;
-            Reason = undone == 0 ? Translations.Mark("Nothing of the station is left to undo.") : null;
+            Reason = undone == 0 ? refused ?? Translations.Mark("Nothing of the station is left to undo.") : null;
+            Answer = undone > 0 ? UndoAnswer.Applied : refused != null ? UndoAnswer.Refused : UndoAnswer.Gone;
         }
     }
 

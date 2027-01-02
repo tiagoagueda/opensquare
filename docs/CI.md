@@ -69,7 +69,8 @@ QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
 `--strict`, a missing tool fails it instead. It needs no Unity. The workflow
-calls the same script, so the two cannot drift.
+calls the same script, so the two cannot drift. The job is stopped after 45
+minutes; a normal run takes 25 to 29 (January 2027).
 
 With `--jobs N` up to N checks run at once (CI: four): those that need the built solution start after it, `format` runs last,
 and each check's output is printed whole, in the usual order. Each test run

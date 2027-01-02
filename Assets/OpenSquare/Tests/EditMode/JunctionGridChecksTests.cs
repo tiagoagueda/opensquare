@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -229,6 +230,21 @@ namespace OpenSquare.Tests
             Assert.That(why, Does.Contain("thirdrail:middle"));
             Assert.That(JunctionGridChecks.TryParseThirdRail("thirdrail:left:under", out _, out _, out why), Is.True);
             Assert.That(why, Does.Contain("contact"));
+        }
+
+        /// <summary>An invented map's river runs where it does: a cell with it under an arm goes to the nearest dry place (#1763).</summary>
+        [Test]
+        public void ACellOverWaterGoesToTheNearestDryPlace()
+        {
+            var line = new[] { (1f, 0f), (-1f, 0f) };
+            bool Pool(float x, float z) => Math.Abs(x + 150f) < 10f && Math.Abs(z) < 30f;   // under the arm towards -x
+            Assert.That(JunctionGridChecks.DryPlace(0f, 0f, 500f, 500f, line, 200f, 24f, 8f, Pool, out float x, out float z), Is.True);
+            Assert.That(Math.Abs(x) + Math.Abs(z), Is.EqualTo(80f).Within(0.01f), "one step past the pool");
+            Assert.That(JunctionGridChecks.DryPlace(0f, 0f, 500f, 500f, line, 200f, 24f, 8f, (_, __) => false, out x, out z), Is.True);
+            Assert.That((x, z), Is.EqualTo((0f, 0f)), "a dry cell stays");
+            Assert.That(JunctionGridChecks.DryPlace(0f, 0f, 30f, 30f, line, 200f, 24f, 8f, Pool, out x, out z), Is.False, "no room to move");
+            Assert.That((x, z), Is.EqualTo((0f, 0f)));
+            Assert.That(JunctionGridChecks.DryPlace(0f, 0f, 500f, 500f, line, 200f, 24f, 8f, (_, __) => true, out _, out _), Is.False, "nothing but water");
         }
 
         [Test]

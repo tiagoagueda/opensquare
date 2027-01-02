@@ -99,11 +99,12 @@ namespace OpenSquare.Commands
             }
         }
 
-        /// <summary>Why an undo sent at <paramref name="tick"/> does not apply, or null; uses up its proof (#1070).</summary>
-        internal static string Refusal(EntityManager em, ISimCommand undo, int issuer, ulong builtTick, ulong tick)
+        /// <summary>Why an undo sent at <paramref name="tick"/> does not apply, or null; its proof (#1070) is for the undo to use up once it is done.</summary>
+        internal static string Refusal(EntityManager em, ISimCommand undo, int issuer, ulong builtTick, ulong tick, out UndoProof proof)
         {
+            proof = default;
             if (tick < builtTick || tick - builtTick > UndoBuildCommand.MaxTicks) return Translations.Mark("Too late to undo: it was built too long ago.");
-            return UndoLedger.Take(em, issuer, tick, undo) ? null : UndoLedger.NotYours;
+            return UndoLedger.Holds(em, issuer, tick, undo, out proof) ? null : UndoLedger.NotYours;
         }
     }
 
@@ -112,7 +113,7 @@ namespace OpenSquare.Commands
     /// giving back what it cost. Only for its builder, proved by the ledger (<see cref="UndoLedger"/>); nothing happens when
     /// the ring or its tunnels have changed since.
     /// </summary>
-    public sealed class UndoRoundaboutBelowCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoRoundaboutBelowCommand : IUndoCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
         public readonly float3 Centre;
@@ -128,6 +129,9 @@ namespace OpenSquare.Commands
         [Net.NotSent] public string Reason { get; private set; }
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        [Net.NotSent] public UndoAnswer Answer { get; private set; }
 
         /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
         public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
@@ -166,23 +170,29 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager em, ulong tick)
         {
+            Undone = false;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (Validate() != null) return;
-            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
+            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick, out UndoProof proof);
             if (Reason != null) return;
-            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, Felling, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections)); // #1823
+            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, Felling, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections), () => Undone); // #1823
             if (!Undone)
             {
                 // TRANSLATORS: why an undo did nothing
                 Reason = Translations.Mark("The roundabout has changed since it was built.");
+                Answer = UndoAnswer.Refused;
                 return;
             }
 
+            Answer = UndoAnswer.Applied;
+            UndoLedger.Use(em, proof);
             RoadCharges.Pay(RoadCosts.OwnerOf(Ring), -PaidCents, Ring);
         }
     }
 
     /// <summary>Takes a crossover in a tunnel away again within the undo minute (#1679), giving back what it cost; the tunnel stays cut where it was. Proved as <see cref="UndoRoundaboutBelowCommand"/>.</summary>
-    public sealed class UndoTunnelCrossoverCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
+    public sealed class UndoTunnelCrossoverCommand : IUndoCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         public readonly ulong BuiltTick;
         public readonly float3 At;
@@ -194,6 +204,9 @@ namespace OpenSquare.Commands
         [Net.NotSent] public string Reason { get; private set; }
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        [Net.NotSent] public UndoAnswer Answer { get; private set; }
 
         public UndoTunnelCrossoverCommand(float3 at, ulong builtTick, long paidCents, long equipmentCents)
         {
@@ -219,8 +232,11 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager em, ulong tick)
         {
+            Undone = false;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (Validate() != null) return;
-            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
+            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick, out UndoProof proof);
             if (Reason != null) return;
             Entity segment = RoadNetworkEditor.RemoveTunnelCrossover(em, At, EquipmentCents);
             if (segment == Entity.Null)
@@ -230,6 +246,8 @@ namespace OpenSquare.Commands
             }
 
             Undone = true;
+            Answer = UndoAnswer.Applied;
+            UndoLedger.Use(em, proof);
             long paid = RoadCharges.PaidCents(em, segment);
             if (paid >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, paid - PaidCents));
             TunnelOwner.Of(em, segment).Pay(em, -PaidCents);

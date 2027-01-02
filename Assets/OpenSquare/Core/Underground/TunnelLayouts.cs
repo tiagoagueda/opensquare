@@ -347,6 +347,7 @@ namespace OpenSquare.Core.Underground
                     X = Across(m.At) - middle, Y = m.At.Y - low, Outline = m.Bore.Outline, Lining = m.Bore.Lining, Set = Along(m.At) - front,
                     Floor = Math.Max(m.Bore.FloorLevel, m.Bore.Outline.Floor),
                     DeckUnder = decked ? m.Bore.DeckUnder : 0f, DeckTop = decked ? m.Bore.DeckTop : 0f,
+                    Rise = RiseOf(m.Bore, m.AtEnd),
                 });
                 if (end.Building != TunnelPortalKind.Auto) (e.Site.Building, e.Site.BuildingHood) = (end.Building, Math.Max(e.Site.BuildingHood, end.BuildingHood));
                 if (end.Approach != null && end.Approach.Length > 1 && e.Site.Approach.Count == 0)
@@ -372,10 +373,12 @@ namespace OpenSquare.Core.Underground
         /// <summary>
         /// The ground cut open at this entrance, as straight pieces that follow each bore from just before the plane to where the
         /// ground is well over its crown: start on the running surface, level direction, slope, length and the outline to cut.
+        /// Then, as <see cref="HolePiece.Spare"/> pieces, <see cref="Beyond"/> further: nothing of the ground itself is in the bore there,
+        /// but the coarse ground drawn while the fine is still being built lies lower beside a cutting (<c>TerrainLevelFloor</c>).
         /// </summary>
         public List<HolePiece> Holes()
         {
-            var pieces = new List<HolePiece>();
+            List<HolePiece> pieces = new List<HolePiece>(), spare = new List<HolePiece>();
             List<EntranceCut> cuts = TunnelEntrances.Cuts(Site);
             for (int i = 0; i < cuts.Count; i++)
             {
@@ -405,9 +408,37 @@ namespace OpenSquare.Core.Underground
                     from = end;
                     at = next;
                 }
+
+                for (float last = Math.Min(to + Beyond, bore.Length); at < last - 0.01f;)
+                {
+                    float next = Math.Min(last, at + 16f);
+                    while (next < last && Straight(bore, atEnd, at, Math.Min(last, next + 16f))) next = Math.Min(last, next + 16f);
+                    Vector3 end = Inside(bore, atEnd, next);
+                    float dx = end.X - from.X, dz = end.Z - from.Z, length = (float)Math.Sqrt(dx * dx + dz * dz);
+                    if (length > 0.01f)
+                    {
+                        spare.Add(new HolePiece { Start = from, Way = new Vector2(dx / length, dz / length), Slope = (end.Y - from.Y) / length, Length = length + 0.05f, Outline = outline, Least = least, Spare = true });
+                    }
+
+                    from = end;
+                    at = next;
+                }
             }
 
+            pieces.AddRange(spare);
             return pieces;
+        }
+
+        /// <summary>How much further a bore is cut out of the ground than the ground itself needs, metres: what ground drawn three levels too coarse on a map of 8 m cells lacks beside a cutting.</summary>
+        public const float Beyond = 64f;
+
+        /// <summary>How steeply a bore climbs over its first metres from a mouth, as far as an entrance's own lining goes on into the hill.</summary>
+        static float RiseOf(TunnelBore bore, bool atEnd)
+        {
+            float over = Math.Min(12f, bore.Length);
+            if (over < 1f) return 0f;
+            float rise = (Inside(bore, atEnd, over).Y - Inside(bore, atEnd, 0f).Y) / over;
+            return Math.Abs(rise) < 0.002f ? 0f : rise;
         }
 
         static Vector3 Inside(TunnelBore bore, bool atEnd, float metres) => bore.At(atEnd ? bore.Length - metres : metres, out _);
@@ -434,6 +465,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Nothing lower than this over the running surface is cut.</summary>
         public float Least;
+
+        /// <summary>Needed only while the ground is drawn coarser than it is: left out first where there are too many.</summary>
+        public bool Spare;
 
         public readonly bool Cuts(Vector3 p)
         {

@@ -165,11 +165,12 @@ namespace OpenSquare.Commands
     /// rules apply), except where one of the same asset already stands there.
     /// The pipes and cables in the way of a building it puts back were moved
     /// when that was built (#1688): not paid again with its sender's proof of
-    /// having removed it (<see cref="UndoLedger"/>), else as by hand.
+    /// having removed it (<see cref="UndoLedger"/>), else as by hand. The proof
+    /// of one that is refused stays for another try (#2006).
     /// Checked on the simulation's tick, as <see cref="UndoBuildCommand"/>;
     /// the real minute is the player's machine's to keep (<see cref="BuildUndo"/>).
     /// </summary>
-    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaPropsCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>Who sent it: what they removed themselves comes back without paying for its lines again (#1688).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -189,6 +190,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RestoreAreaPropsCommand(ulong builtTick, string[] assetIds, float2[] positions, float[] yaws)
         {
@@ -213,6 +217,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
@@ -240,23 +247,32 @@ namespace OpenSquare.Commands
                 uint key = AssetCatalog.KeyOf(id);
                 bool dug = Core.Underground.AssetUnderground.TakesRoom(AssetCatalog.Current?.Find(id)?.Definition);
                 var again = new List<int>();
-                var proved = new List<int>(); // only what keeps room below ground has a proof
                 foreach (int i in groups[id])
                 {
                     if (Stands(standing, key, Positions[i])) continue;
-                    (dug && UndoLedger.Take(entityManager, Issuer, tick, new PlaceAssetsCommand(id, Positions[i], Yaws[i])) ? proved : again).Add(i);
+
+                    // Only what keeps room below ground has a proof: each such one by itself, for its own proof to go or stay.
+                    if (dug && UndoLedger.Holds(entityManager, Issuer, tick, new PlaceAssetsCommand(id, Positions[i], Yaws[i]), out UndoProof proof))
+                    {
+                        if (PutBack(entityManager, tick, id, new List<int> { i }, linesMoved: true) > 0) UndoLedger.Use(entityManager, proof);
+                    }
+                    else
+                    {
+                        again.Add(i);
+                    }
                 }
 
-                PutBack(entityManager, tick, id, proved, linesMoved: true);
                 PutBack(entityManager, tick, id, again, linesMoved: false);
             }
 
+            Answer = AreaRestoreRules.AnswerFor(Undone, Reason != null);
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
         }
 
-        void PutBack(EntityManager entityManager, ulong tick, string id, List<int> which, bool linesMoved)
+        /// <summary>Puts these of one kind back; how many came.</summary>
+        int PutBack(EntityManager entityManager, ulong tick, string id, List<int> which, bool linesMoved)
         {
-            if (which.Count == 0) return;
+            if (which.Count == 0) return 0;
             var place = new PlaceAssetsCommand(id, which.ConvertAll(i => Positions[i]).ToArray(), which.ConvertAll(i => Yaws[i]).ToArray()) { LinesMoved = linesMoved };
             bool before = Simulation.Freight.FreightZones.PuttingBack;
             try
@@ -271,6 +287,7 @@ namespace OpenSquare.Commands
 
             if (place.Placed > 0) Undone += place.Placed;
             Reason ??= place.Reason;
+            return place.Placed;
         }
 
         static bool Stands(List<PlacedAsset> standing, uint key, float2 at)
