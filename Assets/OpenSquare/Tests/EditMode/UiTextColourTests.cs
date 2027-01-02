@@ -10,7 +10,7 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// Which colour a text gets from the style sheets, and whether it can be read (issue #1984). Unity-free: a small
-    /// reading of the USS cascade over Common, Hud and Panels (the selectors the game writes: types, classes, ids,
+    /// reading of the USS cascade over every sheet of the game and the asset editor (the selectors the game writes: types, classes, ids,
     /// descendant and child). The default theme's rules always lose to these sheets, whatever their specificity.
     /// </summary>
     public class UiTextColourTests
@@ -35,7 +35,8 @@ namespace OpenSquare.Tests
             public Dictionary<string, string> Properties;
         }
 
-        static readonly string[] Sheets = { "Common", "Hud", "Panels" };
+        // In the order they are added (Ui.StyleSheetNames), then the asset editor's own.
+        static readonly string[] Sheets = { "Common", "Hud", "Panels", "Menu", "FirstStart", "Tutorials", "../../../AssetEditor/Resources/OpenSquareAssetEditor/AssetEditor" };
         static readonly string[] PaletteClasses = { null, "os-pal-deuteranopia", "os-pal-protanopia", "os-pal-tritanopia", "os-pal-contrast" };
 
         static string SheetFolder()
@@ -156,6 +157,10 @@ namespace OpenSquare.Tests
             yield return ("danger-text", new[] { Label("os-error") });
             yield return ("faint", new[] { Label("os-version") });
             yield return ("warn", new[] { Label("os-keys-clash") });
+            yield return ("danger-text", new[] { Label("ae-error") });
+            yield return ("dim", new[] { Button("os-tool"), Label("os-dock-key") });
+            yield return ("dim", new[] { Button("os-tool"), Label("os-variant-price") });
+            yield return ("dim", new[] { Button("os-lens-favourite"), Label("os-lens-favourite-key") });
             yield return ("danger-text", new[] { Box("os-row"), Label("os-econ-cell", "os-econ-bad") });
             yield return ("on", new[] { Box("os-row"), Label("os-econ-cell", "os-econ-good") });
             // The balance and the approval in the status bar.
@@ -292,6 +297,32 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        [Test]
+        public void KeysAndPricesOnButtonsRead()
+        {
+            List<Rule> rules = Game();
+            var problems = new List<string>();
+            foreach (string palette in PaletteClasses)
+            {
+                Dictionary<string, string> tokens = Tokens(rules, palette);
+                Rgb panel = Value(tokens["panel"], Rgb.Hex(0x000000));
+                // Dim at rest, on a button and a selected one; text under the pointer.
+                foreach ((string name, string ground) in new[] { ("dim", "panel-3"), ("dim", "on-dark"), ("text", "hover") })
+                {
+                    Rgb under = Value(tokens[ground], panel);
+                    float ratio = Rgb.Contrast(Value(tokens[name], under), under);
+                    if (ratio < 4.5f) problems.Add($"{palette ?? "normal"}: {name} on {ground} {ratio:0.00}");
+                }
+            }
+
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            string hud = File.ReadAllText(Path.Combine(SheetFolder(), "Hud.uss"));
+            foreach (string small in new[] { "os-dock-key", "os-variant-price", "os-lens-favourite-key" })
+            {
+                Assert.That(hud, Does.Contain(".os-root .unity-button:hover ." + small), "plain under the pointer");
+            }
         }
 
         // Rules that keep the plain danger colour: they colour marks, never words.
