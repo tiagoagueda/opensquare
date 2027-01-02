@@ -221,13 +221,15 @@ namespace OpenSquare.Core.Modding
 
             if (assets > 0) r.Log.Add($"assets: {assets} definitions read");
 
-            // The road presets its blueprints name (#1711). A blueprint that cannot be read is left to the game's own catalogue.
+            // Every blueprint can be read (#1737), and the road presets it names are there (#1711).
             foreach (string path in files.Count > 0 ? BlueprintCatalog.Files(package, null) : files)
             {
                 try
                 {
-                    Blueprint blueprint = Blueprint.Parse(package.ReadText(path), new List<string>(), fromPackage: true);
+                    var problems = new List<string>();
+                    Blueprint blueprint = BlueprintCatalog.Read(package, path, problems)?.Blueprint;
                     if (blueprint != null) presets.Check(path, blueprint, r.Log);
+                    else r.Failures.AddRange(problems); // the game would not offer it
                 }
                 catch (ModException)
                 {

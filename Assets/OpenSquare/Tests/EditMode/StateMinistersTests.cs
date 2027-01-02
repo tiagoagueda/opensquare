@@ -412,7 +412,7 @@ namespace OpenSquare.Tests
             LobbyRequest r = w.RequestFromState(Motorway(), out _);
             Assert.That(r.Stage, Is.EqualTo(LobbyStage.Granted));
             Assert.That(r.AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
-            Assert.That(w.News.Items.Any(i => i.Headline == "The state grants {0}"), Is.False, "the player granted it to themselves: no credit, as before");
+            Assert.That(w.News.Items.Any(i => i.Headline == "Granted by the state: {0}"), Is.False, "the player granted it to themselves: no credit, as before");
         }
 
         [Test]
@@ -421,7 +421,7 @@ namespace OpenSquare.Tests
             PoliticsWorld w = Lobbying(Cabinet());
             LobbyRequest road = w.RequestFromState(Motorway(), out _);
             LobbyRequest grid = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.substation_400", CostCents = 1_000_000_00 }, out _);
-            Assert.That(w.News.Items.Any(i => i.Headline == "The mayor asks the state for {0}"), Is.True, "the town asks as of old");
+            Assert.That(w.News.Items.Any(i => i.Headline == "The mayor's request to the state: {0}"), Is.True, "the town asks as of old");
 
             Assert.That(PoliticsWorld.LobbyStatus(road), Is.EqualTo("Asked: a minister answers for the state."), "the card no longer speaks of the quarterly review");
             Assert.That(w.LobbyWaitsFor(road), Is.EqualTo("Asked: waiting for {0} to answer for the state."));
@@ -439,13 +439,13 @@ namespace OpenSquare.Tests
             Assert.That(road.Stage, Is.EqualTo(LobbyStage.Granted));
             Assert.That(carriedOut, Is.EqualTo(new[] { road.Id }), "the works are carried out as for any grant");
             Assert.That(w.National.Budget.GrantedCents, Is.EqualTo(granted + road.StateShareCents), "the state pays its share");
-            Assert.That(w.News.Items.Any(i => i.Headline == "The state grants {0}"), Is.True, "the town hears the answer as from the state's review");
+            Assert.That(w.News.Items.Any(i => i.Headline == "Granted by the state: {0}"), Is.True, "the town hears the answer as from the state's review");
             Assert.That(w.MayorParty.TrustBp, Is.GreaterThan(trust));
             Assert.That(w.AnswerLobby(road.Id, false, Friend, out _), Is.False, "answered once");
 
             Assert.That(w.AnswerLobby(grid.Id, false, Stranger, out refusal), Is.True, refusal);
             Assert.That(grid.Stage, Is.EqualTo(LobbyStage.Refused));
-            Assert.That(w.News.Items.Any(i => i.Headline == "The state turns down {0}"), Is.True);
+            Assert.That(w.News.Items.Any(i => i.Headline == "Turned down by the state: {0}"), Is.True);
             Assert.That(w.RequestsFor(Friend), Is.Empty);
             Assert.That(w.RequestsFor(Stranger), Is.Empty);
         }

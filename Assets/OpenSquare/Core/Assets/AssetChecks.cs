@@ -371,12 +371,12 @@ namespace OpenSquare.Core.Assets
             if (perStorey < MinStoreyMetres)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the storeys; {2} is the metres
-                add(CheckSeverity.Warning, "storeys", Translations.N(asset.Storeys, "{0} storey in {1} is lower than people can stand in.", "{0} storeys in {1} is {2} a storey, lower than people can stand in.", asset.Storeys, Metres(asset.HeightMetres), Metres(perStorey)));
+                add(CheckSeverity.Warning, "storeys", Translations.N(asset.Storeys, "{0} storey in {1} is lower than people can stand in.", "{0} storeys in {1} is {2} a storey, lower than people can stand in.", Metres(asset.HeightMetres), Metres(perStorey)));
             }
             else if (perStorey > MaxStoreyMetres * 1.5 && !tallSpaces)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the storeys; {2} is the metres
-                add(CheckSeverity.Warning, "storeys", Translations.N(asset.Storeys, "{0} storey of {1} is very tall. Is the storey count right?", "{0} storeys in {1} is {2} a storey. Is the storey count right?", asset.Storeys, Metres(asset.HeightMetres), Metres(perStorey)));
+                add(CheckSeverity.Warning, "storeys", Translations.N(asset.Storeys, "{0} storey of {1} is very tall. Is the storey count right?", "{0} storeys in {1} is {2} a storey. Is the storey count right?", Metres(asset.HeightMetres), Metres(perStorey)));
             }
         }
 
@@ -401,13 +401,13 @@ namespace OpenSquare.Core.Assets
             if (asset.Households > 0 && area / asset.Households < MinResidentialAreaPerHousehold)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the households; {2} is an area; {3} is an area
-                add(CheckSeverity.Warning, "capacity", Translations.N(asset.Households, "{0} household in {1} of floor is too little room for a home.", "{0} households in {1} of floor is {2} each; homes are rarely under {3}.", asset.Households, Area(area), Area(area / asset.Households), Area(MinResidentialAreaPerHousehold)));
+                add(CheckSeverity.Warning, "capacity", Translations.N(asset.Households, "{0} household in {1} of floor is too little room for a home.", "{0} households in {1} of floor is {2} each; homes are rarely under {3}.", Area(area), Area(area / asset.Households), Area(MinResidentialAreaPerHousehold)));
             }
 
             if (asset.Jobs > 0 && area / asset.Jobs < MinAreaPerJob)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the jobs; {2} is an area
-                add(CheckSeverity.Warning, "capacity", Translations.N(asset.Jobs, "{0} job in {1} of floor is too little room to work.", "{0} jobs in {1} of floor is {2} each, too little room to work.", asset.Jobs, Area(area), Area(area / asset.Jobs)));
+                add(CheckSeverity.Warning, "capacity", Translations.N(asset.Jobs, "{0} job in {1} of floor is too little room to work.", "{0} jobs in {1} of floor is {2} each, too little room to work.", Area(area), Area(area / asset.Jobs)));
             }
         }
 
@@ -821,19 +821,19 @@ namespace OpenSquare.Core.Assets
             if (asset.ParkingSpaces > 0 && plan * asset.ParkingLevels / asset.ParkingSpaces < MinAreaPerParkingSpace)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the parking spaces; {2} is an area; {3} is an area
-                add(CheckSeverity.Warning, "transport", Translations.N(asset.ParkingSpaces, "{0} parking space on {1} of floor is too little room to drive in.", "{0} parking spaces on {1} of floor is {2} each; a car needs at least {3} with its share of the aisle.", asset.ParkingSpaces, Area(plan * asset.ParkingLevels), Area(plan * asset.ParkingLevels / asset.ParkingSpaces), Area(MinAreaPerParkingSpace)));
+                add(CheckSeverity.Warning, "transport", Translations.N(asset.ParkingSpaces, "{0} parking space on {1} of floor is too little room to drive in.", "{0} parking spaces on {1} of floor is {2} each; a car needs at least {3} with its share of the aisle.", Area(plan * asset.ParkingLevels), Area(plan * asset.ParkingLevels / asset.ParkingSpaces), Area(MinAreaPerParkingSpace)));
             }
 
             if (asset.BusBays > 0 && plan / asset.BusBays < MinAreaPerBusBay)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the bus bays; {2} is an area; {3} is an area
-                add(CheckSeverity.Warning, "transport", Translations.N(asset.BusBays, "{0} bus bay on {1} is too little room for a bus.", "{0} bus bays on {1} is {2} each; a bus needs at least {3}.", asset.BusBays, Area(plan), Area(plan / asset.BusBays), Area(MinAreaPerBusBay)));
+                add(CheckSeverity.Warning, "transport", Translations.N(asset.BusBays, "{0} bus bay on {1} is too little room for a bus.", "{0} bus bays on {1} is {2} each; a bus needs at least {3}.", Area(plan), Area(plan / asset.BusBays), Area(MinAreaPerBusBay)));
             }
 
             if (asset.TramBays > 0 && plan / asset.TramBays < MinAreaPerTramBay)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the tram bays; {2} is an area; {3} is an area
-                add(CheckSeverity.Warning, "transport", Translations.N(asset.TramBays, "{0} tram bay on {1} is too little room for a tram.", "{0} tram bays on {1} is {2} each; a 30 m tram needs at least {3}.", asset.TramBays, Area(plan), Area(plan / asset.TramBays), Area(MinAreaPerTramBay)));
+                add(CheckSeverity.Warning, "transport", Translations.N(asset.TramBays, "{0} tram bay on {1} is too little room for a tram.", "{0} tram bays on {1} is {2} each; a 30 m tram needs at least {3}.", Area(plan), Area(plan / asset.TramBays), Area(MinAreaPerTramBay)));
             }
         }
 
@@ -1035,7 +1035,7 @@ namespace OpenSquare.Core.Assets
             else if (asset.BasementLevels > 0 && asset.UndergroundDepthMetres < asset.BasementLevels * MinStoreyMetres)
             {
                 // TRANSLATORS: An asset check message in the asset checks. {0} is the count; {1} is the basement levels; {2} is the metres
-                add(CheckSeverity.Error, "underground", Translations.N(asset.BasementLevels, "{0} basement level needs at least {1} below ground, not {2}.", "{0} basement levels need at least {1} below ground, not {2}.", asset.BasementLevels, Metres(asset.BasementLevels * MinStoreyMetres), Metres(asset.UndergroundDepthMetres)));
+                add(CheckSeverity.Error, "underground", Translations.N(asset.BasementLevels, "{0} basement level needs at least {1} below ground, not {2}.", "{0} basement levels need at least {1} below ground, not {2}.", Metres(asset.BasementLevels * MinStoreyMetres), Metres(asset.UndergroundDepthMetres)));
             }
 
             if (!m.IsEmpty && m.MinY < -0.5 && -m.MinY > asset.UndergroundDepthMetres + SizeTolerance)

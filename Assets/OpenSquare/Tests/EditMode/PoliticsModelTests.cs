@@ -855,6 +855,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheCheatTakesATownThatComesWithAnotherMayor()
+        {
+            // A scenario's town where the player had lost, started with the cheat (issue #2105).
+            PoliticsWorld w = World(out _, player: new Ideology(100, -100, 100, -100));
+            w.PlayerParty.TrustBp = 500;
+            RunUntil(w, w.NextElectionDay);
+            Assert.IsFalse(w.PlayerIsMayor, "the player lost");
+            w.TakeOfficeByCheat();
+            Assert.IsFalse(w.PlayerIsMayor, "without the cheat the town keeps its mayor");
+
+            w.PlayerKeepsOffice = true;
+            w.TakeOfficeByCheat();
+            Assert.IsTrue(w.PlayerIsMayor);
+        }
+
+        [Test]
         public void LosingIsNotGameOverAndTheAiMayorGovernsByItsLine()
         {
             // The player's party stands far from everyone and has lost all trust.

@@ -931,15 +931,7 @@ namespace OpenSquare.Commands.Multiplayer
                 }
 
                 s_PausedTime -= SimConstants.TickSeconds;
-                SimTickGate.InTick = true;
-                try
-                {
-                    apply?.Update();
-                }
-                finally
-                {
-                    SimTickGate.InTick = false;
-                }
+                PausedOrders.ApplyOnly(apply);
             }
         }
 

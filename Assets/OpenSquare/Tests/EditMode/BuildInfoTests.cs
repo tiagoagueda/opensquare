@@ -123,6 +123,20 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void ATargetTheEditorDidNotSwitchToIsNotTheAskedOne()
+        {
+            // The names Tools/ci/unity.ps1 and unity.sh pass, and the enum's own.
+            Assert.That(BuildInfo.IsAskedTarget("Win64", "StandaloneWindows64"), Is.True);
+            Assert.That(BuildInfo.IsAskedTarget("Linux64", "StandaloneLinux64"), Is.True);
+            Assert.That(BuildInfo.IsAskedTarget("OSXUniversal", "StandaloneOSX"), Is.True);
+            Assert.That(BuildInfo.IsAskedTarget("StandaloneLinux64", "StandaloneLinux64"), Is.True);
+            Assert.That(BuildInfo.IsAskedTarget("linux64", "StandaloneLinux64"), Is.True);
+            // No Linux module: the editor stays on Windows.
+            Assert.That(BuildInfo.IsAskedTarget("Linux64", "StandaloneWindows64"), Is.False);
+            Assert.That(BuildInfo.IsAskedTarget("Android", "StandaloneWindows64"), Is.False);
+        }
+
+        [Test]
         public void TheSaveHeaderRecordsTheBuild()
         {
             var header = new SaveHeader { GameVersion = "0.1.0", Title = "Build", Build = "0.1.0-alpha (1a2b3c4, release)" };

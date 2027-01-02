@@ -15,12 +15,15 @@
    each archive (issue #2050): <archive>.sig, uploaded to the draft by
    Tools/ci/release_sign.py from the machine that holds the key. Each is
    checked against the public keys in the game. With none after
-   --sign-minutes it stops with the draft in place; run the job again once
-   they are there. A release that is public already is never given other
+   --sign-minutes it stops with the draft in place; once they are there, run
+   this by hand on the draft's own archives (docs/CI.md, "Releases"). A release that is public already is never given other
    archives: with this run's own, only what is left is done; with others the
    run stops and changes nothing.
 4. Makes or updates the Forgejo release with the same notes, which link to
    the zip on GitHub. Nothing is uploaded to Forgejo.
+
+--server is where Forgejo's API is called; notes that link to it by any other
+address than --public-server are refused before any call (issue #2107).
 
 Beside the archives, the GitHub Release carries OpenSquare-<version>-SHA256SUMS.txt,
 one "<sha-256>  <file name>" line per archive (sha256sum's format). The game's
@@ -264,7 +267,8 @@ def wait_for_signatures(repo, release_id, args, token):
             said = left
         if time.time() >= deadline:
             raise SystemExit("Not signed in time. Nothing is published: the GitHub release is still a draft. "
-                             "Sign its archives, then run this job again.")
+                             "Sign its archives, then publish them by hand (docs/CI.md, \"Releases\"); a retried job "
+                             "has no files to publish, and a run of all jobs builds other archives.")
         time.sleep(20)
 
 
@@ -330,7 +334,8 @@ def publish_github(args, body, token):
         wait_for_signatures(repo, release["id"], args, token)
     elif unsigned(repo, release["id"], args.version, args.digests, token, args.keys):
         raise SystemExit("The release %s is public already, with other archives than this run built (each build differs). "
-                         "Nothing was changed. Run again only the last job of the run that published it." % args.tag)
+                         "Nothing was changed. To finish it, publish its own archives by hand "
+                         "(docs/CI.md, \"Releases\")." % args.tag)
     else:
         print("GitHub: public already, with this run's archives and their signatures; they stay as they are.")
 
@@ -412,7 +417,8 @@ def main(argv=None):
     parser.add_argument("--sign-minutes", type=int, default=45,
                         help="how long to wait for the maintainer's signatures on the draft (issue #2050)")
     parser.add_argument("--github-repo", default=release_notes.GITHUB_REPO)
-    parser.add_argument("--server", default=release_notes.FORGEJO_SERVER)
+    parser.add_argument("--server", default=release_notes.FORGEJO_SERVER, help="where Forgejo's API is called")
+    parser.add_argument("--public-server", default=release_notes.FORGEJO_SERVER, help="the address the notes' links use")
     parser.add_argument("--repo", default=release_notes.FORGEJO_REPO)
     args = parser.parse_args(argv)
     args.prerelease = args.prerelease == "true"
@@ -445,6 +451,11 @@ def main(argv=None):
 
     with open(args.notes, encoding="utf-8") as f:
         notes = f.read()
+    foreign = release_notes.foreign_addresses(notes, args.server, args.public_server)
+    if foreign:
+        print("Nothing is published: the notes link to addresses readers cannot use (links to Forgejo start %s): %s"
+              % (args.public_server, ", ".join(foreign)), file=sys.stderr)
+        return 1
     with open(SIGNING_SOURCE, encoding="utf-8") as f:
         args.keys = game_keys(f.read())
     args.digests = digests = [(os.path.basename(path), sha256(path)) for path in [args.zip] + list(args.asset)]

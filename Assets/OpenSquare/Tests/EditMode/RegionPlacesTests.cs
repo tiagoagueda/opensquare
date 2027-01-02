@@ -244,7 +244,7 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>The places of the game's table that drive on the left (ISO 3166).</summary>
-        const string DrivesLeft = "AG AI AU BB BD BM BN BS BT BW CK CY DM FJ FK GB GD GG GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS " +
+        const string DrivesLeft = "AG AI AU BB BD BM BN BS BT BW CC CK CX CY DM FJ FK GB GD GG GS GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS " +
                                   "MO MS MT MU MV MW MY MZ NA NF NP NR NU NZ PG PK PN SB SC SG SH SR SZ TC TH TK TL TO TT TV TZ UG VC VG VI WS ZA ZM ZW";
 
         [Test]

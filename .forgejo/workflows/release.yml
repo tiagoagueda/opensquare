@@ -127,14 +127,17 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
+          # SERVER is the runner's own address for Forgejo, for the API; the
+          # links in the notes use the public one (issue #2107).
           SERVER: ${{ github.server_url }}
+          PUBLIC_SERVER: https://source.tiagoagueda.com
           REPOSITORY: ${{ github.repository }}
           # Read only: the issues of this repository.
           FORGEJO_TOKEN: ${{ github.token }}
         run: |
           mkdir -p notes
           python3 Tools/ci/release_notes.py notes --tag "$TAG" --version "$VERSION" \
-            --server "$SERVER" --repo "$REPOSITORY" --out notes/release-notes.md
+            --server "$SERVER" --public-server "$PUBLIC_SERVER" --repo "$REPOSITORY" --out notes/release-notes.md
           cat notes/release-notes.md
       - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
@@ -474,13 +477,14 @@ jobs:
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
           SHA: ${{ needs.plan.outputs.commit }}
           SERVER: ${{ github.server_url }}
+          PUBLIC_SERVER: https://source.tiagoagueda.com
           REPOSITORY: ${{ github.repository }}
           GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN || github.token }}
         run: |
           python3 Tools/ci/release_publish.py --tag "$TAG" --version "$VERSION" \
             --zip "release/$ZIP" --asset "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" --notes notes/release-notes.md --sha "$SHA" \
-            --prerelease "$PRERELEASE" --server "$SERVER" --repo "$REPOSITORY"
+            --prerelease "$PRERELEASE" --server "$SERVER" --public-server "$PUBLIC_SERVER" --repo "$REPOSITORY"
 
   # The itch.io page (issue #858; docs/ITCH.md). Runs after the GitHub and Forgejo releases are out, so
   # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
