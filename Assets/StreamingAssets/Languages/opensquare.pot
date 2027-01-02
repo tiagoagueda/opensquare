@@ -1489,6 +1489,24 @@ msgstr ""
 msgid "The coast is already evacuated, or the water has gone."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/CompanyServices.cs Assets/OpenSquare/Commands/DiseaseCommands.cs Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Core/Services/ServiceGrowth.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
+msgid "There is no such public service."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/CompanyServices.cs
+msgid "No company runs this service."
+msgstr ""
+
+#. A notification: the private company that runs a public service (the post, for example) put a building up. {0} is what it is, such as a post office
+#: Assets/OpenSquare/Commands/CompanyServices.cs
+#, csharp-format
+msgid "A company opens: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/CompanyServices.cs
+msgid "The company that runs this service paid for it. It costs the town nothing."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Unknown facility type."
 msgstr ""
@@ -1629,11 +1647,7 @@ msgstr ""
 msgid "There is no such disaster going on."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/DiseaseCommands.cs Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Core/Services/ServiceGrowth.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-msgid "There is no such public service."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/DiseaseCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
+#: Assets/OpenSquare/Commands/DiseaseCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Core/Services/ServiceOwnership.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
 msgid "The state runs this service."
 msgstr ""
 
@@ -2276,12 +2290,12 @@ msgstr ""
 msgid "The city builds this service itself; only the state's are asked of the state."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/LobbyTransportCommands.cs
-msgid "The state could not build there."
-msgstr ""
-
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
 msgid "The state could not build the service it granted"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The state could not build there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
@@ -3101,6 +3115,12 @@ msgstr ""
 msgid "There is no such on-demand service."
 msgstr ""
 
+#. A notification: works the council approved cannot start, because something was built there since. {0} is what was to be built, such as a school
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+#, csharp-format
+msgid "Approved, but there is no room for it any more: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SolarPlantCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: a contested project, it is built once it is approved."
 msgstr ""
@@ -3123,6 +3143,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "The council is already deciding this service's level."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Outside the map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Cannot stand in the water."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs
+msgid "The ground is too steep here: level it first."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs
+msgid "Another public service stands here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "A road runs through it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Something else stands here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceSiteCheck.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "The entrance must face a road."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
@@ -5074,10 +5122,6 @@ msgstr ""
 #. Why a helicopter pad or one of its parts cannot be placed on an airport.
 #: Assets/OpenSquare/Core/Air/HeliportParts.cs
 msgid "It is on a runway, a taxiway or an apron road."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "Something else stands here."
 msgstr ""
 
 #. Why a seaplane line cannot be opened: one of its bases lies inside a no-fly area drawn on the map.
@@ -16718,6 +16762,11 @@ msgstr ""
 msgid "It is as big as it gets: another building is needed."
 msgstr ""
 
+#. Why the town cannot build a public service, such as a post office, that a private company runs here
+#: Assets/OpenSquare/Core/Services/ServiceOwnership.cs
+msgid "A company runs this service and builds it where it is needed."
+msgstr ""
+
 #. name of the achievement core.achievements/first-hundred.
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
 msgid "Village"
@@ -23889,34 +23938,10 @@ msgstr ""
 msgid "Safety: {0}."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-msgid "Another public service stands here."
-msgstr ""
-
 #. A text in the service tool. {0} is the hint
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #, csharp-format
 msgid "Locked: {0}."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
-msgid "Outside the map."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
-msgid "Cannot stand in the water."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-msgid "The ground is too steep here: level it first."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "A road runs through it."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "The entrance must face a road."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
@@ -37669,11 +37694,11 @@ msgid "What the city pays a month for it at this level, wages included"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
-msgid "Households served: it serves the whole town, or no home here"
+msgid "Served: it is for the whole town, or nobody here needs it"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
-msgid "Households served within its reach"
+msgid "Of those it is for (pupils, residents...), the share with a place"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
@@ -37942,6 +37967,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "Construction and terraforming"
+msgstr ""
+
+#. A line of the city's budget: what it pays undertakers from outside the city to collect and bury or cremate its dead
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "The region's undertakers"
 msgstr ""
 
 #. A text in the economy panels. Short text: keep the translation short too
@@ -39100,8 +39130,7 @@ msgstr ""
 #. A map lens title in the harvest overlay. {0} is the view name
 #. A map lens title in the opinion overlay. {0} is the shows
 #. "Showing: {0} (click for the ne": A map lens title in the response time overlay. {0} is the null | "All services": A map lens title in the response time overlay. Short text: keep the translation short too
-#. A map lens title in the service coverage overlay. {0} is the t
-#: Assets/OpenSquare/UI/Hud/AccessibilityOverlay.cs Assets/OpenSquare/UI/Hud/HarvestOverlay.cs Assets/OpenSquare/UI/Hud/OpinionOverlay.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
+#: Assets/OpenSquare/UI/Hud/AccessibilityOverlay.cs Assets/OpenSquare/UI/Hud/HarvestOverlay.cs Assets/OpenSquare/UI/Hud/OpinionOverlay.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs
 #, csharp-format
 msgid "Showing: {0} (click for the next)"
 msgstr ""
@@ -40686,7 +40715,7 @@ msgid "The whole municipality"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs
-msgid "Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share of households served, averaged over the services that reach any home; the home standard is out of 5."
+msgid "Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share with a place of those each service is for, averaged over the services that reach any home; the home standard is out of 5."
 msgstr ""
 
 #. Beside the pictures of what a district may specialise in. Short text: keep the translation short too
@@ -49912,22 +49941,46 @@ msgstr ""
 msgid "No public services are declared by the loaded packages."
 msgstr ""
 
-#. A text in the service coverage overlay. {0} is the t
+#. A note in the service coverage overlay. {0} is the service's name (Primary schools)
 #: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
 #, csharp-format
 msgid "Nothing open for {0} yet."
 msgstr ""
 
-#. A text in the service coverage overlay. {0} is a value; {1} is the t
+#. A note in the service coverage overlay, for a service that homes have no place at (a prison, a landfill). {0} is the service's name
 #: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
 #, csharp-format
-msgid "{1}: {0} % of households are served."
+msgid "{0}: for the whole city."
 msgstr ""
 
-#. A map lens title in the service coverage overlay. {0} is the round to int
+#. A note in the service coverage overlay. {0} is the service's name (Primary schools)
+#: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
+#, csharp-format
+msgid "{0}: nobody needs it yet."
+msgstr ""
+
+#. A note in the service coverage overlay. {0} is a whole number; {1} is the service's name. "Those it is for" are the pupils for a school, the residents for a clinic
+#: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
+#, csharp-format
+msgid "{1}: {0} % of those it is for have a place."
+msgstr ""
+
+#. A map lens title in the service coverage overlay. {0} is a whole number: how much of a service's effect arrives at a place
 #: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
 #, csharp-format
 msgid "{0} % of full effect"
+msgstr ""
+
+#. A row in the service coverage legend: homes marked with a ring, near a building with no place left. {0} is the count of people
+#: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
+#, csharp-format
+msgid "Ring: full, {0} without a place"
+msgstr ""
+
+#. A row in the service coverage legend: homes marked with a disc, too far from any building. {0} is the count of people
+#: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
+#, csharp-format
+msgid "Disc: out of reach, {0} without a place"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ServicesHud.cs
@@ -55617,10 +55670,41 @@ msgid_plural "Looking for work for {0} months"
 msgstr[0] ""
 msgstr[1] ""
 
+#. A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
 #. "School": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too | "University": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
 #. A text in the road inspector. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "School"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the pupil icon: this child goes to no school
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+msgid "No place at a school"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the pupil icon: this child goes to no school
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+msgid "No school within reach had a place for them when places were last given out, at the start of the month, and no road leads to another town"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the departures icon: this child's school is in another town
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+msgid "In a neighbouring town"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the departures icon: this child's school is in another town
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+msgid "No school of the city within reach had a place for them when places were last given out, at the start of the month"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the health icon. {0} is the day they go home
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#, csharp-format
+msgid "In hospital until {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+msgid "Makes no trips until then. Click to look at the hospital."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -55629,6 +55713,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 msgid "Commutes across the map edge"
+msgstr ""
+
+#. A row in a panel in the household inspector, beside the building icon. {0} is a length
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "Public service building"
 msgstr ""
 
 #. A row in a panel in the household inspector, beside the building icon. {0} is a length
@@ -57432,10 +57521,6 @@ msgid "Checks"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
-msgid "Public service building"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "Its service is not declared by the loaded packages: it serves nobody until its package is back."
 msgstr ""
 
@@ -57461,8 +57546,9 @@ msgstr ""
 msgid "{0} cases waiting, {1} months of hearings"
 msgstr ""
 
+#. The note under the row of cases waiting, in the panel of a courthouse or a prison
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
-msgid "Cases filed by the police and the rest of the justice system wait to be heard by the city's courts."
+msgid "Cases wait to be heard by the city's courts. Arrests are heard at once: elsewhere, when the courts here have no room."
 msgstr ""
 
 #. A row in a panel in the service building inspector, beside the residents icon. {0} is the occupancy percent
@@ -57522,7 +57608,7 @@ msgid "{0} delivery rounds a day; {1} of {2} items delivered this month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
-msgid "Each round is a van's day: it drives out, parks while the round is walked, and comes back. Rounds are planned at the start of each month."
+msgid "A van takes out the people of several rounds, parks while they walk them, and comes back. Rounds are planned at the start of each month."
 msgstr ""
 
 #. A row in a panel in the service building inspector, beside the check icon. {0} is the reliability bp
@@ -57753,6 +57839,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
 msgid "A crime was reported"
+msgstr ""
+
+#. Why a police car was sent, in the panel of the vehicle: a road crash in which people were hurt
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A road crash with people hurt"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
