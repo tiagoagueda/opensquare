@@ -533,9 +533,10 @@ namespace OpenSquare.Core.Politics
             // God mode: the minister of the sector (else the head of government) answers it (issue #1413).
             r.AnsweredBy = answerer;
 
-            // TRANSLATORS: A heading in the politics world. {0} is a value
-            Publish(NewsKind.National, "The mayor asks the state for {0}", MayorPartyId, 300, 1, location: r.HasLocation ? r.Location : (MapPoint?)null,
-                radius: r.HasLocation ? 1_500 : 0, args: InSentence(r));
+            // The request's title stands after a colon: it is a card's title, with a capital, in every language (#2116).
+            // TRANSLATORS: A news heading. {0} is what the mayor asks the state for, as the title of its card, such as "A roundabout"
+            Publish(NewsKind.National, "The mayor's request to the state: {0}", MayorPartyId, 300, 1, location: r.HasLocation ? r.Location : (MapPoint?)null,
+                radius: r.HasLocation ? 1_500 : 0, args: r.Title);
             return r;
         }
 
@@ -709,7 +710,7 @@ namespace OpenSquare.Core.Politics
             else
             {
                 // TRANSLATORS: A text in the politics world. {0} is a value
-                TurnDown(r, "The state turns down {0}");
+                TurnDown(r, "Turned down by the state: {0}");
             }
 
             return true;
@@ -1086,13 +1087,13 @@ namespace OpenSquare.Core.Politics
                     if (Day - r.SubmittedDay >= LobbyShelfDays)
                     {
                         // TRANSLATORS: A text in the politics world. {0} is a value
-                        TurnDown(r, "The state shelves {0}: no money for it");
+                        TurnDown(r, "Shelved by the state, with no money for it: {0}");
                     }
                 }
                 else if (r.LastScore < -25)
                 {
                     // TRANSLATORS: A text in the politics world. {0} is a value
-                    TurnDown(r, "The state turns down {0}");
+                    TurnDown(r, "Turned down by the state: {0}");
                 }
                 else if (r.LastScore >= 0 && r.StateShareCents <= MoneyLeftFor(r) && r.CityShareCents <= Math.Max(0, cityMoney))
                 {
@@ -1102,7 +1103,7 @@ namespace OpenSquare.Core.Politics
                 else if (Day - r.SubmittedDay >= LobbyShelfDays)
                 {
                     // TRANSLATORS: A text in the politics world. {0} is a value
-                    TurnDown(r, "The state shelves {0}: no money for it");
+                    TurnDown(r, "Shelved by the state, with no money for it: {0}");
                 }
             }
         }
@@ -1119,9 +1120,9 @@ namespace OpenSquare.Core.Politics
                 // Bringing the state's money home is the mayor's success.
                 Party mayor = MayorParty;
                 if (mayor != null) mayor.TrustBp = Math.Min(10_000, mayor.TrustBp + 200);
-                // TRANSLATORS: A heading in the politics world. {0} is a value
-                Publish(NewsKind.National, "The state grants {0}", MayorPartyId, 1_500, 2, location: r.HasLocation ? r.Location : (MapPoint?)null,
-                    radius: r.HasLocation ? 2_000 : 0, args: InSentence(r));
+                // TRANSLATORS: A news heading. {0} is what the mayor asked the state for, as the title of its card, such as "A roundabout"
+                Publish(NewsKind.National, "Granted by the state: {0}", MayorPartyId, 1_500, 2, location: r.HasLocation ? r.Location : (MapPoint?)null,
+                    radius: r.HasLocation ? 2_000 : 0, args: r.Title);
             }
 
             LobbyGranted?.Invoke(r);
@@ -1131,11 +1132,23 @@ namespace OpenSquare.Core.Politics
         /// <summary>The target of a request for a permit to fell wood (issue #1823).</summary>
         public const string FellingPermitTarget = "felling-permit";
 
-        /// <summary>What a request is for, inside a sentence of the news, where the title of a card would have the wrong capital.</summary>
-        static LocalText InSentence(LobbyRequest r) => r.Target == FellingPermitTarget
-            // TRANSLATORS: Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
-            ? new LocalText("a permit to fell wood for the city's works")
-            : r.Title;
+        /// <summary>
+        /// The texts of the news before #2116, which saved games still hold with their values: marked so they stay in the
+        /// translation template and an old save's news does not turn English.
+        /// </summary>
+        internal static readonly string[] SavedNewsTexts =
+        {
+            // TRANSLATORS: An older news heading, still shown in saved games. {0} is what the mayor asked for
+            Translations.Mark("The mayor asks the state for {0}"),
+            // TRANSLATORS: An older news heading, still shown in saved games. {0} is what the mayor asked for
+            Translations.Mark("The state grants {0}"),
+            // TRANSLATORS: An older news heading, still shown in saved games. {0} is what the mayor asked for
+            Translations.Mark("The state turns down {0}"),
+            // TRANSLATORS: An older news heading, still shown in saved games. {0} is what the mayor asked for
+            Translations.Mark("The state shelves {0}: no money for it"),
+            // TRANSLATORS: Inside an older news heading such as "The state grants {0}", still shown in saved games
+            Translations.Mark("a permit to fell wood for the city's works"),
+        };
 
         void TurnDown(LobbyRequest r, [Localised] string headline)
         {
@@ -1143,7 +1156,7 @@ namespace OpenSquare.Core.Politics
             r.DecidedDay = Day;
             r.Payload = null;
             r.AnsweredBy = GovernanceActors.Ai;
-            Publish(NewsKind.National, headline, MayorPartyId, -500, 1, args: InSentence(r));
+            Publish(NewsKind.National, headline, MayorPartyId, -500, 1, args: r.Title);
         }
 
         // ---------- saving (politics version 4) ----------

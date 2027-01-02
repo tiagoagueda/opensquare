@@ -1945,7 +1945,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A text in the new game page. {0} is the card speed
                     ? Translations.T("about half an hour at {0}×", Core.Rules.ScenarioLength.CardSpeed)
                     // TRANSLATORS: A text in the new game page. {0} is the count; {1} is a value
-                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", (int)hours, Core.Rules.ScenarioLength.CardSpeed));
+                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", Core.Rules.ScenarioLength.CardSpeed));
             }
 
             if (facts.Count > 0) lines.Add(string.Join(" · ", facts));

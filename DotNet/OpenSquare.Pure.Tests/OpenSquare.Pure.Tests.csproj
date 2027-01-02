@@ -819,6 +819,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ChatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MultiplayerViewsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityContentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CountedTextCallTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EmptyListContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineNeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedundancyTests.cs" />

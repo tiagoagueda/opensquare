@@ -112,7 +112,7 @@ namespace OpenSquare.Core.Services
                 type.TravelSeconds = (int)Math.Round(m * 60, MidpointRounding.ToEven);
             }
 
-            if (s.TryGetValue("assets", out object assets) && assets != null)
+            if (s.TryGetValue("assets", out object assets) && assets != null && !IsEmptyTable(assets))
             {
                 if (!(assets is IList<object> list) || list.Any(a => !(a is string str) || str.Length == 0))
                     throw new ContentException($"{at}: 'assets' must be a list of asset ids");
@@ -214,7 +214,7 @@ namespace OpenSquare.Core.Services
                 SenseMetres = (int)Number(w, "sense_range", at, 0, 0, WarningSpec.MaxSenseMetres),
                 SirenMetres = (int)Number(w, "sirens", at, 0, 0, WarningSpec.MaxSirenMetres),
             };
-            if (w.TryGetValue("senses", out object senses) && senses != null)
+            if (w.TryGetValue("senses", out object senses) && senses != null && !IsEmptyTable(senses))
             {
                 if (!(senses is IList<object> list) || list.Any(k => !(k is string str) || str.Length == 0))
                     throw new ContentException($"{at}: 'senses' must be a list of hazard kinds");
@@ -452,9 +452,12 @@ namespace OpenSquare.Core.Services
             }
         }
 
+        /// <summary>Lua's <c>{}</c> is neither a list nor a table of names until something is in it: where a list is wanted, it is an empty one (#2102).</summary>
+        static bool IsEmptyTable(object v) => v is IDictionary<string, object> table && table.Count == 0;
+
         static IEnumerable<IDictionary<string, object>> List(IDictionary<string, object> root, string key, string where)
         {
-            if (!root.TryGetValue(key, out object v) || v == null) yield break;
+            if (!root.TryGetValue(key, out object v) || v == null || IsEmptyTable(v)) yield break;
             if (!(v is IList<object> list)) throw new ContentException($"{where}: '{key}' must be a list of tables");
             foreach (object item in list)
             {

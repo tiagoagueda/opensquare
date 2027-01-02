@@ -47,8 +47,12 @@ namespace OpenSquare.Core.Chronicle
         /// <summary>What opens, in English (the project's name, else its tag's words).</summary>
         public string EnglishTitle => Name.Length > 0 ? Name : ChronicleEvent.EnglishProjectName(Tag);
 
-        /// <summary>What opens, in the player's language.</summary>
-        public string Title() => NameUnits.Shown(EnglishTitle);
+        /// <summary>What opens, in the player's language, with a capital to start it: a tag's words are written for the middle of a sentence (#1762).</summary>
+        public string Title()
+        {
+            string shown = NameUnits.Shown(EnglishTitle);
+            return shown.Length == 0 ? shown : char.ToUpper(shown[0], Translations.Culture) + shown.Substring(1);
+        }
     }
 
     /// <summary>One thing worth marking on a chart or telling in the year in review.</summary>
