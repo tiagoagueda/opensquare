@@ -179,6 +179,19 @@ namespace OpenSquare.Core.Undo
         }
     }
 
+    /// <summary>What came of an undo that was sent (#2006), for <see cref="UndoHistory{T}.Answer"/>.</summary>
+    public enum UndoAnswer : byte
+    {
+        /// <summary>It took something back: the step is gone, also when a part of it had to stay.</summary>
+        Applied = 0,
+
+        /// <summary>It took nothing back, but may once what is in its way is gone: the step stays the next one, for the time it has left.</summary>
+        Refused = 1,
+
+        /// <summary>It took nothing back and never will (nothing of it is left, it is too old, it is not the player's): the step is gone.</summary>
+        Gone = 2,
+    }
+
     /// <summary>
     /// One player's undo stack (issue #484): the newest of what they built
     /// last, for <see cref="WindowSeconds"/> of real time after building it.
@@ -187,6 +200,14 @@ namespace OpenSquare.Core.Undo
     /// Older entries fall off as time passes, and the oldest when more than
     /// <see cref="Capacity"/> are kept. Plain data, so it is tested without
     /// the game.
+    ///
+    /// Whether an undo applies is known only when its command comes back
+    /// (#2006). Until then its entry stays, under way: a press
+    /// (<see cref="Ask"/>) picks the entry shown, <see cref="Start"/> hands
+    /// out one at a time to send, and <see cref="Answer"/> takes it off the
+    /// stack or leaves it the next one. A further press meanwhile asks for the
+    /// entry before it, which is sent only once the first is undone: when that
+    /// is refused, no older one is undone in its stead.
     /// </summary>
     public sealed class UndoHistory<T>
     {
@@ -197,6 +218,9 @@ namespace OpenSquare.Core.Undo
         public const int DefaultCapacity = 32;
 
         readonly List<UndoEntry<T>> m_Entries = new List<UndoEntry<T>>();
+
+        /// <summary>Pressed for while another was under way, in the order pressed.</summary>
+        readonly List<UndoEntry<T>> m_Asked = new List<UndoEntry<T>>();
 
         public UndoHistory(int capacity = DefaultCapacity) => Capacity = capacity < 1 ? 1 : capacity;
 
@@ -216,39 +240,108 @@ namespace OpenSquare.Core.Undo
             m_Entries.Add(entry);
             while (m_Entries.Count > Capacity)
             {
-                m_Entries.RemoveAt(0);
+                int oldest = m_Entries.FindIndex(e => !IsPressed(e));
+                m_Entries.RemoveAt(oldest < 0 ? 0 : oldest);
             }
         }
 
-        /// <summary>The newest entry that can still be undone, or null; entries past the window are dropped.</summary>
+        /// <summary>The entry whose undo was sent and has no answer yet, or null.</summary>
+        public UndoEntry<T> UnderWay { get; private set; }
+
+        bool IsPressed(UndoEntry<T> entry) => entry == UnderWay || m_Asked.Contains(entry);
+
+        /// <summary>The newest entry that can still be undone and was not pressed for yet, or null; entries past the window are dropped.</summary>
         public UndoEntry<T> Peek(double now)
         {
             Expire(now);
-            return m_Entries.Count == 0 ? null : m_Entries[m_Entries.Count - 1];
+            return m_Entries.FindLast(e => !IsPressed(e));
         }
 
-        /// <summary>Takes the newest entry that can still be undone off the stack, or null.</summary>
-        public UndoEntry<T> Take(double now)
+        /// <summary>The player's press: asks for the entry of <see cref="Peek"/>, sent when its turn comes (<see cref="Start"/>). Null when there is none.</summary>
+        public UndoEntry<T> Ask(double now)
         {
             UndoEntry<T> top = Peek(now);
             if (top != null)
             {
-                m_Entries.RemoveAt(m_Entries.Count - 1);
+                m_Asked.Add(top);
             }
 
             return top;
         }
 
-        /// <summary>How many entries can still be undone.</summary>
+        /// <summary>The next entry asked for whose undo is to be sent now, under way from here on; null while another is, or when none was asked for.</summary>
+        public UndoEntry<T> Start()
+        {
+            if (UnderWay != null || m_Asked.Count == 0)
+            {
+                return null;
+            }
+
+            UnderWay = m_Asked[0];
+            m_Asked.RemoveAt(0);
+            return UnderWay;
+        }
+
+        /// <summary>The entry whose undo passes <paramref name="test"/>, the one under way first; null when none does.</summary>
+        public UndoEntry<T> Find(System.Predicate<T> test)
+        {
+            if (UnderWay != null && test(UnderWay.Inverse))
+            {
+                return UnderWay;
+            }
+
+            return m_Entries.FindLast(e => test(e.Inverse));
+        }
+
+        /// <summary>
+        /// What came of the undo of <paramref name="entry"/>. Unless it was undone, what was pressed for after it is not
+        /// undone either: the player asked for those with this one gone.
+        /// </summary>
+        public void Answer(UndoEntry<T> entry, UndoAnswer answer)
+        {
+            if (entry == null)
+            {
+                return;
+            }
+
+            if (entry == UnderWay)
+            {
+                UnderWay = null;
+            }
+
+            if (answer == UndoAnswer.Applied)
+            {
+                m_Asked.Remove(entry);
+            }
+            else
+            {
+                m_Asked.Clear();
+            }
+
+            if (answer != UndoAnswer.Refused)
+            {
+                m_Entries.Remove(entry);
+            }
+        }
+
+        /// <summary>How many entries can still be undone, those pressed for not counted.</summary>
         public int Count(double now)
         {
             Expire(now);
-            return m_Entries.Count;
+            return m_Entries.FindAll(e => !IsPressed(e)).Count;
         }
 
-        public void Clear() => m_Entries.Clear();
+        public void Clear()
+        {
+            m_Entries.Clear();
+            m_Asked.Clear();
+            UnderWay = null;
+        }
 
-        /// <summary>Drops the entries past the window (and all of them if the clock went back); returns how many went.</summary>
+        /// <summary>
+        /// Drops the entries past the window (and all of them if the clock went back); returns how many went. One pressed for
+        /// in time is not dropped: its undo may wait for the game to run on.
+        /// </summary>
         public int Expire(double now)
         {
             int before = m_Entries.Count;
@@ -256,12 +349,12 @@ namespace OpenSquare.Core.Undo
             {
                 if (e.BuiltAt > now)
                 {
-                    m_Entries.Clear();
+                    Clear();
                     return before;
                 }
             }
 
-            m_Entries.RemoveAll(e => !InWindow(e.BuiltAt, now));
+            m_Entries.RemoveAll(e => !IsPressed(e) && !InWindow(e.BuiltAt, now));
             return before - m_Entries.Count;
         }
     }

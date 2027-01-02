@@ -192,7 +192,8 @@ building, a road or track, a zoned building's plot, a utility facility, a
 stop or depot, a placed landmark; props and trees do not count), nothing
 below ground where its basements would be (#1688,
 [UNDERGROUND.md](UNDERGROUND.md): a tunnel, a station or a car park refuses it
-and is shown by a red ring), the entrance within 40 m of a road (`TransportEditor.EntranceReach`, as car
+and is shown by a red ring; a road or track in a tunnel counts there, by its
+depth, and not among the roads on the ground, #2006), the entrance within 40 m of a road (`TransportEditor.EntranceReach`, as car
 parks and depots), and the money. The scenario editor skips who runs it,
 the calendar, protected areas, the road and the money, as the command
 skips the cost. The command itself checks only the service, who runs it,

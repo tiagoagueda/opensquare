@@ -176,7 +176,8 @@ moved, and the length and price of the lines that can):
   (`ServiceUnderground`, source `48 public services`), so whatever is dug later
   is refused there as at a grown building's basement: "Runs into the basement
   of a public building: Hospital, Main Street." (the street is the nearest one
-  within 40 m, left out when there is none). Nobody passes: not god mode, the
+  within 40 m of the middle of its front, as placing it looks for one
+  (`ServiceUnderground.StreetOf`, #2006), left out when there is none). Nobody passes: not god mode, the
   scenario editor, a new game or a real map's import either. What already runs
   under one in an older city stays, and nothing is billed for it. The list of
   buildings with rooms below ground is made again only when a service building
@@ -198,6 +199,16 @@ moved, and the length and price of the lines that can):
     the pieces in the way in red (`InTheWayMarks`): the props menu's tools, a
     copy or a blueprint held, and the service tool with its rows. A landmark's
     card has an eye button that goes there.
+  - *The same marks for a tunnel being drawn (#2006).* Where a tunnel about to be
+    dug meets a basement, a landmark or anything else that cannot be moved, the
+    tool draws the ring on the tunnel's line there, and the piece in the way in
+    red in the underground view: the road tool (roads, railways, metro and tram
+    tracks, a roundabout below ground, a wider road in a standing tunnel), and
+    the funicular, monorail and canal tunnel tools. `SitingCheck.Along` finds
+    them; they come with the plan (`UndergroundTunnels.Result.Blocking`,
+    `LineTunnelPlan.Blocking`, `RoundaboutPlan.CavernBlocking`,
+    `TunnelLanePlan.Blocking`). The parallel tool does not plan its tunnels
+    before the click, so it marks nothing.
   - *Landmarks in several units* are checked as one: a clash of any unit
     refuses the whole. The ground is taken as the landmark will have made it,
     by the tool as by the command.

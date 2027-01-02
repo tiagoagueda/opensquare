@@ -44,8 +44,11 @@ namespace OpenSquare.Commands
     /// must be recent (<see cref="MaxStampAgeMs"/>), with only what was paid
     /// for them back; a service building and zoning, which carry no stamp, by
     /// the proof noted as their sender built them (<see cref="UndoLedger"/>).
+    /// Refused with nothing taken back it can be sent again, and the proof
+    /// stays (#2006); once a part is taken back it is done, and what had to
+    /// stay is an ordinary demolition.
     /// </summary>
-    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
+    public sealed class UndoBuildCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         /// <summary>The most road points, zone cells and ids one undo carries.</summary>
         public const int MaxPoints = 1 << 16, MaxCells = 1 << 20, MaxIds = PlaceAssetsCommand.MaxCopies;
@@ -99,6 +102,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         /// <summary>Who sent it: a service building or zoning is undone only by the player who built it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -259,6 +265,11 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            RefundCents = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
+
             // The minute is the sender's to check (real time differs between machines); the tick is the same everywhere.
             if (tick < BuiltTick || tick - BuiltTick > MaxTicks)
             {
@@ -275,16 +286,27 @@ namespace OpenSquare.Commands
 
             // What has no stamp is undone only with its sender's proof, once (issue #1070); zoning's cells are checked each besides (#1094).
             byte[] kept = null;
-            if (UndoLedger.NeedsProof(this) && !UndoLedger.Take(entityManager, Issuer, tick, this, out kept))
+            UndoProof proof = default;
+            bool proved = UndoLedger.NeedsProof(this);
+            if (proved && !UndoLedger.Holds(entityManager, Issuer, tick, this, out proof, out kept))
             {
                 Reason = UndoLedger.NotYours;
                 return;
             }
 
             // With the wood it felled, the fee and the timber's money (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick, kept));
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick, kept), () => Undone > 0);
             RefundCents += wood;
-            if (Undone == 0 && Reason == null)
+            if (Undone > 0)
+            {
+                Answer = UndoAnswer.Applied;
+                if (proved) UndoLedger.Use(entityManager, proof);
+            }
+            else if (Reason != null)
+            {
+                Answer = UndoAnswer.Refused;
+            }
+            else
             {
                 Reason = Translations.Mark("Nothing of it is left to undo.");
             }

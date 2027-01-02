@@ -51,10 +51,39 @@ namespace OpenSquare.Tests
             Assert.That(v.Blocking[0].Owner.Id, Is.EqualTo(5));
             Assert.That(v.Blocking[0].Room, Is.EqualTo(1));
             Assert.That(v.Blocking[0].Volumes.Count, Is.EqualTo(2), "the two pieces inside the room");
+            Assert.That(v.Blocking[0].HalfWidth, Is.EqualTo(3f), "a ring as wide as what is in the way");
             Assert.That(v.Blocking[0].At.Z, Is.EqualTo(205f).Within(0.01f));
             Assert.That(v.Blocking[0].At.X, Is.InRange(-10f, 10f));
             Assert.That(v.Blocking[0].At.Y, Is.EqualTo(-8f).Within(0.01f));
             Assert.That(v.Blocking[1].At.Z, Is.EqualTo(191f).Within(0.01f));
+        }
+
+        [Test]
+        public void ATunnelSaysWhatItRunsIntoAndWhereItMeetsIt() // #2006
+        {
+            // A tunnel along x through one basement in two boxes, a station beside it, and a pipe.
+            List<UndergroundVolume> tunnel = Along(UndergroundKind.Tunnel, -1, 0, -8f);
+            UndergroundVolume Cellar(long id, float x, float z, float size) =>
+                UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Foundation, id), x, z, Vector2.UnitY, size, size, 0f, -10f);
+            var there = new List<UndergroundVolume> { Cellar(4, 40, 0, 20), Cellar(4, 60, 5, 20), Cellar(6, 0, 40, 20) };
+            there.AddRange(Along(UndergroundKind.Station, 4, 5, -8f, -90f, -80f));
+            there.AddRange(Along(UndergroundKind.UtilityLine, 9, 0, -8f, -50f, -40f, 0.5f));
+            List<InTheWay> found = SitingCheck.Along(tunnel, there);
+            Assert.That(found.Select(w => (w.Owner.Kind, w.Owner.Id)), Is.EqualTo(new[] { (UndergroundKind.Foundation, 4L), (UndergroundKind.Station, 4L) }),
+                "each thing once, by kind and id; the cellar beside it and the pipe, which is moved, are not");
+            Assert.That(found[0].Volumes.Count, Is.EqualTo(2), "both boxes, for the underground view");
+            Assert.That(found[0].At.X, Is.InRange(30f, 70f));
+            Assert.That(found[0].At.Z, Is.EqualTo(0f).Within(0.01f), "on the tunnel's axis, not in the middle of the building");
+            Assert.That(found[0].At.Y, Is.EqualTo(-8f).Within(0.01f));
+            Assert.That(found[0].HalfWidth, Is.EqualTo(3f), "as wide as the tunnel, however large the cellar is");
+            Assert.That(tunnel[found[0].Room].A.X, Is.InRange(30f, 70f), "the piece that meets it");
+            Assert.That(found[1].At.X, Is.InRange(-90f, -80f));
+            Assert.That(SitingCheck.Along(tunnel, new[] { there[2] }), Is.Empty);
+
+            // The ground a cavern wants round it counts, and the place is at the edge of what is too close.
+            List<InTheWay> close = SitingCheck.Along(tunnel, new[] { there[2] }, 30f);
+            Assert.That(close.Single().At.Z, Is.EqualTo(30f).Within(0.01f));
+            Assert.That(close.Single().At.X, Is.InRange(-10f, 10f));
         }
 
         [Test]

@@ -240,7 +240,7 @@ namespace OpenSquare.Commands
     /// changed again since, or gone, stays as it is. Allowed where the brush is, so it can do nothing the brush could not:
     /// it needs no proof (<see cref="UndoLedger"/>). Addressed by position, so replays do not depend on entity ids.
     /// </summary>
-    public sealed class UndoDrivingSidesCommand : ISimCommand, IValidatedCommand
+    public sealed class UndoDrivingSidesCommand : IUndoCommand, IValidatedCommand
     {
         /// <summary>The most segments one undo names; a dab that changed more has none.</summary>
         public const int MaxSegments = 2000;
@@ -264,6 +264,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was undone (English, marked for translation), or null.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         UndoDrivingSidesCommand(ulong builtTick, float3[] points, byte[] was, byte[] became, bool inScenarioEditor)
         {
@@ -299,9 +302,11 @@ namespace OpenSquare.Commands
         {
             Undone = 0;
             Reason = null;
+            Answer = UndoAnswer.Gone;
             if (!DrivingSideEdits.Allowed(InScenarioEditor))
             {
                 Reason = DrivingSideUndo.NotAllowed;
+                Answer = UndoAnswer.Refused;
                 return;
             }
 
@@ -337,7 +342,8 @@ namespace OpenSquare.Commands
 
             foreach ((byte was, List<Entity> segments) in lots) Undone += RoadNetworkEditor.SetSides(entityManager, segments, SidesOf(was));
 
-            if (Undone == 0) Reason = Translations.Mark("Nothing of it is left to undo.");
+            if (Undone > 0) Answer = UndoAnswer.Applied;
+            else Reason = Translations.Mark("Nothing of it is left to undo.");
         }
 
         /// <summary>Sides as bits, one for each kind of network that keeps left.</summary>

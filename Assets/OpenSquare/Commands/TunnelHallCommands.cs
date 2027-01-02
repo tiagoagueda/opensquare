@@ -102,7 +102,7 @@ namespace OpenSquare.Commands
     /// Fills in a stop or a pair of rescue platforms again within the undo minute (#1679), with its stops, its works and what it
     /// cost. Refused once a line calls there. Only for its builder, proved by the ledger (<see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoTunnelPlatformsCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoTunnelPlatformsCommand : IUndoCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
 
@@ -120,6 +120,9 @@ namespace OpenSquare.Commands
         [Net.NotSent] public string Reason { get; private set; }
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        [Net.NotSent] public UndoAnswer Answer { get; private set; }
 
         public UndoTunnelPlatformsCommand(float3 at, TunnelHallKind kind, long builtMs, ulong builtTick, long paidCents, long upkeepPerYearCents, float loadKw)
         {
@@ -154,6 +157,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager em, ulong tick)
         {
+            Undone = false;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (Validate() != null) return;
             Entity hall = TunnelHallEditor.HallAt(em, At, Kind);
             Entity segment = hall == Entity.Null ? Entity.Null : TunnelHallEditor.SegmentOf(em, hall);
@@ -163,18 +169,21 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick, out UndoProof proof);
+            if (Reason != null) return;
             foreach (Entity stop in TunnelHallEditor.StopsIn(em, hall))
             {
                 if (!TransportFacilityUndo.LinesUse(em, stop)) continue;
                 Reason = Translations.Mark("A line uses it now: remove the line first.");
+                Answer = UndoAnswer.Refused;
                 return;
             }
 
-            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
-            if (Reason != null) return;
             TransportOwner owner = Kind == TunnelHallKind.Rescue ? RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)) : TransportOwner.Municipal;
             TunnelHallEditor.TakeBack(em, hall, segment, UpkeepPerYearCents, LoadKw, BuiltMs);
             Undone = true;
+            Answer = UndoAnswer.Applied;
+            UndoLedger.Use(em, proof);
             RoadCharges.Pay(owner, -PaidCents, SegmentCrossSection.Read(em, segment));
         }
     }

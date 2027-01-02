@@ -183,10 +183,10 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Undoes <see cref="ClearPlatformsCommand"/> (#1580, <see cref="UndoKind.AreaClearPlatforms"/>): the track is laid again as it
     /// was and the platforms, their parts and their station stand again, for what the clearing gave back. Refused where
-    /// something was built in the track's place since. Proved from the undo proof every machine noted as they were
+    /// something was built in the track's place since, until that is gone (#2006). Proved from the undo proof every machine noted as they were
     /// cleared (<see cref="UndoLedger"/>): only its own player's, once, within the minute.
     /// </summary>
-    public sealed class RestorePlatformsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestorePlatformsCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         public readonly ulong BuiltTick;
 
@@ -207,6 +207,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RestorePlatformsCommand(ulong builtTick, float3[] places, byte[] taken, long[] trackRefundCents)
         {
@@ -232,8 +235,11 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            ChargedCents = 0;
+            Answer = UndoAnswer.Gone;
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -241,8 +247,18 @@ namespace OpenSquare.Commands
 
             var track = new List<Entity>();
             Reason = ClearedPlatforms.PutBack(entityManager, Taken, track, out int platforms);
-            if (Reason != null) return;
+            if (Reason != null)
+            {
+                Answer = UndoAnswer.Refused;
+                return;
+            }
+
             Undone = platforms;
+            if (platforms > 0 || track.Exists(t => t != Entity.Null))
+            {
+                Answer = UndoAnswer.Applied;
+                UndoLedger.Use(entityManager, proof);
+            }
 
             // The clearing's refund goes back to where it came from (or its price is given back).
             for (int i = 0; i < track.Count && i < TrackRefundCents.Length; i++)
@@ -253,7 +269,7 @@ namespace OpenSquare.Commands
                 ChargedCents += TrackRefundCents[i];
             }
 
-            if (platforms == 0 && track.TrueForAll(t => t == Entity.Null)) Reason = Translations.Mark("Nothing of it is left to undo.");
+            if (Answer == UndoAnswer.Gone) Reason = Translations.Mark("Nothing of it is left to undo.");
         }
     }
 

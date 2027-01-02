@@ -1270,7 +1270,7 @@ room for lines and dangerous-goods category are read from the road and the bores
 | Any other lanes on two decks | The bore is made for its two carriageways |
 | Wider in an immersed tube or a floating tunnel | As for sidewalks |
 | Wider where the tunnel meets others below ground (a chamber, a roundabout's ring), in a box shared with the line beside it, or at a hall dug for platforms | Those are built round the bores as they are |
-| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`); what the standing bores touch already does not count |
+| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`), and the road tool marks where, as it does for a new one ([UNDERGROUND.md](design/UNDERGROUND.md), #2006); what the standing bores touch already does not count |
 | Another use the tunnel's entrance is not for (a street ramp for cars, daylight screens for trams) | Give it another entrance first |
 | Lanes the rules do not let in the tunnel (two-way traffic in one long bore, too steep for a road) | The rules' own words (`TunnelSafety.Equip`) |
 | Sidewalks removed or narrowed over a gas main or a transmission cable in their trench; a line that may not lie beside the new traffic | #1745: take the line out first |
@@ -1281,7 +1281,8 @@ price it higher, and an ordinary rebuild where they do not. A road's tunnel give
 keeps its bores, and so takes vehicles again: where the bores kept as dug hold the new lanes
 (`TunnelLaneChanges.UseProblem` with `Holds`), it is no underpass dug for people, and the change back, or the
 undo of the change, is made like any other (nothing is dug; the equipment a road needs more is tunnel works).
-An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is.
+An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is; when
+it could take back nothing at all it stays the next step to undo (#2006, [UI.md](UI.md), "Undo").
 
 **Saved** in a section of its own, `core.tunnel-bores` v2 (`TunnelBoresSaveSection`), by segment: an entry for
 each tunnel that keeps bores as dug, or is marked with the older rules it was dug by (#1744 and #1763, above). Every city

@@ -59,6 +59,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>Why they cannot be dug, in English (translated when shown), or null.</summary>
         public string Problem;
 
+        /// <summary>What lies below ground in their way and cannot be moved, and where they meet it (#2006); null when nothing does.</summary>
+        public List<InTheWay> Blocking;
+
         public long CostCents;
 
         /// <summary>Of <see cref="CostCents"/>, what laying the utility lines asked for costs.</summary>

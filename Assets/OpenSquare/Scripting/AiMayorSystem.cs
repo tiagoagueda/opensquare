@@ -385,7 +385,7 @@ namespace OpenSquare.Scripting
                 if (Rect2.Overlap(footprint, Footprint(SizeOf(catalog?.Find(other.AssetKey)), other.Position, other.Yaw))) return "service";
             }
 
-            if (TransportEditor.OverlapsRoad(em, footprint, underDecks: true)) return "road";
+            if (TransportEditor.OverlapsRoad(em, footprint, underDecks: true, overTunnels: true)) return "road"; // a tunnel is asked by its depth (#2006)
             if (TransportEditor.OverlapsBuilding(em, footprint) || TransportEditor.OverlapsUtility(em, footprint)) return "building";
             foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
             {

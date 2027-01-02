@@ -111,6 +111,9 @@ namespace OpenSquare.Commands
             /// <summary>Why the first piece that cannot be rebuilt cannot, in English for the UI to translate, or null.</summary>
             public string Problem;
 
+            /// <summary>What lies below ground in the way of the pieces' wider bores, and where (#2006), to mark on the map.</summary>
+            public readonly List<InTheWay> Blocking = new List<InTheWay>();
+
             /// <summary>
             /// What to plan a piece with (<see cref="TunnelPlan(EntityManager, Entity, CrossSection, TerraformContext, bool, bool?)"/>):
             /// false when an earlier piece sets a widening up in its tunnel, else null (the tunnel says).
@@ -129,6 +132,7 @@ namespace OpenSquare.Commands
             {
                 Simulation.Underground.TunnelLanePlan plan = TunnelPlan(em, segment, section, context, asState, SetUpFor(em, segment, context));
                 Problem ??= plan.Problem;
+                if (plan.Blocking != null) Blocking.AddRange(plan.Blocking);
                 if (plan.Problem != null || !plan.InTunnel) return plan;
                 Keeps |= plan.Keeps;
                 if (!plan.Works) return plan;

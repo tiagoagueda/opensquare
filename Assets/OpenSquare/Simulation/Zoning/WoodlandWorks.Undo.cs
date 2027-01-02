@@ -44,8 +44,9 @@ namespace OpenSquare.Simulation.Zoning
         /// Runs <paramref name="undo"/>, which takes away what <paramref name="issuer"/>'s command built, and gives back what that
         /// command's felling (<see cref="LastFelling"/> as it applied) did: the wood, the permits, the money, to the
         /// municipality that paid. Returns what came back, cents, timber taken off. One undo inside another leaves it to the outer one.
+        /// Where <paramref name="done"/> then says that nothing was taken away, a refused undo, the felling stays as it is for another try (#2006).
         /// </summary>
-        public static long TakeBack(EntityManager em, int issuer, long felling, Action undo)
+        public static long TakeBack(EntityManager em, int issuer, long felling, Action undo, Func<bool> done = null)
         {
             ForestStands stands = s_TakingBack ? null : Ready;
             if (stands == null)
@@ -74,7 +75,7 @@ namespace OpenSquare.Simulation.Zoning
                 s_TakingBack = false;
             }
 
-            if (!taking.Any) return 0;
+            if (!taking.Any || (done != null && !done())) return 0;
             ForestStands.FellingMoney money = stands.EndTakingBack(taking, Ground(taking.Area));
             GameSession.StateRoadSpent -= money.StateCents / 100.0;
             if (EconomySession.Current?.Budget == null) return 0;

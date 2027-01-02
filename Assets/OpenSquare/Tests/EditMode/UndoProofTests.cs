@@ -244,12 +244,79 @@ namespace OpenSquare.Tests
             Assert.That(theirs.Reason, Is.EqualTo(UndoLedger.NotYours), "another player's lock");
             Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1), "the proof is still there for its own undo");
 
-            // The peer's copy of the honest undo matches, and uses the proof up (no canal here: nothing left to take out).
+            // The peer's copy of the honest undo matches; there is no canal here, so nothing is taken out and the proof stays (#2006).
             var copy = (RemoveCanalLockCommand)CommandCodec.Decode(CommandCodec.Encode(RemoveCanalLockCommand.ForUndo(7, 120f, placed)));
             copy.Issuer = Me;
             copy.Apply(Em, placed + 1);
             Assert.That(copy.Reason, Is.Not.EqualTo(UndoLedger.NotYours));
+            Assert.That(copy.Answer, Is.EqualTo(UndoAnswer.Gone));
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AProofIsReadWithoutUsingItUp() // #2006
+        {
+            var undo = new PlaceTransportFacilityCommand("bus-stop", new float3(5f, 0f, 6f), 0f, 0);
+            UndoLedger.Keep(Em, Other, 10, undo, new byte[] { 9 });
+            UndoLedger.Keep(Em, Me, 10, undo, new byte[] { 1, 2, 3 });
+            for (ulong tick = 11; tick < 13; tick++)
+            {
+                Assert.That(UndoLedger.Holds(Em, Me, tick, undo, out _, out byte[] kept), Is.True);
+                Assert.That(kept, Is.EqualTo(new byte[] { 1, 2, 3 }));
+            }
+
+            Assert.That(UndoLedger.Holds(Em, Me, 13, undo, out UndoProof proof), Is.True);
+            UndoLedger.Use(Em, proof);
+            Assert.That(UndoLedger.Holds(Em, Me, 13, undo, out _), Is.False);
+            Assert.That(UndoLedger.Holds(Em, Other, 13, undo, out _, out byte[] theirs), Is.True, "the other player's is untouched");
+            Assert.That(theirs, Is.EqualTo(new byte[] { 9 }), "with what was kept with it");
+            UndoLedger.Use(Em, proof);
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1), "used up once");
+        }
+
+        [Test]
+        public void EveryCommandThatNeedsAProofSaysWhatCameOfIt() // #2006
+        {
+            // The history keeps a step only for what says it was refused, so no undo may be left out.
+            var silent = new System.Collections.Generic.List<string>();
+            foreach (System.Type t in typeof(BuildUndo).Assembly.GetTypes())
+            {
+                if (t.IsAbstract || !typeof(ISimCommand).IsAssignableFrom(t) || typeof(IUndoCommand).IsAssignableFrom(t)) continue;
+                if (t.Name.StartsWith("Undo") || t.Name.StartsWith("RestoreArea") || t.Name.StartsWith("RestorePlatforms")) silent.Add(t.Name);
+            }
+
+            Assert.That(silent, Is.Empty);
+            Assert.That(typeof(IUndoCommand).IsAssignableFrom(typeof(RemoveCanalLockCommand)), Is.True);
+        }
+
+        [Test]
+        public void ARefusedZoningUndoKeepsItsProofAndOnePartlyDoneDoesNot() // #2006
+        {
+            ZoneCatalog.Set(new[] { Zone(0, "houses", LandUse.Residential) }, null);
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            var map = new TerrainMap(d, new FlatHeightSource(5f)) { Territory = TerritorySet.Default(d.Width, d.Length) };
+            MapSession.Open(map, "undo proofs");
+            const byte houses = 1;
+            map.LandUsePlan.Paint(float2.zero, 60f, (byte)LandUse.IndustrialLight);
+            int2 a = CellAt(map, float2.zero), b = CellAt(map, new float2(300f, 0f));
+            map.LandUsePlan.Paint(new float2(300f, 0f), 60f, (byte)LandUse.IndustrialLight);
+            UndoBuildCommand undo = UndoBuildCommand.ForZoning(Clock.CalendarMs, Clock.Tick, new[] { a, b }, new[] { houses, houses }, ZoningMap.NotZoned);
+            UndoLedger.Keep(Em, Me, Clock.Tick, undo);
+            undo.Apply(Em, Clock.Tick + 1);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Refused), undo.Reason);
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1));
+
+            // The plan lets houses in one of the two again: that one comes back, and the rest is not tried a second time.
+            map.LandUsePlan.Paint(float2.zero, 60f, (byte)LandUse.Residential);
+            undo.Apply(Em, Clock.Tick + 2);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.Answer, Is.EqualTo(UndoAnswer.Applied));
             Assert.That(UndoLedger.All(Em), Is.Empty);
+            map.LandUsePlan.Paint(new float2(300f, 0f), 60f, (byte)LandUse.Residential);
+            undo.Apply(Em, Clock.Tick + 3);
+            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours));
+            Assert.That(map.Zoning.Get(0, b.x, b.y), Is.EqualTo(ZoningMap.NotZoned));
         }
 
         static ZoneRules Zone(int index, string id, LandUse plan) => new ZoneRules
