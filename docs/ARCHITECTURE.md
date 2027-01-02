@@ -56,6 +56,13 @@ seconds, and ends a frame once its ticks have used `FrameTickBudget`. Space
 pauses, `.` and `,` change speed, `/` runs until something needs the player
 (`RunUntil`), F6 cycles the pace.
 
+While the game is paused, queued commands still apply, in a tick that only
+applies commands (`PausedOrders`, issue #1720): neither clock moves and no
+other system runs. Single player runs one when something is queued, once the
+city has run its first tick; a
+multiplayer game runs them at the pace of its turns
+([MULTIPLAYER.md](MULTIPLAYER.md), "Pace").
+
 ## Determinism
 
 Kept where it is cheap:

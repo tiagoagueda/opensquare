@@ -244,6 +244,12 @@ namespace OpenSquare.UI
             if (!m_SawCity) return; // nothing goes to the simulation before the city is there
 
             if (m_Root == null) BuildPanel();
+            if (GameSpeed.Paused && !GameSpeed.Shared && m_Phase != Phase.Done)
+            {
+                RefreshPanel(); // its batches wait for time to run, though a player's orders apply while paused (#1720)
+                return;
+            }
+
             switch (m_Phase)
             {
                 case Phase.Streets:
