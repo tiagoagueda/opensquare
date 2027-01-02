@@ -1741,6 +1741,9 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
   The ground is drawn in squares, each with a strip hanging 14 m or more below its edges that hides the gaps to a
   coarser neighbour; where a bore whose inside is drawn passes under such an edge, the strip is cut out of it as well
   (`HolePiece.UnderEdges`, from just under the bore's floor up), or it would stand across the bore as a green wall.
+  Until the fine squares round a mouth are built, coarser ones stand in, which lie lower beside a cutting and so in the
+  bore far past where the ground itself covers it. Where the bore runs on straight the cut goes on for up to 64 m against
+  those (`SharedEntrance.Beyond`, `HolePiece.Spare`); these pieces give way when more than 16 are asked for.
 - **Inside** (`TunnelInsides`, `TunnelInsideDrawer`, `TunnelInside.shader`): lining, floor, walkways, lamps, a second
   deck, in sections of 120 m, built when first seen. From outside the first 260 m of open bores; with the camera in a
   tunnel 1.3 km along the bores and through their joints.
@@ -1765,7 +1768,7 @@ close the tunnel, or part of it, or run at night, or close nothing where the lin
   (`DeckLayout`), and a wall with a parapet beside the climbing road. The roads on both decks are the road presenter's; the camera keeps to the deck it is on.
 - **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
 - **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
-  bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is
+  bore with it, come nearer when there is no room, and level out along the bore's own grade (`TunnelCamera.Rise`), over the road or track and never in the bed under it. The free camera goes in through a mouth when it is
   low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end (looking back through the mouth from over the road until the ordinary view takes over; what it looks at lies on the ground there, so `TunnelCamera.Reach` lets the way back start that low), stays in the tunnel while its own place is in the bore still (`TunnelCamera.Stays`: stopped just outside a mouth, as in a short cutting between two tunnels, it looks out of the mouth however long, where it used to jump onto the hill after four seconds and from there was too high to walk into the next tunnel; with both it and what it looks at outside and the ground in its way it gives up after `GivesUpAfter`, 4 s), and rises
   out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
   towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.
