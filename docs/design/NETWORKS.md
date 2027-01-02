@@ -1394,7 +1394,12 @@ Other voltages and sizes are left out: no source gives all their figures.
   it; while nobody does, it is as safe from the town as the state's grid.
   A company taking out its station leaves lines that are not its own, and its
   station cannot be undone while a line joins it.
-  Insolvent, its link goes to the grid's owner and works on. No shipped
+  Insolvent, its link goes to the grid's owner and works on, and the company
+  builds nothing and is given no link while it is out of business
+  ([ECONOMY.md](../ECONOMY.md), "Company accounts"). It fells the wood on its
+  station's ground itself, with its own permit: neither the fee nor the timber
+  is the city's. What a flood or another disaster does to its station is still
+  repaired on the city's budget, as a telecom company's mast is. No shipped
   governance file has such a company: one with the capital of a station is a
   scenario's to bring. `SetPowerLinkOwnerCommand` (`state.grid`: god mode, or the
   scenario editor; `hvdc owner` in the console) gives a whole link to a company

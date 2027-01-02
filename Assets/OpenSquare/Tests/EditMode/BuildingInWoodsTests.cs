@@ -6,6 +6,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Forestry;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -272,6 +273,36 @@ namespace OpenSquare.Tests
             Assert.That(built.Placed, Is.Not.EqualTo(Entity.Null), built.Reason);
             Assert.That(ForestrySession.Current.PermitCount, Is.EqualTo(0), "used");
             Assert.That(ForestrySession.Current.StandsAt(at.x, at.z, out _), Is.False);
+        }
+
+        [Test]
+        public void ACompanysConverterStationFellsItsOwnWood()
+        {
+            // #1756: the company has the permit and the timber, so neither the order nor the daily bill costs the city anything.
+            IReadOnlyDictionary<string, object> Entry(params (string key, object value)[] entries) => entries.ToDictionary(e => e.key, e => e.value);
+            IReadOnlyList<object> List(params object[] items) => items;
+            GovernanceSession.Start(GovernanceReader.Read(new DataTable(Entry(
+                ("id", "town"),
+                ("levels", List(Entry(("id", "nation"), ("kind", "state")), Entry(("id", "town"), ("kind", "municipality"), ("parent", "nation")))),
+                ("bodies", List(Entry(("id", "council"), ("level", "town")))),
+                ("offices", List(Entry(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"), ("permissions", List("politics.*"))))),
+                ("organisations", List(Entry(("id", "strait_link"), ("name", "Strait Link"), ("capital", 1_000_000_000.0), ("owns", List("power_link:strait")),
+                    ("offices", List(Entry(("id", "ceo"), ("playable", true), ("permissions", List("utilities.build"))))))))), "test"), "test"), VacancyPolicy.AppointerActs, Start);
+            try
+            {
+                var at = new float3(200f, 10f, 200f);
+                Assert.That(ForestrySession.Current.StandsAt(at.x, at.z, out _), Is.True);
+                long before = Money;
+                PlacePowerLinkStationCommand built = Apply(new PlacePowerLinkStationCommand("strait", "power.converter_vsc", at), 100);
+                Assert.That(built.Placed, Is.Not.EqualTo(Entity.Null), built.Reason);
+                Assert.That(ForestrySession.Current.StandsAt(at.x, at.z, out _), Is.False);
+                WoodlandWorks.Reconcile(m_Em, m_Map, ForestrySession.Current, free: false);
+                Assert.That(Money, Is.EqualTo(before));
+            }
+            finally
+            {
+                CompanyAccounts.Reset();
+            }
         }
 
         [Test]

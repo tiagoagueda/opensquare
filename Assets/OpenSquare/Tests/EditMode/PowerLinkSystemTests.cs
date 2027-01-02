@@ -375,6 +375,9 @@ namespace OpenSquare.Tests
             Govern(1_000_000_000);
             (Entity a, Entity b, Entity cable) = CompanyLink();
             Entity towns = Line("power.vhv_400_overhead", Side(a), new float3(0, 0, -1000));
+            var goes = new List<Entity>();
+            UtilityEditor.WouldRemove(Em, float3.zero, 8f, takeStateLines: false, takeCompanyLines: false, goes);
+            Assert.That(goes, Is.EquivalentTo(new[] { a, cable }), "what is worked out before is what goes");
             Assert.That(Apply(new RemoveUtilityCommand(float3.zero)).Reason, Is.Null);
             Assert.That(Em.Exists(a), Is.False);
             Assert.That(Em.Exists(cable), Is.False, "its own cable goes with it");
@@ -448,6 +451,13 @@ namespace OpenSquare.Tests
             Assert.That(Em.Exists(a) && Em.Exists(cable), Is.True);
             Assert.That(PowerLinkCompanies.OwnerOf(Em, a), Is.Null);
             Assert.That(PowerLinkCompanies.OwnerOf(Em, cable), Is.Null);
+
+            // Out of business for some years (#1786), it builds nothing and is given nothing.
+            const string isOut = "The company went insolvent and is out of business for some years.";
+            Assert.That(Apply(new PlacePowerLinkStationCommand(Co, Vsc, new float3(0, 0, 3000))).Reason, Is.EqualTo(isOut));
+            Assert.That(Apply(new BuildPowerLinkCableCommand(Co, Dc, new float3(0, 0, 3000), new float3(2000, 0, 3000))).Reason, Is.EqualTo(isOut));
+            Assert.That(Apply(new SetPowerLinkOwnerCommand(float3.zero, Co)).Reason, Is.EqualTo(isOut));
+            Assert.That(PowerLinkCompanies.OwnerOf(Em, a), Is.Null);
         }
 
         [Test]

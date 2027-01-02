@@ -2815,6 +2815,16 @@ msgstr ""
 msgid "A motion cannot be tabled now"
 msgstr ""
 
+#. Why an order to a private company that runs direct-current power links does nothing
+#: Assets/OpenSquare/Commands/PowerLinkCommands.cs
+msgid "There is no such link company here."
+msgstr ""
+
+#. Why a direct-current power link cannot be given to a company: no converter station stands at the place chosen
+#: Assets/OpenSquare/Commands/PowerLinkCommands.cs
+msgid "There is no converter station there."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PropSiting.cs
 msgid "There is a road or a track in the way."
 msgstr ""
@@ -16544,7 +16554,7 @@ msgstr ""
 msgid "Opens when the town has {0} residents."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
+#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/PowerLinkCompanies.cs Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
 msgid "Not unlocked yet in this scenario."
 msgstr ""
 
@@ -20220,6 +20230,16 @@ msgstr ""
 msgid "Electricity: a power line of 15 kV or below near it, with power on it"
 msgstr ""
 
+#. Why a tunnel's direct-current cable (HVDC) is not taken out: a second one lies there too. On the tunnel's card and in the console
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "Take the second direct-current cable out first."
+msgstr ""
+
+#. Why a tunnel is not given a second direct-current cable (HVDC): it has none yet, or the first is still being laid. On the tunnel's card and in the console
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "The tunnel's first direct-current cable must lie there before a second one."
+msgstr ""
+
 #. Why a road tunnel cannot carry a gas main or a cable of the national grid: such a line lies in a trench under a sidewalk, and the sidewalks are too narrow or the trenches full. Shown in the road tool's hint and on the tunnel's card
 #: Assets/OpenSquare/Core/Underground/BoreLines.cs
 msgid "There is not enough room under the sidewalks for that. The tunnel needs wider sidewalks or a service bore."
@@ -20243,6 +20263,16 @@ msgstr ""
 #. Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. The plain gallery of a box is too narrow for it; the service passage is a wider one, a form of tunnel the player chooses. Shown in the road tool's hint and on the tunnel's card
 #: Assets/OpenSquare/Core/Underground/BoreLines.cs
 msgid "A transmission cable may not lie beside the traffic. It needs a service bore, a box with a service passage between its two cells, or a road tunnel with sidewalks."
+msgstr ""
+
+#. Why a railway tunnel of one bore cannot carry a second direct-current cable (HVDC). Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A bore takes one direct-current link beside its trains. A second one needs twin bores or a service bore."
+msgstr ""
+
+#. Why a road or foot tunnel cannot carry a direct-current cable (HVDC): a railway tunnel can, and three other kinds. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A direct-current cable may lie beside trains, but not beside other traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."
 msgstr ""
 
 #. Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
@@ -20324,6 +20354,16 @@ msgstr ""
 #. A utility line a tunnel can carry: a cable of the national grid. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Underground/BoreLines.cs
 msgid "Transmission cable"
+msgstr ""
+
+#. A utility line a tunnel can carry: the cable of a direct-current (HVDC) link. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "Direct-current cable"
+msgstr ""
+
+#. A utility line a tunnel can carry: the cable of a second direct-current (HVDC) link beside the first. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "Second direct-current cable"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
@@ -21292,6 +21332,16 @@ msgstr ""
 msgid "the fibre cable"
 msgstr ""
 
+#. A text in the undo button's mouse-over: what undo takes back (issue #1756), a station between alternating and direct current. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the converter station"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back (issue #1756). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the direct-current cable"
+msgstr ""
+
 #. A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 #, csharp-format
@@ -21713,6 +21763,14 @@ msgstr ""
 msgid "Transmission line, 400 kV"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Direct-current cable, ±320 kV"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Direct-current cable, ±270 kV"
+msgstr ""
+
 #. A name or label in the utility catalog. {0} is a value
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
 #, csharp-format
@@ -21798,6 +21856,22 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
 msgid "Autotransformer substation, 400/150 kV, 450 MVA"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Converter station, 400 kV to ±270 kV direct current, 1,000 MW, line-commutated"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Converter station, 400 kV to ±320 kV direct current, 1,000 MW, voltage-source"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Direct-current link to a grid outside the map, ±270 kV"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
+msgid "Direct-current link to a grid outside the map, ±320 kV"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/UtilityCatalog.cs
@@ -22193,6 +22267,21 @@ msgstr ""
 msgid "Connection to the national grid"
 msgstr ""
 
+#. A cable for electricity as direct current (HVDC), laid between two converter stations. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
+msgid "Direct-current power cable"
+msgstr ""
+
+#. A large station that turns alternating into direct current and back, at either end of a direct-current (HVDC) cable. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
+msgid "Converter station"
+msgstr ""
+
+#. Where a direct-current (HVDC) cable leaves the map for a converter station beyond its edge. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
+msgid "Direct-current link out of the map"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
 msgid "Municipal power plant"
 msgstr ""
@@ -22433,6 +22522,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/UtilityNeeds.cs
 msgid "A dam's reservoir to draw from"
+msgstr ""
+
+#. A text in the utility needs, of a converter station: what must be at the other end of its cable. {0} is the voltage
+#: Assets/OpenSquare/Core/Utilities/UtilityNeeds.cs
+#, csharp-format
+msgid "A ±{0} direct-current cable to a converter station at its other end"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/UtilityNeeds.cs
@@ -28749,6 +28844,11 @@ msgstr ""
 msgid "{0} did not hold its water back: it ran round the wall over dry land. The dam is gone, and the land is dry again."
 msgstr ""
 
+#. Why a private company that runs direct-current power links (as between two countries) may not build something
+#: Assets/OpenSquare/Simulation/Utilities/PowerLinkCompanies.cs
+msgid "A link company builds converter stations and direct-current cables."
+msgstr ""
+
 #. A text in the reservoir water session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is the elevation; {4} is the is na n
 #: Assets/OpenSquare/Simulation/Utilities/ReservoirWaterSession.cs
 #, csharp-format
@@ -29170,6 +29270,11 @@ msgstr ""
 msgid "Both ends are the same point."
 msgstr ""
 
+#. Why a power line cannot join what is at its end: one of the two is direct current
+#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "A direct-current cable joins only a converter station for its own voltage."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Lines of different voltages join only through a transformer."
 msgstr ""
@@ -29180,6 +29285,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
 msgid "A telecom company's cable: the company lays a new one instead."
+msgstr ""
+
+#. Why a direct-current power cable a private company owns cannot be changed into another type
+#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "A private company's cable: the company lays a new one instead."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -33199,7 +33309,7 @@ msgstr ""
 
 #. Console output: how to use the command. The command words are typed as they are: do not translate them
 #: Assets/OpenSquare/UI/Console/LineTunnelConsole.cs
-msgid "Use: linetunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv."
+msgid "Use: linetunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv."
 msgstr ""
 
 #. Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence
@@ -34490,7 +34600,7 @@ msgstr ""
 
 #. Console output: how to use "road lines". The words in the list are typed as they are: do not translate them
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
-msgid "Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv."
+msgid "Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv."
 msgstr ""
 
 #. Console output of "road lines" and "road services". {0} is a list of utility lines, such as "Water main, Fibre"
@@ -36273,7 +36383,7 @@ msgstr ""
 
 #. Console output: how to use "tunnel lines". The words in the list are typed as they are: do not translate them
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv."
+msgid "Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv."
 msgstr ""
 
 #. Tooltip of a utility line a tunnel carries, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
@@ -36546,6 +36656,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
 msgid "Shows electricity use, supply and buildings without power, from the last check of the network."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/UtilityConsole.cs
+msgid "Lists the direct-current links: what each carries, loses and earns, the price of electricity at either end, and the converter stations without a link. With owner: gives the link of the converter station at a point to a company of the town's rules (the id after power_link:), or back to the grid's owner; the state decides it, so it needs god mode or the scenario editor."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
@@ -38328,6 +38442,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Rents of the shops and restaurants in the city's landmarks"
+msgstr ""
+
+#. A line of the city's budget (issue #1756): what its direct-current power cables earn, the difference in the price of electricity between their two ends
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Direct-current links: the difference in price"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -43431,6 +43550,16 @@ msgstr ""
 #. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, a cable of the national grid. It needs a service bore, or a road tunnel with sidewalks, where it lies in a trench under one
 #: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
 msgid "Tunnels carry a transmission cable (220 kV), a power link of the national grid: apart from the traffic, in a service bore or under a road tunnel's sidewalk"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, the cable of a direct-current (HVDC) link of the national grid
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a direct-current cable (±320 kV) between two converter stations: beside the trains, or apart from a road's traffic"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, the cable of a second direct-current (HVDC) link beside the first
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a second direct-current cable (±320 kV): in the other bore, one link a bore"
 msgstr ""
 
 #. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries. It needs a service bore, a gallery, or a road tunnel with sidewalks, where it lies in a trench under one and costs more
@@ -58864,6 +58993,83 @@ msgstr ""
 msgid "The wait here for this line: half its headway, for a rider arriving at random"
 msgstr ""
 
+#. A warning on a converter station's card: the direct-current cable that reaches it serves another pair of stations already
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+msgid "Its cable carries another link already: it needs one of its own."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+msgid "Part of the state's network: the state builds and runs it."
+msgstr ""
+
+#. A tooltip on a converter station's card. {0} is the length of the direct-current cable to the station at its other end
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "Its cable is {0} long."
+msgstr ""
+
+#. A row on a converter station's card: its direct-current cable carries no power now. {0} is the most it can carry, as 1,000 MW
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "Carries nothing now, at most {0}"
+msgstr ""
+
+#. A tooltip on a converter station's card: when its direct-current cable carries power
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+msgid "It carries power to where electricity costs more, once that pays for what is lost on the way, or to where there is none."
+msgstr ""
+
+#. A row on a converter station's card: power comes in over its direct-current cable. {0} is what arrives, {1} the most it can carry, both as 1,000 MW
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "{0} comes in, of at most {1}"
+msgstr ""
+
+#. A row on a converter station's card: power goes out over its direct-current cable. {0} is what is sent, {1} the most it can carry, both as 1,000 MW
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "{0} goes out, of at most {1}"
+msgstr ""
+
+#. A row on a converter station's card. {0} is an amount of power, as 12 MW; {1} is a percentage
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "{0} is lost on the way ({1})"
+msgstr ""
+
+#. A tooltip on a converter station's card
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+msgid "Lost in the two stations and in the cable: the fuller the cable, the bigger its share."
+msgstr ""
+
+#. A row on a converter station's card. {0} and {1} are amounts of money: the price of a megawatt-hour of electricity
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "Electricity costs {0} a MWh here, {1} at the other end"
+msgstr ""
+
+#. A row on a converter station's card. {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "The link earns {0} an hour"
+msgstr ""
+
+#. A tooltip on a converter station's card: what a direct-current link between two electricity grids earns
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+msgid "The difference in price between its two ends, less what is lost on the way. Half goes to the owner of each station."
+msgstr ""
+
+#. A row on the card of a power cable or converter station. {0} is a company's name (a proper name)
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+#, csharp-format
+msgid "Owned by {0}"
+msgstr ""
+
+#. A tooltip on the card of a power cable or converter station that a private company owns
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.DirectCurrent.cs
+msgid "The company built it, pays for its upkeep and keeps what it earns."
+msgstr ""
+
 #. A row in a panel in the utility facility inspector, beside the power line icon. {0} is a number
 #. A row in a panel in the utility facility inspector, beside the water icon. {0} is the small flow
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
@@ -59008,10 +59214,6 @@ msgstr ""
 #. A row in a panel in the utility line inspector, beside the power line icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "Buried"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
-msgid "Part of the state's network: the state builds and runs it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
@@ -63786,6 +63988,24 @@ msgstr ""
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Legacy.cs
 #, csharp-format
 msgid "The term that ended: {0} promises kept, {1} broken."
+msgstr ""
+
+#. A tooltip on the card of a company with direct-current power links. {0} is a count; {1} is a length
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.PowerLinks.cs
+#, csharp-format
+msgid "Converter stations: {0}. Direct-current cable: {1}"
+msgstr ""
+
+#. A tooltip on the card of a company with direct-current power links. {0} is an amount of power, as 1,000 MW
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.PowerLinks.cs
+#, csharp-format
+msgid "Its links carry {0} now"
+msgstr ""
+
+#. A tooltip on the card of a company with direct-current power links. {0} and {1} are amounts of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.PowerLinks.cs
+#, csharp-format
+msgid "A month as things stand: the difference in price between the ends of its links brings in {0}, upkeep costs {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
@@ -71049,6 +71269,42 @@ msgstr ""
 #. description of the asset core.europe-utilities/power-coal.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-coal/asset.toml
 msgid "A 50 MW coal-fired plant by the water: the coal yard with its heaps and conveyor, the boiler house, the turbine hall, flue-gas cleaning, a 100 m chimney, a cooling tower and the switchyard."
+msgstr ""
+
+#. name of the asset core.europe-utilities/power-converter-lcc.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-converter-lcc/asset.toml
+msgid "Converter station, line-commutated"
+msgstr ""
+
+#. description of the asset core.europe-utilities/power-converter-lcc.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-converter-lcc/asset.toml
+msgid "A converter station of a 1,000 MW direct-current link with thyristor valves: a 400 kV switchyard, banks of harmonic filters, large converter transformers against two valve halls, a yard for the direct-current side and a control building, fenced."
+msgstr ""
+
+#. name of the asset core.europe-utilities/power-converter-vsc.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-converter-vsc/asset.toml
+msgid "Converter station, voltage-source"
+msgstr ""
+
+#. description of the asset core.europe-utilities/power-converter-vsc.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-converter-vsc/asset.toml
+msgid "A converter station of a 1,000 MW direct-current link: a 400 kV switchyard, a row of single-phase transformers, two tall converter halls, their coolers and a control building, fenced."
+msgstr ""
+
+#. name of the asset core.europe-utilities/power-dc-270-landing.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-dc-270-landing/asset.toml
+msgid "Direct-current link out of the map, ±270 kV"
+msgstr ""
+
+#. description of the asset core.europe-utilities/power-dc-270-landing.
+#. description of the asset core.europe-utilities/power-dc-320-landing.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-dc-270-landing/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-dc-320-landing/asset.toml
+msgid "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker."
+msgstr ""
+
+#. name of the asset core.europe-utilities/power-dc-320-landing.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-dc-320-landing/asset.toml
+msgid "Direct-current link out of the map, ±320 kV"
 msgstr ""
 
 #. name of the asset core.europe-utilities/power-gas-ccgt.
