@@ -36,7 +36,7 @@ namespace OpenSquare.Tests
             (AirportBook book, Airport a, MunicipalBudget budget) = City();
             Aircraft plane = Plane(a, 0, 100);
             Assert.That(plane.Type.Design.Freighter, Is.True);
-            AirportCharges.Book(book, budget, plane);
+            AirportCharges.Book(book, budget, plane, AirportCharges.OneFlight);
             Assert.That(Income(budget, AirportCharges.LandingLine), Is.EqualTo(100 * 25 * 100L), "€25 a tonne");
             Assert.That(budget.Current.Income.ContainsKey(AirportCharges.PassengerLine), Is.False);
             Assert.That(Income(budget, AirportCharges.RetailLine) + Income(budget, AirportCharges.ParkingLine), Is.EqualTo(0));
@@ -47,7 +47,7 @@ namespace OpenSquare.Tests
         public void AConcessionPassesOnItsShareOfTheTonnesToo()
         {
             (AirportBook book, Airport a, MunicipalBudget budget) = City(AirportOwnership.Concession);
-            AirportCharges.Book(book, budget, Plane(a, 0, 100));
+            AirportCharges.Book(book, budget, Plane(a, 0, 100), AirportCharges.OneFlight);
             AerodromeRules r = AerodromeRules.Current;
             Assert.That(Income(budget, AirportCharges.ConcessionLine), Is.EqualTo((250_000L + 200_000L) * r.ConcessionFeeBp / 10_000).Within(1));
             Assert.That(Income(budget, AirportCharges.LandingLine), Is.EqualTo(0));
@@ -72,7 +72,7 @@ namespace OpenSquare.Tests
             Aircraft plane = Plane(a, 300, 0);
             int seats = Airports.AircraftOfLength(plane.Type.Length).Seats;
             (long landing, long passengers) = Airports.LandingCharges(a.Type, seats);
-            AirportCharges.Book(book, budget, plane);
+            AirportCharges.Book(book, budget, plane, AirportCharges.OneFlight);
             Assert.That((Income(budget, AirportCharges.LandingLine), Income(budget, AirportCharges.PassengerLine)), Is.EqualTo((landing, passengers)));
             Assert.That(Income(budget, AirportHandling.FeeLine), Is.EqualTo(AirportHandling.FeeCents(300, true, AerodromeRules.Current)));
         }

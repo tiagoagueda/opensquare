@@ -161,7 +161,7 @@ namespace OpenSquare.Core.Politics
         /// <c>rail.high_speed</c> (or <c>rail.hs</c>), <c>utilities.power.transmission</c>
         /// (<c>grid</c> for short), <c>services.health</c>. False with a reason
         /// (English, to translate) for anything else, ports and airports among
-        /// them (the game has none yet).
+        /// them: no national asset stands for them (issue #1796).
         /// </summary>
         public static bool TryParse(string text, out string key, out NationalAssetGroup group, out string reason)
         {
@@ -221,7 +221,7 @@ namespace OpenSquare.Core.Politics
                 case "port":
                 case "airports":
                 case "airport":
-                    reason = Translations.Mark("The game has no ports or airports to sell yet.");
+                    reason = Translations.Mark("Ports and airports are not traded as national assets.");
                     return false;
             }
 

@@ -42,12 +42,13 @@ namespace OpenSquare.Scripting
         /// <summary>
         /// Resolves <paramref name="requests"/> (or, when null, the core
         /// packages and those switched on in <see cref="Core.Setup.GameSetup.Current"/>),
-        /// loads their rulesets and activates the scenario's, the player's or
+        /// loads their rulesets and activates the scenario's, the player's,
+        /// that of the map's country (<paramref name="country"/>, #1795) or
         /// the default one. Returns false and fills <paramref name="errors"/>
         /// when the set cannot be loaded, or while content is being installed
         /// or updated from git (#517).
         /// </summary>
-        public static bool StartGame(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors)
+        public static bool StartGame(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors, string country = null)
         {
             if (GitInstaller.AnyJobRunning)
             {
@@ -55,10 +56,10 @@ namespace OpenSquare.Scripting
                 return false;
             }
 
-            return StartGameNow(requests, scenarioRulesetId, playerRulesetId, errors);
+            return StartGameNow(requests, scenarioRulesetId, playerRulesetId, errors, country);
         }
 
-        static bool StartGameNow(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors)
+        static bool StartGameNow(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors, string country)
         {
             int firstInstallError = errors.Count;
             List<ModPackage> installed = FindInstalled(errors);
@@ -74,7 +75,7 @@ namespace OpenSquare.Scripting
 
             // Only now that the set is known to resolve: a refused load leaves the running scenario in force (#1038).
             Scenarios.Clear();
-            return StartResolved(resolution, scenarioRulesetId, playerRulesetId, errors, installErrors: installErrors);
+            return StartResolved(resolution, scenarioRulesetId, playerRulesetId, errors, installErrors: installErrors, country: country);
         }
 
         /// <summary>
@@ -83,8 +84,9 @@ namespace OpenSquare.Scripting
         /// <see cref="PackageSimulationCheck"/> (#409), which checks a package
         /// that need not be installed; games go through <see cref="StartGame"/>.
         /// </summary>
+        /// <param name="country">The map's country, whose rules are used when neither a scenario nor the player names any (<see cref="PlaceRuleset"/>); null for an invented map.</param>
         /// <param name="loadCSharp">False leaves trusted C# plugins out (the package check).</param>
-        public static bool StartResolved(ModResolution resolution, string scenarioRulesetId, string playerRulesetId, List<string> errors, bool loadCSharp = true, IReadOnlyList<string> installErrors = null)
+        public static bool StartResolved(ModResolution resolution, string scenarioRulesetId, string playerRulesetId, List<string> errors, bool loadCSharp = true, IReadOnlyList<string> installErrors = null, string country = null)
         {
             // This game's content errors, attributed to their packages for the Content page (#406).
             ModRuntimeErrors.Clear();
@@ -96,6 +98,14 @@ namespace OpenSquare.Scripting
             // Rulesets read the clock only for seeded random numbers while loading.
             SimClock clock = SimClock.Create(SimClockSystem.DefaultWorldSeed, GameCalendar.DefaultStartMs);
             List<Ruleset> rulesets = Ruleset.LoadAll(resolution.LoadOrder, clock, errors);
+            if (string.IsNullOrEmpty(scenarioRulesetId) && string.IsNullOrEmpty(playerRulesetId) && !string.IsNullOrEmpty(country))
+            {
+                Core.Regions.PlaceRuleset place = Core.Regions.PlaceRuleset.For(country, Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, null), rulesets.Select(r => (r.FullId, r.Country)));
+                playerRulesetId = place.RulesetId;
+                // TRANSLATORS: {0} is the id of the ruleset that is missing, {1} that of the one used instead ("package/ruleset")
+                if (place.Missing != null) errors.Add(Core.Localization.Translations.T("The rules of the map's country ({0}) are not loaded: the game uses {1}.", place.Missing, place.RulesetId ?? Rules.DefaultRulesetId));
+            }
+
             Ruleset chosen;
             bool imposed;
             try
@@ -386,7 +396,7 @@ namespace OpenSquare.Scripting
             // update at the same moment): the game must have rules from the first frame. Signed folder
             // packages are read into memory by their signature check, so an update cannot change them under it.
             var errors = new List<string>();
-            if (StartGameNow(null, null, null, errors))
+            if (StartGameNow(null, null, null, errors, Core.Terrain.MapSession.Current?.Territory?.Country))
             {
                 Core.Setup.GameSetup.Current.Achievements = GameAchievements.ForNewGame(false);
                 Debug.Log($"OpenSquare: packages {string.Join(", ", Loaded.LoadOrder)}; rules {Rules.Current.FullId}");

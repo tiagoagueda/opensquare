@@ -259,16 +259,16 @@ namespace OpenSquare.Tests
             long fee = AirportHandling.FeeCents(180, false);
             Assert.AreEqual(180 * AerodromeRules.Default.HandlingFeeCentsPerSeat, fee);
             Assert.That(AirportHandling.FeeCents(180, true), Is.GreaterThan(fee), "a wide-body pays more a seat");
-            Assert.AreEqual(fee, AirportHandling.Book(a, null, plane), "the airport company's fee is the city's");
+            Assert.AreEqual(fee, AirportHandling.Book(a, null, plane, null, AirportCharges.OneFlight), "the airport company's fee is the city's");
 
             AirportHandler h = a.Plan.AddHandler(HandlerKind.Licensed, "Ramp", 0x2050A0);
             int yard = layout.Ground.YardOf(stand.Id).Part.Id;
             a.Plan.SetYard(yard, new YardSetting { HandlerId = h.Id, FleetPct = 100 });
             Airport licensed = new Airport { Number = 1, TypeId = a.TypeId, Runway = a.Runway, Side = 1, Plan = a.Plan };
-            Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000, AirportHandling.Book(licensed, null, plane), "a licensed handler pays a share");
+            Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000, AirportHandling.Book(licensed, null, plane, null, AirportCharges.OneFlight), "a licensed handler pays a share");
             licensed.Plan.Ownership = AirportOwnership.Concession;
             Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000 * AerodromeRules.Default.ConcessionFeeBp / 10_000,
-                AirportHandling.Book(licensed, null, plane), 1, "a concession passes on the city's share of it");
+                AirportHandling.Book(licensed, null, plane, null, AirportCharges.OneFlight), 1, "a concession passes on the city's share of it");
         }
 
         [Test]

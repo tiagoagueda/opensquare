@@ -107,6 +107,23 @@ namespace OpenSquare.Commands
 
         public static int PendingCount => s_Pending.Count;
 
+        /// <summary>
+        /// True when an order of this machine's player waits: not the rules' own (a new game's road and locks, an
+        /// import), nor what the game sends by itself for the player (the camera's traffic view).
+        /// </summary>
+        public static bool HasPlayerOrder
+        {
+            get
+            {
+                foreach ((ISimCommand command, int issuer) in s_Pending)
+                {
+                    if (issuer == GovernanceSession.LocalPlayer && !(command is SetTrafficViewCommand)) return true;
+                }
+
+                return false;
+            }
+        }
+
         /// <summary>True while a second world (a replay) has the queue to itself (<see cref="Isolate"/>).</summary>
         public static bool IsIsolated => s_Isolations > 0;
 
@@ -147,7 +164,7 @@ namespace OpenSquare.Commands
             s_Pending.Enqueue((command, issuer));
         }
 
-        /// <summary>Queues a command that came out of the multiplayer session's turn, for this tick, with its issuer. The runtime's only.</summary>
+        /// <summary>Queues a command that came out of the multiplayer session's turn, for this tick, with its issuer. The runtime's only, but for what a city is given before its session's first turn (<c>MapCreation.QueueOutsideRoad</c>, issue #1822).</summary>
         public static void EnqueueFromTurn(ISimCommand command, int issuer)
         {
             if (command == null)

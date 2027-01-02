@@ -46,6 +46,10 @@ namespace OpenSquare.Core.Terrain
         /// <summary>All protected land (nature, heritage or flood plain) under the water, m² (a cell counted once).</summary>
         public double ProtectedM2;
 
+        /// <summary>Wood with timber under the water, hectares, and the fee for felling it, cents (issue #1823, the ruleset's by the hectare).</summary>
+        public double WoodHectares;
+        public long WoodFeeCents;
+
         /// <summary>Nothing of value lies below the full level.</summary>
         public bool None => Buildings == 0 && Households == 0 && Roads == 0 && Railways == 0 && Facilities == 0 &&
                             FarmlandM2 <= 0 && ProtectedNatureM2 <= 0 && HeritageM2 <= 0;
@@ -108,8 +112,8 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The grants to the households resettled.</summary>
         public static long CompensationCents(DamLosses l) => l == null ? 0 : l.Households * HouseholdGrantCents;
 
-        /// <summary>What drowning adds to the dam's cost when building starts: land, buildings, moving roads and lines.</summary>
-        public static long UpfrontCents(DamLosses l) => ExpropriationCents(l) + RelocationCents(l);
+        /// <summary>What drowning adds to the dam's cost when building starts: land, buildings, moving roads and lines, felling the wood.</summary>
+        public static long UpfrontCents(DamLosses l) => ExpropriationCents(l) + RelocationCents(l) + (l?.WoodFeeCents ?? 0);
 
         /// <summary>Everything: upfront and the grants.</summary>
         public static long TotalCents(DamLosses l) => UpfrontCents(l) + CompensationCents(l);

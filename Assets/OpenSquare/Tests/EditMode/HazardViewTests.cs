@@ -373,6 +373,10 @@ namespace OpenSquare.Tests
             siding.Wagons &= ~(1u << (int)StockClass.Oil);
             Assert.That(HazardFacts.Siding(siding, industry, catalog.Goods, out _), Does.Contain("no wagon on this track carries them: Fuel").And.Contain("no place here takes them: Chemicals"), "each for its own reason");
             siding.Wagons = uint.MaxValue;
+            siding.TooLong = 1u << (int)StockClass.Oil;
+            Assert.That(HazardFacts.Siding(siding, industry, catalog.Goods, out all).Split('\n'), Has.Member("Fuel (UN 1203): the track is too short for a train with their wagons").And.None.Contains("no wagon on this track"));
+            Assert.That(all, Is.False);
+            siding.TooLong = 0;
             industry.Sells.Clear();
             industry.Sells.Add(fuel.Index);
             Assert.That(HazardFacts.Siding(siding, industry, catalog.Goods, out all), Is.EqualTo("Dangerous goods by train: Fuel (UN 1203)"));

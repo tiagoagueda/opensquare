@@ -123,7 +123,7 @@ namespace OpenSquare.Commands
         public void Pay(EntityManager em, long cents, ProjectSite site = default)
         {
             if (cents == 0) return;
-            if (!(Company is { } company)) RoadCharges.Pay(Public, cents, cents > 0 ? m_Section : null, site);
+            if (!(Company is { } company)) RoadCharges.Pay(Public, cents, m_Section, site);
             else if (cents > 0) CompanyBooks.Book(company, CompanyBooks.Month(em), CompanyMoney.Works, cents);
             else CompanyAccounts.Current.Refund(company.Id, CompanyBooks.Month(em), CompanyMoney.Works, -cents);
         }

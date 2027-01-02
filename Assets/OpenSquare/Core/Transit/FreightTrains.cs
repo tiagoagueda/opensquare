@@ -568,7 +568,7 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>What a wagon carries when full, kilograms.</summary>
-        static long PayloadKg(AssetDefinition wagon) => (long)Math.Round(wagon.CargoTonnes * 1000.0);
+        public static long PayloadKg(AssetDefinition wagon) => (long)Math.Round(wagon.CargoTonnes * 1000.0);
 
         // The locomotive, or both of a two-ended train's, and its wagons: every sum over the whole train.
         static TransitVehicleType Consist(string id, CatalogAsset loco, IReadOnlyList<(CatalogAsset wagon, int count)> behind)

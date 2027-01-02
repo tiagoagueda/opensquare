@@ -23,8 +23,11 @@ namespace OpenSquare.Commands
     /// dry below the water table, the player's choice (issue #572), with its
     /// premium on the price.
     /// </summary>
-    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand
+    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>A facility type the rules give the region (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(TransportCatalog.Type(Type));
 
@@ -91,19 +94,23 @@ namespace OpenSquare.Commands
                 if (Reason != null) return;
             }
 
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfTransport(type, Position.xz, Yaw); // #1823
             if (type != null && !Editor && !Free)
             {
-                long estimate = TransportEditor.CostCents(entityManager, type, Position, Yaw, Levels, Mitigation);
+                long estimate = TransportEditor.CostCents(entityManager, type, Position, Yaw, Levels, Mitigation) + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget != null && !budget.CanAfford(estimate))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
                 }
+
+                if ((Reason = FellingPermit.Refuse(Issuer, wood)) != null) return; // #1823
             }
 
             Placed = TransportEditor.Place(entityManager, type, Position, Yaw, Levels, Editor, out string reason, out long cost, Mitigation);
             Reason = reason;
+            if (Placed != Entity.Null) Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor || Free);
             if (Placed != Entity.Null && cost > 0 && !Free)
             {
                 CostCents = cost;
@@ -294,10 +301,10 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitLine(this))
+            if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitLine(this, out Proposal answer))
             {
-                Proposed = true;
-                Reason = Translations.Mark("Proposed: the line opens once it is approved.");
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                Reason = why ?? Translations.Mark("Proposed: the line opens once it is approved.");
                 return;
             }
 
@@ -432,8 +439,8 @@ namespace OpenSquare.Commands
         }
 
         public AddBusLineCommand AsApproved() => ThereAndBack
-            ? new AddBusLineCommand(Depot, Stops, Return, NewStopType, NewStops, NewStopAt, Buses, Radius, Editor, approved: true, kind: Kind)
-            : new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind);
+            ? new AddBusLineCommand(Depot, Stops, Return, NewStopType, NewStops, NewStopAt, Buses, Radius, Editor, approved: true, kind: Kind) { Issuer = Issuer }
+            : new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitLine): bus, tram and train lines alike.
         public string PayloadId => "transport.line";
@@ -833,6 +840,28 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick) =>
             Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm, Near); // #893
+    }
+
+    /// <summary>
+    /// Splits a line whose way is cut in two, each part run from a depot that reaches it, until its way is whole again
+    /// (#1816, <see cref="TransportEditor.SplitLineInTwo"/>). Refused, with <see cref="Reason"/>, where no depots do.
+    /// </summary>
+    public sealed class SplitBusLineCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
+    {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410), but a concession's route is the town's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Route(em, Number);
+
+        public readonly int Number;
+
+        public string Reason { get; private set; }
+
+        public SplitBusLineCommand(int number) => Number = number;
+
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SplitLineInTwo(entityManager, Number);
     }
 
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>

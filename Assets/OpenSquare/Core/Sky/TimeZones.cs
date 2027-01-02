@@ -13,6 +13,29 @@ namespace OpenSquare.Core.Sky
 
         /// <summary>United States and Canada: second Sunday of March to first Sunday of November, at 02:00 local.</summary>
         NorthAmerican,
+
+        // The order below is Tools/climate/build_time_zones.py's too: the shipped table stores these numbers.
+
+        /// <summary>South-eastern Australia: first Sunday of October to first Sunday of April, at 02:00 standard time.</summary>
+        Australian,
+
+        /// <summary>New Zealand: last Sunday of September to first Sunday of April, at 02:00 standard time (14:00 UTC, on the Chathams too).</summary>
+        NewZealand,
+
+        /// <summary>Chile: the Sundays after the first Saturdays of September (04:00 UTC) and April (03:00 UTC).</summary>
+        Chilean,
+
+        /// <summary>Cuba: the North American days, at midnight standard time.</summary>
+        Cuban,
+
+        /// <summary>Egypt: last Friday of April to last Thursday of October, at midnight.</summary>
+        Egyptian,
+
+        /// <summary>Israel: the Friday before the last Sunday of March to the last Sunday of October, at 02:00 local.</summary>
+        Israeli,
+
+        /// <summary>Lebanon: last Sunday of March to last Sunday of October, at midnight.</summary>
+        Lebanese,
     }
 
     /// <summary>A place's civil time: standard offset from UTC and summer-time rule.</summary>
@@ -34,15 +57,14 @@ namespace OpenSquare.Core.Sky
     /// The game's calendar shows local civil time, the time on the clocks of the
     /// place the map is made from. The sun and the moon need UTC.
     ///
-    /// Offline and compact, no time-zone database: a table of IANA zones
-    /// (standard offset and summer-time rule) and boxes of latitude and
-    /// longitude that pick one for a place. It covers Europe, the
-    /// Mediterranean and the Caucasus, and the United States; elsewhere it
-    /// falls back to the nautical zone (longitude / 15, "Etc/GMT-1" and so on),
-    /// with no summer time. Near a border a box may give the neighbour's zone
-    /// name; across Western and Central Europe the neighbours keep the same
-    /// clocks ("CET" where no country box applies). A real map stores its
-    /// zone's name in map.json (<see cref="ForMap"/>).
+    /// Offline: the shipped map of zones (<see cref="WorldTimeZones"/>) has
+    /// the IANA zone of every place on land, with its standard offset and
+    /// summer-time rule; out at sea it falls back to the nautical zone
+    /// (longitude / 15, "Etc/GMT-1" and so on), with no summer time. Countries
+    /// of Central Europe that keep the same clocks share "CET". A real map
+    /// stores its zone's name in map.json (<see cref="ForMap"/>); one made
+    /// before the shipped map knew its place, and so left with the nautical
+    /// zone, gets the place's (<see cref="Known"/>).
     /// </summary>
     public static class TimeZones
     {
@@ -61,25 +83,9 @@ namespace OpenSquare.Core.Sky
             }
         }
 
-        readonly struct Box
-        {
-            public readonly double South, North, West, East;
-            public readonly string Id;
-
-            public Box(double south, double north, double west, double east, string id)
-            {
-                South = south;
-                North = north;
-                West = west;
-                East = east;
-                Id = id;
-            }
-
-            public bool Contains(double lat, double lon) => lat >= South && lat <= North && lon >= West && lon <= East;
-        }
-
         const DaylightSaving Eu = DaylightSaving.European, Na = DaylightSaving.NorthAmerican, No = DaylightSaving.None;
 
+        // Names older maps may have stored that the shipped map does not use, and a few for a build without it.
         static readonly Zone[] s_Zones =
         {
             new Zone("Etc/UTC", 0, No),
@@ -105,7 +111,7 @@ namespace OpenSquare.Core.Sky
             new Zone("Europe/Tirane", 60, Eu),
             new Zone("Europe/Skopje", 60, Eu),
             new Zone("Arctic/Longyearbyen", 60, Eu),
-            new Zone("Africa/Casablanca", 60, No),
+            new Zone("Africa/Casablanca", 0, No),
             new Zone("Africa/Algiers", 60, No),
             new Zone("Africa/Tunis", 60, No),
             new Zone("Africa/Tripoli", 120, No),
@@ -133,116 +139,6 @@ namespace OpenSquare.Core.Sky
             new Zone("America/Los_Angeles", -480, Na),
         };
 
-        // First match wins: small boxes before the big ones they sit in.
-        static readonly Box[] s_Boxes =
-        {
-            // Atlantic and Arctic islands.
-            new Box(36.8, 40.0, -31.5, -24.5, "Atlantic/Azores"),
-            new Box(32.3, 33.3, -17.5, -16.0, "Atlantic/Madeira"),
-            new Box(27.5, 29.5, -18.5, -13.0, "Atlantic/Canary"),
-            new Box(63.0, 67.0, -25.0, -13.0, "Atlantic/Reykjavik"),
-            new Box(61.3, 62.5, -7.8, -6.2, "Atlantic/Faroe"),
-            new Box(74.0, 81.0, 10.0, 34.0, "Arctic/Longyearbyen"),
-
-            // Mainland Portugal: the border with Spain runs from 6.2° W in the north-east to 7.4° W on the Guadiana.
-            new Box(41.0, 41.95, -9.6, -6.18, "Europe/Lisbon"),
-            new Box(41.95, 42.16, -8.75, -8.05, "Europe/Lisbon"),
-            new Box(39.0, 41.0, -9.6, -6.8, "Europe/Lisbon"),
-            new Box(38.2, 39.0, -9.6, -7.0, "Europe/Lisbon"),
-            new Box(36.9, 38.2, -9.6, -7.42, "Europe/Lisbon"),
-
-            // France's Channel coast, before Britain's box takes it.
-            new Box(49.8, 50.3, 0.9, 2.6, "Europe/Paris"),
-            new Box(50.3, 51.09, 1.45, 2.6, "Europe/Paris"),
-
-            // Ireland and Britain (Northern Ireland first).
-            new Box(54.0, 55.35, -7.55, -5.4, "Europe/London"),
-            new Box(51.3, 55.5, -10.7, -5.9, "Europe/Dublin"),
-            new Box(49.8, 61.0, -8.7, 2.0, "Europe/London"),
-            new Box(49.15, 49.75, -2.75, -2.0, "Europe/London"), // the Channel Islands
-
-            // Spain and North Africa.
-            new Box(35.85, 42.45, -9.4, 4.4, "Europe/Madrid"),
-            new Box(42.45, 43.8, -9.4, -1.78, "Europe/Madrid"),
-            new Box(30.2, 37.6, 7.5, 11.6, "Africa/Tunis"),
-            new Box(21.0, 35.85, -17.2, -1.0, "Africa/Casablanca"),
-            new Box(19.5, 33.2, 10.0, 25.0, "Africa/Tripoli"),
-            new Box(18.9, 37.1, -8.7, 12.0, "Africa/Algiers"),
-
-            // France, Corsica and Italy.
-            new Box(41.3, 43.05, 8.5, 9.6, "Europe/Paris"),
-            new Box(42.3, 49.5, -5.2, 7.6, "Europe/Paris"),
-            new Box(49.5, 51.1, -2.0, 3.2, "Europe/Paris"),
-            new Box(36.6, 41.95, 8.0, 18.6, "Europe/Rome"),
-            new Box(41.95, 47.1, 6.6, 13.9, "Europe/Rome"),
-            new Box(41.95, 43.0, 13.9, 16.2, "Europe/Rome"),
-
-            // Scandinavia and Finland.
-            new Box(69.6, 71.3, 21.0, 31.2, "Europe/Oslo"),
-            new Box(57.9, 64.0, 4.5, 11.2, "Europe/Oslo"),
-            new Box(65.5, 67.0, 17.0, 24.14, "Europe/Stockholm"),
-            new Box(67.0, 68.4, 17.0, 23.5, "Europe/Stockholm"),
-            new Box(68.4, 69.1, 17.0, 22.0, "Europe/Stockholm"),
-            new Box(54.8, 56.2, 8.0, 12.65, "Europe/Copenhagen"),
-            new Box(56.2, 57.8, 8.0, 11.0, "Europe/Copenhagen"),
-            new Box(55.3, 62.5, 11.9, 19.5, "Europe/Stockholm"),
-            new Box(62.5, 65.5, 11.9, 21.5, "Europe/Stockholm"),
-            new Box(59.7, 60.9, 19.5, 27.9, "Europe/Helsinki"),
-            new Box(60.9, 70.1, 19.5, 31.6, "Europe/Helsinki"),
-
-            // The Baltic states, Kaliningrad, Belarus, Poland.
-            new Box(54.4, 55.3, 19.6, 22.9, "Europe/Kaliningrad"),
-            new Box(54.35, 56.45, 20.9, 26.9, "Europe/Vilnius"),
-            new Box(53.9, 54.35, 23.5, 26.9, "Europe/Vilnius"),
-            new Box(56.45, 58.1, 20.9, 28.3, "Europe/Riga"),
-            new Box(58.1, 59.8, 21.7, 28.3, "Europe/Tallinn"),
-            new Box(51.9, 56.2, 23.2, 32.8, "Europe/Minsk"),
-            new Box(50.0, 54.9, 15.0, 24.2, "Europe/Warsaw"),
-
-            // Moldova, Romania, Ukraine.
-            new Box(45.4, 46.95, 28.1, 30.2, "Europe/Chisinau"),
-            new Box(46.95, 48.5, 27.6, 30.2, "Europe/Chisinau"),
-            new Box(45.0, 48.3, 22.0, 29.7, "Europe/Bucharest"),
-            new Box(43.6, 45.0, 22.7, 29.7, "Europe/Bucharest"),
-            new Box(45.6, 47.3, 21.0, 22.0, "Europe/Bucharest"),
-            new Box(47.7, 49.2, 22.1, 39.0, "Europe/Kyiv"),
-            new Box(44.3, 47.7, 28.2, 39.0, "Europe/Kyiv"),
-            new Box(49.2, 52.4, 23.7, 35.5, "Europe/Kyiv"),
-            new Box(49.2, 50.4, 35.5, 38.2, "Europe/Kyiv"),
-
-            // The Balkans, Greece, Turkey, Cyprus and the Caucasus.
-            new Box(39.85, 42.2, 19.2, 20.8, "Europe/Tirane"),
-            new Box(40.85, 41.9, 20.8, 23.0, "Europe/Skopje"),
-            new Box(41.9, 42.4, 20.8, 22.4, "Europe/Skopje"),
-            new Box(40.0, 41.75, 26.55, 29.95, "Europe/Istanbul"),
-            new Box(41.2, 42.4, 22.3, 28.6, "Europe/Sofia"),
-            new Box(42.4, 44.2, 22.65, 28.6, "Europe/Sofia"),
-            new Box(35.85, 36.5, 27.6, 28.3, "Europe/Athens"), // Rhodes
-            new Box(36.7, 36.95, 26.9, 27.35, "Europe/Athens"), // Kos
-            new Box(37.6, 37.82, 26.55, 27.08, "Europe/Athens"), // Samos
-            new Box(38.1, 38.62, 25.8, 26.17, "Europe/Athens"), // Chios
-            new Box(38.95, 39.42, 25.8, 26.62, "Europe/Athens"), // Lesbos
-            new Box(34.8, 39.5, 19.3, 26.25, "Europe/Athens"),
-            new Box(39.5, 41.8, 19.3, 26.15, "Europe/Athens"),
-            new Box(34.5, 35.75, 32.2, 34.65, "Asia/Nicosia"),
-            new Box(41.5, 43.6, 40.0, 43.5, "Asia/Tbilisi"),
-            new Box(41.1, 42.8, 43.5, 46.8, "Asia/Tbilisi"),
-            new Box(38.8, 41.3, 43.4, 46.7, "Asia/Yerevan"),
-            new Box(38.4, 41.9, 46.7, 50.6, "Asia/Baku"),
-            new Box(35.8, 42.2, 26.15, 44.8, "Europe/Istanbul"),
-
-            // Western Russia, then the rest of Central Europe.
-            new Box(41.0, 70.0, 27.0, 48.0, "Europe/Moscow"),
-            new Box(35.5, 71.5, -10.0, 24.2, "CET"),
-
-            // The United States.
-            new Box(31.3, 37.0, -114.8, -109.05, "America/Phoenix"),
-            new Box(24.0, 50.0, -125.0, -114.0, "America/Los_Angeles"),
-            new Box(24.0, 50.0, -114.0, -102.0, "America/Denver"),
-            new Box(24.0, 50.0, -102.0, -87.0, "America/Chicago"),
-            new Box(24.0, 50.0, -87.0, -66.0, "America/New_York"),
-        };
-
         /// <summary>The zone of a place.</summary>
         public static MapTimeZone ForPlace(double latitude, double longitude) =>
             TryFromId(IdForPlace(latitude, longitude), out MapTimeZone zone) ? zone : MapTimeZone.Utc;
@@ -256,7 +152,7 @@ namespace OpenSquare.Core.Sky
 
         /// <summary>
         /// The IANA name of a place's zone, such as "Europe/Lisbon"; the
-        /// nautical "Etc/GMT-1" style name where the table has none; "Etc/UTC"
+        /// nautical "Etc/GMT-1" style name out at sea; "Etc/UTC"
         /// for no place.
         /// </summary>
         public static string IdForPlace(double latitude, double longitude)
@@ -266,20 +162,27 @@ namespace OpenSquare.Core.Sky
                 return "Etc/UTC";
             }
 
-            foreach (Box box in s_Boxes)
-            {
-                if (box.Contains(latitude, longitude))
-                {
-                    return box.Id;
-                }
-            }
+            return WorldTimeZones.Shipped?.At(latitude, longitude) ?? Nautical(longitude);
+        }
 
+        /// <summary>
+        /// The zone name a map stored, or its place's own when all it stored was
+        /// the nautical zone, as maps did before the game knew the zones
+        /// outside Europe and the United States (issue #1819).
+        /// </summary>
+        public static string Known(string id, double latitude, double longitude) =>
+            !double.IsNaN(latitude) && !double.IsNaN(longitude) && string.Equals(id, Nautical(longitude), StringComparison.OrdinalIgnoreCase)
+                ? IdForPlace(latitude, longitude)
+                : id;
+
+        static string Nautical(double longitude)
+        {
             int hours = (int)Math.Round(longitude / 15.0);
             // POSIX signs: Etc/GMT-1 is one hour ahead of UTC.
             return hours == 0 ? "Etc/GMT" : "Etc/GMT" + (hours > 0 ? "-" : "+") + Math.Abs(hours).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /// <summary>The rules of a named zone: one of the table's, "UTC", "Etc/UTC", "Etc/GMT" or "Etc/GMT±N". False for others.</summary>
+        /// <summary>The rules of a named zone: one of the shipped map's or the table's, "UTC", "Etc/UTC", "Etc/GMT" or "Etc/GMT±N". False for others.</summary>
         public static bool TryFromId(string id, out MapTimeZone zone)
         {
             zone = MapTimeZone.Utc;
@@ -289,6 +192,11 @@ namespace OpenSquare.Core.Sky
             }
 
             id = id.Trim();
+            if (WorldTimeZones.Shipped != null && WorldTimeZones.Shipped.TryRules(id, out zone))
+            {
+                return true;
+            }
+
             foreach (Zone z in s_Zones)
             {
                 if (string.Equals(z.Id, id, StringComparison.OrdinalIgnoreCase))
@@ -342,46 +250,85 @@ namespace OpenSquare.Core.Sky
         public static long ToLocal(in MapTimeZone zone, long utcMs)
         {
             long standard = utcMs + zone.StandardOffsetMinutes * GameCalendar.MsPerMinute;
-            return IsSummerTime(zone, standard + GameCalendar.MsPerHour) ? standard + GameCalendar.MsPerHour : standard;
+            return InSummer(zone, standard, standard) ? standard + GameCalendar.MsPerHour : standard;
         }
 
-        public static bool IsSummerTime(in MapTimeZone zone, long localMs)
+        /// <summary>Whether the clocks are an hour ahead at a local calendar moment (the hour that comes twice in autumn is the first of the two).</summary>
+        public static bool IsSummerTime(in MapTimeZone zone, long localMs) => InSummer(zone, localMs, localMs - GameCalendar.MsPerHour);
+
+        /// <summary>Whether summer time has begun at one moment and not ended at another, both in standard time.</summary>
+        static bool InSummer(in MapTimeZone zone, long begunMs, long endedMs)
         {
             if (zone.Saving == DaylightSaving.None)
             {
                 return false;
             }
 
-            int year = GameCalendar.YearOf(localMs);
-            long start, end;
-            if (zone.Saving == DaylightSaving.European)
+            const long hour = GameCalendar.MsPerHour, day = GameCalendar.MsPerDay;
+            int year = GameCalendar.YearOf(begunMs);
+            long utc = zone.StandardOffsetMinutes * GameCalendar.MsPerMinute; // UTC's hours in local standard time
+            long start, end; // in local standard time
+            switch (zone.Saving)
             {
-                // 01:00 UTC, in local standard time.
-                long offset = zone.StandardOffsetMinutes * GameCalendar.MsPerMinute;
-                start = LastSunday(year, 3) * GameCalendar.MsPerDay + GameCalendar.MsPerHour + offset;
-                end = LastSunday(year, 10) * GameCalendar.MsPerDay + GameCalendar.MsPerHour + offset + GameCalendar.MsPerHour;
-            }
-            else
-            {
-                start = NthSunday(year, 3, 2) * GameCalendar.MsPerDay + 2 * GameCalendar.MsPerHour;
-                end = NthSunday(year, 11, 1) * GameCalendar.MsPerDay + 2 * GameCalendar.MsPerHour;
+                case DaylightSaving.European:
+                    start = LastSunday(year, 3) * day + hour + utc;
+                    end = LastSunday(year, 10) * day + hour + utc;
+                    break;
+                case DaylightSaving.Australian:
+                    start = NthSunday(year, 10, 1) * day + 2 * hour;
+                    end = NthSunday(year, 4, 1) * day + 2 * hour;
+                    break;
+                case DaylightSaving.NewZealand:
+                    start = LastSunday(year, 9) * day - 10 * hour + utc;
+                    end = NthSunday(year, 4, 1) * day - 10 * hour + utc;
+                    break;
+                case DaylightSaving.Chilean:
+                    start = SundayFrom(year, 9, 2) * day + 4 * hour + utc;
+                    end = SundayFrom(year, 4, 2) * day + 3 * hour + utc;
+                    break;
+                case DaylightSaving.Cuban:
+                    start = NthSunday(year, 3, 2) * day;
+                    end = NthSunday(year, 11, 1) * day;
+                    break;
+                case DaylightSaving.Egyptian:
+                    start = LastOf(year, 4, 5) * day;
+                    end = LastOf(year, 10, 4) * day + 23 * hour;
+                    break;
+                case DaylightSaving.Israeli:
+                    start = (LastSunday(year, 3) - 2) * day + 2 * hour;
+                    end = LastSunday(year, 10) * day + hour;
+                    break;
+                case DaylightSaving.Lebanese:
+                    start = LastSunday(year, 3) * day;
+                    end = LastSunday(year, 10) * day - hour;
+                    break;
+                default:
+                    start = NthSunday(year, 3, 2) * day + 2 * hour;
+                    end = NthSunday(year, 11, 1) * day + hour;
+                    break;
             }
 
-            return localMs >= start && localMs < end;
+            // In the south summer time runs over the new year.
+            return start < end ? begunMs >= start && endedMs < end : begunMs >= start || endedMs < end;
         }
 
         /// <summary>Day number (days since 1970) of the last Sunday of a month.</summary>
-        static long LastSunday(int year, int month)
+        static long LastSunday(int year, int month) => LastOf(year, month, 0);
+
+        /// <summary>The last day of a month that is a given weekday (0 = Sunday).</summary>
+        static long LastOf(int year, int month, int weekday)
         {
             long last = GameCalendar.DaysFromCivil(year, month, GameCalendar.DaysInMonth(year, month));
-            return last - DayOfWeek(last);
+            return last - (DayOfWeek(last) - weekday + 7) % 7;
         }
 
-        static long NthSunday(int year, int month, int n)
+        static long NthSunday(int year, int month, int n) => SundayFrom(year, month, 1) + 7 * (n - 1);
+
+        /// <summary>The first Sunday from a day of a month on.</summary>
+        static long SundayFrom(int year, int month, int day)
         {
-            long first = GameCalendar.DaysFromCivil(year, month, 1);
-            long firstSunday = first + (7 - DayOfWeek(first)) % 7;
-            return firstSunday + 7 * (n - 1);
+            long from = GameCalendar.DaysFromCivil(year, month, day);
+            return from + (7 - DayOfWeek(from)) % 7;
         }
 
         /// <summary>0 = Sunday. 1 January 1970 was a Thursday.</summary>

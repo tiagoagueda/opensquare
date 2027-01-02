@@ -47,7 +47,7 @@ namespace OpenSquare.Tests
         public void ANeighbourCedesALittleLandMoreReadilyThanALotAndToFriendsMoreThanFoes()
         {
             int small = 0, large = 0, friends = 0, foes = 0;
-            for (long day = 0; day < 400; day++)
+            for (long day = 0; day < 400 * BoundaryVotes.DaysAnAnswerHolds; day += BoundaryVotes.DaysAnAnswerHolds)
             {
                 if (BoundaryVotes.AgreesToCede(7, 3, day, 50, 10, 1_000, 50)) small++;
                 if (BoundaryVotes.AgreesToCede(7, 3, day, 50, 900, 1_000, 5_000)) large++;
@@ -58,6 +58,33 @@ namespace OpenSquare.Tests
             Assert.That(small, Is.GreaterThan(large));
             Assert.That(friends, Is.GreaterThan(foes));
             Assert.That(BoundaryVotes.AgreesToCede(7, 3, 12, 50, 10, 1_000, 50), Is.EqualTo(BoundaryVotes.AgreesToCede(7, 3, 12, 50, 10, 1_000, 50)), "the same on every machine");
+        }
+
+        [Test]
+        public void ANeighboursAnswerHoldsForAYear()
+        {
+            int changes = 0;
+            for (long year = 0; year < 40; year++)
+            {
+                bool first = BoundaryVotes.AgreesToCede(7, 3, year * 365, 50, 300, 1_000, 500);
+                for (long day = 1; day < 365; day++)
+                {
+                    Assert.That(BoundaryVotes.AgreesToCede(7, 3, year * 365 + day, 50, 300, 1_000, 500), Is.EqualTo(first), "asking again next day gets the same answer (issue #1789)");
+                }
+
+                if (first != BoundaryVotes.AgreesToCede(7, 3, (year + 1) * 365, 50, 300, 1_000, 500)) changes++;
+            }
+
+            Assert.That(changes, Is.GreaterThan(0), "another year may bring another");
+        }
+
+        [Test]
+        public void AskingForLandWearsANeighbourOut()
+        {
+            var book = new AgreementBook(7);
+            int before = book.Relations(3);
+            Assert.That(book.AskForLand(3), Is.EqualTo(before), "it answers by what they were");
+            Assert.That(book.Relations(3), Is.EqualTo(before + AgreementBook.AskedForLandRelations));
         }
 
         [Test]
@@ -135,6 +162,24 @@ namespace OpenSquare.Tests
             Assert.That(quiet.Stage, Is.EqualTo(LobbyStage.Granted), "unopposed, it goes ahead");
             Assert.That(granted, Has.Member(quiet));
             Assert.That(fought.Stage, Is.EqualTo(fought.LastScore < 0 ? LobbyStage.Withdrawn : LobbyStage.Granted), "decided on its score");
+        }
+
+        /// <summary>The state tab lists what the state plans, to object to it there, and apart from the city's requests (issue #1796).</summary>
+        [Test]
+        public void TheStateTabListsTheStatesOwnProjects()
+        {
+            PoliticsWorld w = World();
+            RunDays(w, 400); // long after day 0: an undecided project is not one decided in the past year
+            LobbyRequest planned = w.AnnounceStateProject(new LobbySpec { Kind = LobbyKind.Service, Target = "prisons", CostCents = 1_000_000_00 });
+            LobbyRequest asked = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.transmission", CostCents = 1_000_000_00, CityShareBp = 2_000 }, out string refusal);
+            Assert.That(asked, Is.Not.Null, refusal);
+            Assert.That(w.ListedLobbies(fromState: true), Is.EqualTo(new[] { planned }));
+            Assert.That(w.ListedLobbies(fromState: false), Is.EqualTo(new[] { asked }));
+            RunDays(w, PoliticsWorld.StateProjectNoticeDays + 1);
+            Assert.That(planned.Stage, Is.EqualTo(LobbyStage.Granted));
+            Assert.That(w.ListedLobbies(fromState: true), Is.EqualTo(new[] { planned }), "decided this year");
+            RunDays(w, 370);
+            Assert.That(w.ListedLobbies(fromState: true).Contains(planned), Is.False);
         }
 
         [Test]

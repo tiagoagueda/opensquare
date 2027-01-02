@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>A factory or works with less than a day of one of the goods it makes from (issue #753).</summary>
         Inputs,
+
+        /// <summary>Its building has gone and it has found no other (issue #1784).</summary>
+        Premises,
     }
 
     /// <summary>What would help a firm in need; the panel puts it in words.</summary>
@@ -43,6 +46,12 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Its supplier is out of reach or has none: a maker of the good, and roads, rail, a port or an airport between them.</summary>
         SupplierLinks,
+
+        /// <summary>Premises of its kind standing empty, or land zoned for them.</summary>
+        EmptyPremises,
+
+        /// <summary>What it lacks is on the way and takes days (issue #1694): a maker nearer by, quicker roads or railways, more bays.</summary>
+        SlowDeliveries,
     }
 
     /// <summary>One firm's need and what would help (issue #753).</summary>
@@ -61,8 +70,12 @@ namespace OpenSquare.Core.Economy
         /// <summary>For <see cref="FirmNeedKind.Inputs"/>: the good it is short of (an index into the catalogue). Otherwise -1.</summary>
         public readonly int Good;
 
-        public FirmNeed(Firm firm, FirmNeedKind kind, FirmHelp help, SkillLevel skill, int missing, int good = -1)
+        /// <summary>For <see cref="FirmHelp.SlowDeliveries"/>: the calendar days an order of the good is on the way. Otherwise 0.</summary>
+        public readonly int Days;
+
+        public FirmNeed(Firm firm, FirmNeedKind kind, FirmHelp help, SkillLevel skill, int missing, int good = -1, int days = 0)
         {
+            Days = days;
             Good = good;
             Firm = firm;
             Kind = kind;
@@ -76,6 +89,9 @@ namespace OpenSquare.Core.Economy
     {
         /// <summary>Days a firm trades before it is judged on its custom: a new shop has not had time to sell.</summary>
         public const int NeedsGraceDays = 30;
+
+        /// <summary>Days on the way from which a firm short of a good is told that its deliveries are slow.</summary>
+        public const int SlowDeliveryDays = 2;
 
         /// <summary>
         /// The firms short of workers or customers, worst first, with what would
@@ -101,6 +117,12 @@ namespace OpenSquare.Core.Economy
         public void AddNeeds(Firm f, List<FirmNeed> into)
         {
             if (f.State != FirmState.Active) return;
+            if (!f.HasPremises)
+            {
+                into.Add(new FirmNeed(f, FirmNeedKind.Premises, FirmHelp.EmptyPremises, SkillLevel.Basic, 0));
+                return; // nothing else helps before that
+            }
+
             if (f.Hindered != null) into.Add(new FirmNeed(f, FirmNeedKind.Utilities, FirmHelp.RestoreUtilities, SkillLevel.Basic, 0));
 
             // Inputs: a works that has workers but under a day of something it makes from stands idle part of the day.
@@ -109,8 +131,13 @@ namespace OpenSquare.Core.Economy
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
                     if (Catalog.Goods[r.Good].IsService) continue;
-                    long daily = r.MuPerWorkerDay * f.Workers;
-                    if (daily > 0 && f.Stock[r.Good] < daily) into.Add(new FirmNeed(f, FirmNeedKind.Inputs, FirmHelp.SupplierLinks, SkillLevel.Basic, 0, r.Good));
+                    long daily = r.MuKept(f.Workers);
+                    if (daily <= 0 || f.Stock[r.Good] >= daily) continue;
+
+                    // With a day's use or more on the way it has a supplier: what it lacks is a quicker one (#1694).
+                    int days = f.DeliveryDays[r.Good];
+                    bool slow = days >= SlowDeliveryDays && f.InTransit[r.Good] >= daily;
+                    into.Add(new FirmNeed(f, FirmNeedKind.Inputs, slow ? FirmHelp.SlowDeliveries : FirmHelp.SupplierLinks, SkillLevel.Basic, 0, r.Good, slow ? days : 0));
                 }
             }
 

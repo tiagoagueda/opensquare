@@ -150,9 +150,42 @@ namespace OpenSquare.Tests
             Assert.That(s.OverdrawnMonths, Is.EqualTo(4));
             Assert.That(b.Insolvencies, Is.EqualTo(1));
             Assert.That(b.LastInsolventMonth, Is.EqualTo(March + 3));
-            Assert.That(b.CashCents, Is.EqualTo(Capital), "its debts are written off and its owners start it again");
+            Assert.That(b.CashCents, Is.EqualTo(0), "its debts are written off, and nobody starts it again yet");
+            Assert.That(b.IsOut, Is.True);
             Assert.That(b.Standing, Is.EqualTo(CompanyStanding.Sound));
-            Assert.That(b.Of(March + 3)[CompanyMoney.Capital], Is.EqualTo(Capital + 5_000));
+            Assert.That(b.Of(March + 3)[CompanyMoney.Capital], Is.EqualTo(5_000));
+        }
+
+        /// <summary>Issue #1786: a company that failed is out for some years, and asks more once it is back.</summary>
+        [Test]
+        public void AFailedCompanyStaysOutForYearsAndComesBackDearer()
+        {
+            CompanyAccounts a = Played(out CompanyBook b);
+            Assert.That((b.IsOut, b.PriceBp), Is.EqualTo((false, 10_000)));
+            a.Book(Buses, Capital, March, CompanyMoney.Vehicles, 2 * Capital + 1);
+            Assert.That(a.Settle(March, Nobody).Single().Event, Is.EqualTo(CompanyEvent.Insolvent));
+            int back = March + 1 + CompanyAccounts.YearsOut * 12;
+            Assert.That(b.OutUntilMonth, Is.EqualTo(back));
+
+            CompanyAccounts read = RoundTrip(a);
+            foreach (CompanyAccounts x in new[] { a, read })
+            {
+                for (int m = March + 1; m < back - 1; m++) Assert.That(x.Settle(m, Nobody), Is.Empty);
+                Assert.That((x.Of(Buses).IsOut, x.Of(Buses).CashCents), Is.EqualTo((true, 0L)));
+                Assert.That(x.Settle(back - 1, Nobody).Single().Event, Is.EqualTo(CompanyEvent.Returned));
+                Assert.That((x.Of(Buses).IsOut, x.Of(Buses).CashCents), Is.EqualTo((false, Capital)));
+                Assert.That(x.PriceBp(Buses), Is.EqualTo(10_000 + CompanyAccounts.PremiumBp));
+            }
+
+            for (int n = 1; n <= 8; n++)
+            {
+                int m = back + n * 100;
+                a.Book(Buses, Capital, m, CompanyMoney.Vehicles, 2 * Capital + 1);
+                a.Settle(m, Nobody);
+                a.Settle(m + 40, Nobody);
+            }
+
+            Assert.That(b.PriceBp, Is.EqualTo(10_000 + CompanyAccounts.MostPremiumBp), "no dearer than that");
         }
 
         [Test]
@@ -170,7 +203,7 @@ namespace OpenSquare.Tests
             Assert.That(s.Event, Is.EqualTo(CompanyEvent.Insolvent), "a month's grace left, but too deep");
             Assert.That(s.PastDebtLimit, Is.True);
             Assert.That(s.OverdrawnMonths, Is.EqualTo(2));
-            Assert.That(b.CashCents, Is.EqualTo(Capital));
+            Assert.That(b.CashCents, Is.EqualTo(0));
             Assert.That(b.Insolvencies, Is.EqualTo(1));
 
             // With no limit given, its capital is the limit: overdrawn deeper than that in its first month ends it.

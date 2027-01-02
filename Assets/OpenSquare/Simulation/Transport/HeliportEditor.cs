@@ -63,7 +63,7 @@ namespace OpenSquare.Simulation.Transport
         {
             if (preset == null || preset.Kind != AirportPresetKind.Heliport) return 0;
             AirportPlan plan = PresetPlan(em, preset, at, headingDeg, long.MinValue);
-            return Check(em, plan, true) == null ? plan.CostCents : 0;
+            return Check(em, plan, true) == null ? plan.CostCents + WoodCents(plan.Parts) : 0;
         }
 
         /// <summary>
@@ -102,6 +102,7 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
+            Zoning.WoodlandWorks.FellForCity(Zoning.WoodlandWorks.OfRects(GroundsOf(plan.Parts)), editor); // #1823
             return heliport;
         }
 

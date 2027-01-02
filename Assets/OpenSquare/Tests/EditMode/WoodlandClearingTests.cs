@@ -54,9 +54,17 @@ namespace OpenSquare.Tests
             ForestStands forest = Seeded();
             uint before = forest.Revision;
             AreaSelection area = AreaSelection.Drag(0f, 0f, 256f, 256f);
-            Assert.That(WoodlandClearing.Clear(forest, area), Is.EqualTo(16));
+            double timber = 0;
+            foreach (WoodlandClearing.Cell c in WoodlandClearing.Find(forest, area, out _))
+            {
+                forest.TryGet(c.I, c.J, out Stand s);
+                timber += s.CubicMetres * ForestStands.TonnesPerCubicMetre;
+            }
+
+            Assert.That(WoodlandClearing.Clear(forest, area, out double tonnes), Is.EqualTo(16));
+            Assert.That(tonnes, Is.EqualTo(timber).Within(1e-3));
             Assert.That(forest.Revision, Is.GreaterThan(before), "the canopy is worked out again");
-            Assert.That(forest.FelledTonnes, Is.EqualTo(0.0), "lost, not logs");
+            Assert.That(forest.FelledTonnes, Is.EqualTo(timber).Within(1e-3), "felled for the city to sell (#1823)");
 
             forest.TryGet(0, 0, out Stand inside);
             Assert.That(inside.VolumePerHa, Is.EqualTo(0f));
@@ -138,7 +146,8 @@ namespace OpenSquare.Tests
 
             // A format 1 save ends after the stands: the same bytes without the scars read with none.
             byte[] bytes = ms.ToArray();
-            byte[] old = new byte[bytes.Length - 4 - 4 * 4];
+            const int BuiltOver = 4 + 4 + 4 + 1 + 8; // format 3's tail, with nothing built over
+            byte[] old = new byte[bytes.Length - BuiltOver - 4 - 4 * 4];
             System.Array.Copy(bytes, old, old.Length);
             old[0] = 1;
             using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(old))) back = ForestStands.Read(r);

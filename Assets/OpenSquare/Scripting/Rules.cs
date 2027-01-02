@@ -113,6 +113,7 @@ namespace OpenSquare.Scripting
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
             Core.Traffic.MotorcycleRules.SetTreatment(ruleset?.Traffic?.MotorcyclesInBusLanes, ruleset?.Traffic?.MotorcycleParking,
                 ruleset?.Traffic?.MotorcycleFiltering, ruleset?.Traffic?.CourierMotorcyclePermille); // issue #935
+            Core.Traffic.BusyHour.Set(ruleset?.Traffic?.CarsBusyHourPermille, ruleset?.Traffic?.LorriesBusyHourPermille); // #1949, #1783
             Core.Traffic.TramSignalRules.Set(ruleset?.Traffic?.TramSignals, ruleset?.Traffic?.TramSignalsByCountry, ruleset?.Country); // #1259
             Core.Air.AerodromeRules.Set(ruleset?.Aerodromes, ruleset?.Country); // issue #1415
             Core.Air.SeaplaneRules.Set(ruleset?.Seaplane, ruleset?.Country); // issue #1424
@@ -123,6 +124,7 @@ namespace OpenSquare.Scripting
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
             Core.Disasters.EarthquakeRules.Current = ruleset?.Earthquakes?.Clone(); // issue #346; null is the defaults
+            if (Core.Disasters.EarthquakeRules.Current != null) Core.Disasters.EarthquakeRules.Current.Country = ruleset.Country ?? string.Empty; // issue #1819
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default

@@ -108,6 +108,7 @@ namespace OpenSquare.Simulation.Roads
         internal HillOverMouth[] Hills;
 
         /// <summary>The whole bill: the ring, its cavern and, once estimated, its earthworks, in currency units.</summary>
+        /// <remarks>The felling fee of the wood it takes (issue #1823) is part of the earthworks' price.</remarks>
         public double TotalCost => Earthworks.Cost + (Construction.Total + TunnelCents) / 100.0;
 
         /// <summary>The ring lies in a tunnel (#1679), level at the height of <see cref="Centre"/>, in <see cref="Cavern"/>.</summary>

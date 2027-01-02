@@ -15,13 +15,15 @@ namespace OpenSquare.Simulation.Traffic
     /// place at anchor (the fleet's layout 2); an older save's ships are put
     /// on the water where their phase has them. From version 3 (issue #1363)
     /// each consignment's good and class (the fleet's layout 3); an older
-    /// save's have the class their cargo says.
+    /// save's have the class their cargo says. From version 4 (issue #1694)
+    /// the pace the ships' times are at (the fleet's layout 4); an older
+    /// save's are those of a day an hour.
     /// </summary>
     [SaveSection]
     public sealed class SeaFreightSaveSection : SaveSection
     {
         public override string Id => "freight.sea";
-        public override int Version => 3;
+        public override int Version => 4;
 
         /// <summary>After the traffic and the lines in motion.</summary>
         public override int Order => 531;

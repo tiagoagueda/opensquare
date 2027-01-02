@@ -266,8 +266,8 @@ namespace OpenSquare.Core.Transit
             (long)Math.Round(type.CostPerKmCents * m.VehicleKm + type.HourCostCents * m.VehicleHours)
             + type.CostPerYearCents * m.Fleet / 12;
 
-        /// <summary>Who pays and earns what, by the operator's terms.</summary>
-        public static LineAccounts Settle(TransitOperator op, TransitVehicleType type, in LineMonth m)
+        /// <summary>Who pays and earns what, by the operator's terms; <paramref name="priceBp"/> is what a concessionaire asks against its price per km (<c>CompanyBook.PriceBp</c>).</summary>
+        public static LineAccounts Settle(TransitOperator op, TransitVehicleType type, in LineMonth m, int priceBp = 10_000)
         {
             var a = new LineAccounts { OperatorCostCents = OperatorCost(type, m) };
             switch (op.Kind)
@@ -277,7 +277,7 @@ namespace OpenSquare.Core.Transit
                     a.OperatingCostCents = a.OperatorCostCents;
                     break;
                 case OperatorKind.Concession:
-                    a.ConcessionPaymentCents = (long)Math.Round(op.PricePerKmCents * m.VehicleKm);
+                    a.ConcessionPaymentCents = (long)Math.Round(op.PricePerKmCents * m.VehicleKm * priceBp / 10_000.0);
                     if (op.Contract == ConcessionContract.GrossCost)
                     {
                         a.FareIncomeCents = m.FaresCents;

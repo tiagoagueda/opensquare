@@ -271,6 +271,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryWarningIsKeptNotOnlyTheFirst()
+        {
+            LoadingPlacePlan plan = OnTrack(Pad(), Straight(wires: Electrification.Overhead));
+            plan.Warn(LoadingPlaceChecks.OnRunningLine);
+            plan.Warn(LoadingPlaceChecks.OnRunningLine);
+            Assert.That(plan.Warnings, Is.EqualTo(new[] { LoadingPlaceChecks.UnderWires, LoadingPlaceChecks.OnRunningLine }));
+            Assert.That(plan.Reason, Is.EqualTo(LoadingPlaceChecks.UnderWires));
+            Assert.That(plan.Refuse(LoadingPlaceChecks.NotHere).Reason, Is.EqualTo(LoadingPlaceChecks.NotHere), "a refusal comes before them all");
+            Assert.That(OnTrack(Pad(), Straight()).Warnings, Is.Empty);
+        }
+
+        [Test]
         public void OnlyTheStretchNearDangerIsRed()
         {
             // The pad covers z from the track's edge out on its right; the site stands beyond its far end.

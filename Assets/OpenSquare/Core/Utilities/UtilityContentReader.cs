@@ -483,6 +483,7 @@ namespace OpenSquare.Core.Utilities
         static IEnumerable<IDictionary<string, object>> List(IDictionary<string, object> root, string key, string where)
         {
             if (!Has(root, key)) yield break;
+            if (root[key] is IDictionary<string, object> empty && empty.Count == 0) yield break; // Lua's {} (#2102)
             if (!(root[key] is IList<object> list)) throw new ContentException($"{where}: '{key}' must be a list of tables");
             foreach (object item in list)
             {

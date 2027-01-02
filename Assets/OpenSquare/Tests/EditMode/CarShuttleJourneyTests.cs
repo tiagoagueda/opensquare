@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -67,17 +69,10 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALorryWithoutAPlaceDeliversAndAClosedShuttleLeavesATripBehind()
+        public void AClosedShuttleLeavesATripWithoutAPlaceBehind()
         {
             (CarShuttles s, ShuttleLine _) = Line();
             var journeys = new CarShuttleJourneys();
-            journeys.StartLorry(s, 99, DeliveryVehicle.ArticulatedLorry, 0f, 7, 0, float2.zero, float2.zero, float2.zero, 0f, 0, places: 0);
-            journeys.Step(s, 1_000_000, (l, e) => null);
-            var freight = new List<ShuttleFreightArrival>();
-            journeys.TakeFreight(freight);
-            Assert.That(freight.Count, Is.EqualTo(1));
-            Assert.That(freight[0].Shipment, Is.EqualTo(99));
-
             journeys.StartTrip(s, new TripRequest { TripId = 3, Weight = 1 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0, places: 0);
             s.Close(7);
             journeys.Step(s, 1_000_000, (l, e) => null);
@@ -94,9 +89,19 @@ namespace OpenSquare.Tests
             (CarShuttles s, ShuttleLine _) = Line();
             var journeys = new CarShuttleJourneys { Records = new ShuttleRecords() };
             journeys.StartTrip(s, new TripRequest { TripId = 1, Weight = 30 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0, places: 0);
-            journeys.StartLorry(s, 99, DeliveryVehicle.ArticulatedLorry, 0f, 7, 0, float2.zero, float2.zero, float2.zero, 0f, 0, places: 0);
+            var lorry = new LorryForTrain
+            {
+                Shipment = new Shipment { Id = 99, FromFirm = 1, ToFirm = 2, LinkId = -1, To = new MapPoint(2000, 0), Mode = TransportMode.Road },
+                Load = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = 20_000 }, Most = 30,
+            };
+            TrainForLorry first = journeys.TakeLorry(s, lorry, new ShuttleQuote { Ok = true, Line = 7 }, float2.zero, 0);
+            Assert.That(first.Taken, Is.True);
+            long place = 0;
+            foreach (ShuttleJourney j in journeys.Journeys.Values) place = j.Rider == ShuttleRider.Lorry ? j.Ticket : place;
+            Assert.That(journeys.TakeLorry(s, lorry, new ShuttleQuote { Ok = true, Line = 7, Ticket = place }, float2.zero, 0).Taken, Is.True);
+            Assert.That(journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(1), "the second shares the first one's place (#1694)");
             ShuttleMonth year = journeys.Records.Year();
-            Assert.That((year.Cars, year.Coaches, year.Lorries), Is.EqualTo((30L, 0L, 1L)));
+            Assert.That((year.Cars, year.Coaches, year.Lorries), Is.EqualTo((30L, 0L, 2L)));
         }
 
         [Test]

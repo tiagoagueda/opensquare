@@ -487,7 +487,7 @@ namespace OpenSquare.UI
         bool m_BuiltMay = true;
 
         /// <summary>The rebuilds sent, one a piece of road, until the simulation has made or refused them; and why one was refused.</summary>
-        List<SetCrossSectionCommand> m_Pending;
+        List<RebuildStreetCommand> m_Pending;
         string m_PendingRefusal;
 
         /// <summary>
@@ -798,6 +798,7 @@ namespace OpenSquare.UI
             long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
             World worksWorld = World.DefaultGameObjectInjectionWorld;
             var tunnel = new RoadBills.TunnelRebuild();
+            WoodOnClick wood = default;
             if (changed && worksWorld != null && worksWorld.IsCreated)
             {
                 // In a tunnel (#1758): lanes that need wider bores are tunnel works, which close it, at their own price.
@@ -812,6 +813,8 @@ namespace OpenSquare.UI
                 }
 
                 cents += tunnel.Cents;
+                if (m_Draft.Widens) wood = WoodOnClick.Of(RebuildStreetCommand.WoodOf(worksWorld.EntityManager, RebuildPieces())); // #1823
+                cents += wood.FeeCents;
             }
 
             var rebuild = new Button(Rebuild);
@@ -845,6 +848,9 @@ namespace OpenSquare.UI
             {
                 body.Add(Ui.Text("Wider: the ground beside it is graded too, at a price of its own.", "os-note"));
             }
+
+            if (wood.Locked != null && wood.Locked != m_PendingRefusal) body.Add(Ui.Raw(Translations.T(wood.Locked), "os-note", "os-lane-refusal")); // the button offers to ask the state
+            else if (wood.Locked == null && !string.IsNullOrEmpty(wood.Note)) body.Add(Ui.Raw(wood.Note, "os-note"));
 
             if (m_PendingRefusal != null)
             {
@@ -920,9 +926,17 @@ namespace OpenSquare.UI
             }
 
             m_PendingRefusal = null;
-            m_Pending = new List<SetCrossSectionCommand>();
+            m_Pending = RebuildStreetCommand.Of(RebuildPieces()); // one work (#1823)
+            foreach (RebuildStreetCommand command in m_Pending) SentCommands.Send(command);
+            m_Built.MarkDirty();
+        }
+
+        /// <summary>What the rebuild button orders: this stretch, or each piece of the street.</summary>
+        List<SetCrossSectionCommand> RebuildPieces()
+        {
+            var pieces = new List<SetCrossSectionCommand>();
             bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-            m_Pending.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+            pieces.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_WholeStreet && world != null && world.IsCreated)
             {
@@ -933,12 +947,11 @@ namespace OpenSquare.UI
                     if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                     float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
                     CrossSection alike = RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft));   // #1729: each for its own side
-                    m_Pending.Add(new SetCrossSectionCommand(middle, alike) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+                    pieces.Add(new SetCrossSectionCommand(middle, alike) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
                 }
             }
 
-            foreach (SetCrossSectionCommand command in m_Pending) SentCommands.Send(command);
-            m_Built.MarkDirty();
+            return pieces;
         }
 
         void SetWholeStreet(bool whole)
@@ -965,11 +978,10 @@ namespace OpenSquare.UI
 
             // Done when every piece is rebuilt or refused; the first refusal is told.
             string refusal = null;
-            foreach (SetCrossSectionCommand sent in m_Pending)
+            foreach (RebuildStreetCommand sent in m_Pending)
             {
-                SetCrossSectionCommand done = SentCommands.Result(sent); // in a session, the copy that applied (issue #544)
-                if (done.Applied) continue;
-                if (done.Reason == null) return;
+                RebuildStreetCommand done = SentCommands.Result(sent); // in a session, the copy that applied (issue #544)
+                if (!done.Done) return;
                 refusal ??= done.Reason;
             }
 

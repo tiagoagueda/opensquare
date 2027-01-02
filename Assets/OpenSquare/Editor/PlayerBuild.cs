@@ -63,10 +63,23 @@ namespace OpenSquare.Editor
         /// <summary>
         /// Builds whatever target the editor was started with (<c>-buildTarget</c>),
         /// to <c>-buildOutput &lt;path&gt;</c> if given, else to Build/&lt;target&gt;/.
+        /// Builds nothing when the editor did not switch to that target, as on a
+        /// machine without its build support module (issue #2107).
         /// </summary>
         public static void BuildFromCommandLine()
         {
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+            string asked = ArgumentValue("-buildTarget");
+            if (asked != null && !BuildInfo.IsAskedTarget(asked, target.ToString()))
+            {
+                Debug.LogError($"OpenSquare: -buildTarget {asked} was asked for, but the active target is {target}; " +
+                               "nothing is built. Is that target's build support module installed?");
+                if (Application.isBatchMode)
+                {
+                    EditorApplication.Exit(1);
+                }
+                return;
+            }
             string path = ArgumentValue("-buildOutput") ?? DefaultPath(target);
             Build(target, path);
         }

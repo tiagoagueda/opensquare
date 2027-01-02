@@ -85,7 +85,7 @@ namespace OpenSquare.Tests
             using var world = new World("restore works");
             var walls = (RestoreAreaWallsCommand)AreaClearUndo.EntriesFor(new List<AreaBulldoze.Item> { Wall(10f) }, 1, 5.0)[0].Inverse;
             Assert.That(walls.PermissionsIn(world.EntityManager).ToArray(), Is.Not.Empty);
-            Assert.That(walls.PlacesIn(world.EntityManager).Count(), Is.EqualTo(2));
+            Assert.That(walls.PlacesIn(world.EntityManager).Count(), Is.GreaterThanOrEqualTo(2), "its ends, and its edges");
             var stops = new RestoreAreaStopsCommand(1, new[] { "bus-stop" }, new[] { new float3(5f, 0f, 6f) }, new[] { 0f }, new[] { 0 }, new[] { 0 });
             Assert.That(stops.PermissionsIn(world.EntityManager).ToArray(), Is.EqualTo(new[] { Permissions.TransportFacilities }));
             Assert.That(stops.PlacesIn(world.EntityManager).ToArray(), Is.EqualTo(new[] { new float2(5f, 6f) }));
@@ -107,7 +107,7 @@ namespace OpenSquare.Tests
             var clear = new ClearWoodlandCommand(0f, 0f, 100f, 100f, 0f);
             Assert.That(CommandPermissions.For(clear), Is.EqualTo(Permissions.StateOversight));
             Assert.That(clear.Validate(), Is.Null);
-            Assert.That(new ClearWoodlandCommand(0f, 0f, 99999f, 100f, 0f).Validate(), Is.Not.Null, "off the map");
+            Assert.That(new ClearWoodlandCommand(0f, 0f, 999_999f, 100f, 0f).Validate(), Is.Not.Null, "off any map");
             Assert.That(CommandPermissions.For(new LobbyForWoodlandCommand(0f, 0f, 100f, 100f, 0f)), Is.EqualTo(Permissions.PoliticsLobby));
             Assert.That(CommandPermissions.For(new StateClearWoodlandCommand(0f, 0f, 100f, 100f, 0f)), Is.EqualTo(Permissions.StateOversight));
             Assert.That(new LobbyForWoodlandCommand(0f, 0f, 100f, 100f, 0f, 20000).Validate(), Is.Not.Null, "a share over 100 %");
@@ -121,6 +121,25 @@ namespace OpenSquare.Tests
             using var ms = new System.IO.MemoryStream();
             using (var w = new System.IO.BinaryWriter(ms)) payload.WritePayload(w);
             Assert.That(ms.ToArray().Length, Is.EqualTo(5 * sizeof(float)));
+        }
+
+        [Test]
+        public void APermitToFellWoodForARoadIsAskedOfTheStateAndNamesItsStands()
+        {
+            var stands = new[] { new float2(32f, 32f), new float2(96f, 32f), new float2(160f, 32f) };
+            var ask = new LobbyForFellingCommand(stands);
+            Assert.That(CommandPermissions.For(ask), Is.EqualTo(Permissions.PoliticsLobby));
+            Assert.That(ask.Validate(), Is.Null);
+            Assert.That(new LobbyForFellingCommand(new float2[0]).Validate(), Is.Not.Null, "no stands");
+            Assert.That(new LobbyForFellingCommand(new[] { new float2(999999f, 0f) }).Validate(), Is.Not.Null, "off the map");
+            Assert.That(new LobbyForFellingCommand(new float2[FellingPermit.MaxStands + 1]).Validate(), Is.Not.Null, "too many");
+
+            var allow = new StateAllowFellingCommand(stands);
+            Assert.That(CommandPermissions.For(allow), Is.EqualTo(Permissions.StateOversight));
+            Assert.That(allow.PayloadId, Is.EqualTo("state.felling"));
+            using var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms)) allow.WritePayload(w);
+            Assert.That(ms.ToArray().Length, Is.EqualTo(sizeof(int) + 6 * sizeof(float)));
         }
     }
 }

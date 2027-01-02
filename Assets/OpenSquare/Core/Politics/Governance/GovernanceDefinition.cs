@@ -102,7 +102,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>For <see cref="OfficeFilling.ExOfficio"/>: the office whose holder holds this one too.</summary>
         public string HolderOf { get; internal set; }
 
-        /// <summary>The body whose members the holder must be chosen from, or null (recorded for the AI and the UI).</summary>
+        /// <summary>The body whose members the holder must be chosen from, or null. Recorded only: nothing checks it yet (issue #1796).</summary>
         public string ChosenFrom { get; internal set; }
 
         /// <summary>The office above in the chain of command, or null at the top. Defaults to <see cref="AppointedBy"/>.</summary>

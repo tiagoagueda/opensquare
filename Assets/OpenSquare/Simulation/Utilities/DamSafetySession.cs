@@ -70,6 +70,14 @@ namespace OpenSquare.Simulation.Utilities
             DamSafetyWorks.Configure(s, dam, plan.DesignReturnYears, plan.Gated, plan.GateMode, s?.MeanM3s ?? plan.MeanInflowM3s, s?.CatchmentM2 ?? 0);
         }
 
+        /// <summary>Sizes a dam's spillway and outlet again, for the flood it was built for, once its reservoir is another size (<see cref="DamWorks.HoldToLake"/>).</summary>
+        internal static void SizeAgain(Dam d)
+        {
+            DamSafety s = Current?.Of(d.Id);
+            if (s == null) return;
+            DamSafetyWorks.Size(s, d, s.ReturnYears, s.CatchmentM2 > 0 ? s.MeanM3s : d.StandInMeanM3s, s.CatchmentM2);
+        }
+
         /// <summary>Links the dams to their safety before the water account (<see cref="DamSession.Step"/>).</summary>
         internal static void BeforeStep(DamWorks works)
         {
@@ -144,7 +152,7 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             List<DamAlertEvent> events = DamAlerts.Step(works, BreakArea, map.PlayWater.CellSize, order);
-            if (hasWorld) events.AddRange(ForecastAhead(em, works));
+            events.AddRange(ForecastAhead(works, map, nowMs));
             NotifyAlerts(nowMs, events);
             if (hasWorld) CloseRoads(em, works, safety, map, nowMs);
             WarnBuildings(em, hasWorld, safety, map, nowMs);
@@ -166,21 +174,28 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
-        /// Tomorrow's forecast (issue #584): the day's rain from the weather outlook (<see cref="Core.Sky.WeatherOutlook"/>,
-        /// a plain function of the saved weather); the dams a large release is likely from tell the valley a day
-        /// ahead (<see cref="DamAlerts.Forecast"/>, said once for that day: kept with each dam's safety). Looked at
-        /// each step while some dam has not been told of tomorrow, so a game loaded runs as it would have.
+        /// Tomorrow's forecast (issue #584), each time the rivers have moved on: what the weather to come will bring them
+        /// (<see cref="RiverFlowSession.Ahead"/>); the dams that will let a large release down the river for it tell the
+        /// valley a day ahead (<see cref="DamAlerts.Forecast"/>, said once for that day: kept with each dam's safety).
+        /// A dam no river of the map runs into has a steady inflow, so no flood ever comes to it.
         /// </summary>
-        static List<DamAlertEvent> ForecastAhead(EntityManager em, DamWorks works)
+        static List<DamAlertEvent> ForecastAhead(DamWorks works, TerrainMap map, long nowMs)
         {
-            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
-            if (works.Dams.Count == 0 || !q.TryGetSingleton(out Core.SimClock clock)) return new List<DamAlertEvent>();
-            long tomorrow = clock.DayNumber + 1;
-            bool any = false;
-            foreach (Dam d in works.Dams) any |= d.Built && d.Safety != null && !d.Safety.ReleaseAlert && d.Safety.ForecastDay < tomorrow;
-            if (!any || !Core.Sky.WeatherOutlook.TryForDay(em, tomorrow, clock.WorldSeed, out Core.Sky.WeatherState outlook)) return new List<DamAlertEvent>();
-            double rain = outlook.DayWet && outlook.PrecipitationKind != Core.Sky.PrecipitationKind.Snow ? outlook.DayAmount : 0;
-            return DamAlerts.Forecast(works, tomorrow, rain, outlook.GroundWetness);
+            RiverAhead ahead = RiverFlowSession.Ahead;
+            RiverFlow flow = RiverFlowSession.Current;
+            if (ahead == null || flow == null || works.Dams.Count == 0) return new List<DamAlertEvent>();
+            return DamAlerts.Forecast(works, Core.Calendar.GameCalendar.DayNumber(nowMs) + 1, ahead.Hours, ahead.WaterMmPerHour, RiverFlowSession.AheadTomorrow, d =>
+            {
+                int r = DamSession.ReachOf(d, flow);
+                if (r < 0) return null;
+                var inflow = new double[ahead.Count];
+                for (int k = 0; k < inflow.Length; k++) inflow[k] = ahead.InflowM3s[k][r];
+                return inflow;
+            }, d => map.PlayWater.Get(d.BodyId)?.Area ?? 0, d =>
+            {
+                int r = DamSession.ReachOf(d, flow);
+                return r < 0 ? (-1, 0d) : (r, DamWorks.AlongReach(flow.Reach(r), d.BedX, d.BedZ));
+            });
         }
 
         /// <summary>

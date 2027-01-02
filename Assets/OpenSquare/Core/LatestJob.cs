@@ -2,13 +2,14 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace OpenSquare.UI
+namespace OpenSquare.Core
 {
     /// <summary>
-    /// Work a screen runs off the main thread where only the newest request
-    /// matters, such as the new-game screen's map preview (issue #815):
+    /// Work a screen or view runs off the main thread where only the newest request
+    /// matters, such as the new-game screen's map preview (issue #815) and the
+    /// ground of a goods terminal (#2068):
     /// asking again cancels the one before, whose result is never given. The
-    /// screen calls <see cref="Run"/> and polls <see cref="TryTake"/> from the
+    /// caller calls <see cref="Run"/> and polls <see cref="TryTake"/> from the
     /// main thread; the work must not touch Unity objects.
     /// </summary>
     public sealed class LatestJob<T>
@@ -51,6 +52,21 @@ namespace OpenSquare.UI
             m_Cancel?.Cancel();
             m_Cancel = null;
             m_Task = null;
+        }
+
+        /// <summary>Gives up on the work in progress and waits for it to end, which is soon when it checks its token: for a city that closes.</summary>
+        public void Stop()
+        {
+            Task<T> task = m_Task;
+            Cancel();
+            try
+            {
+                task?.Wait(1_000);
+            }
+            catch (AggregateException)
+            {
+                // Cancelled, or it failed: nobody wants to know any more.
+            }
         }
     }
 }

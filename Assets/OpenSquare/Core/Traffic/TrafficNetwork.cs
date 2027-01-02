@@ -561,6 +561,28 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Toll each vehicle passing through pays, in cents; 0 where there is none.</summary>
         public int TollCents { get; internal set; }
 
+        /// <summary>The classes of the roads that meet at a toll: they say whose it is. Null or empty elsewhere.</summary>
+        public IReadOnlyList<Roads.Lanes.RoadClass> TollRoads { get; internal set; }
+
+        /// <summary>
+        /// Whether the toll here is the municipality's (issue #1788): of the
+        /// roads that meet, none is the state's or another owner's, now. It
+        /// follows the rule for who may set a toll (docs/ROADS.md).
+        /// </summary>
+        public bool TollIsTheCitys
+        {
+            get
+            {
+                if (TollRoads == null) return true;
+                for (int k = 0; k < TollRoads.Count; k++)
+                {
+                    if (Roads.RoadCostRules.Current.OwnerOf(TollRoads[k]) != Transport.TransportOwner.Municipal) return false;
+                }
+
+                return true;
+            }
+        }
+
         /// <summary>For <see cref="IntersectionControl.Signal"/>: a sign allowing or forbidding turning on red here, over the ruleset's rule.</summary>
         public TurnOnRedSign TurnOnRedSign { get; internal set; }
 
@@ -1083,7 +1105,7 @@ namespace OpenSquare.Core.Traffic
         /// (<paramref name="stopTicks"/> above zero) every incoming vehicle lane stops
         /// that long at a booth; at an electronic gantry nobody stops.
         /// </summary>
-        public void SetToll(int intersection, int cents, int stopTicks)
+        public void SetToll(int intersection, int cents, int stopTicks, IReadOnlyList<Roads.Lanes.RoadClass> roads = null)
         {
             Intersection i = IntersectionList[intersection];
             ControlRevision++;
@@ -1103,6 +1125,7 @@ namespace OpenSquare.Core.Traffic
             }
 
             i.TollCents = System.Math.Max(0, cents);
+            i.TollRoads = roads;
         }
 
         /// <summary>A sign allowing or forbidding turning on red at an intersection (or none, for the ruleset's rule).</summary>

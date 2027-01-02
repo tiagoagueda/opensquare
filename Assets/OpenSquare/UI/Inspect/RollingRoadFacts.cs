@@ -30,15 +30,20 @@ namespace OpenSquare.UI
             return coming > 0 ? text + "\n" + Translations.N(coming, "{0} lorry on its way here", "{0} lorries on their way here") : text;
         }
 
+        /// <summary>Under a number of lorries drawn: how many real ones they are drawn for, with their goods (#1694); null when each is for itself.</summary>
+        public static string DrawnFor(int drawn, int real, long kg) => real <= drawn ? null
+            // TRANSLATORS: Under the number of lorries queueing for a train, or aboard it: at a fast game pace one lorry is drawn for many. {0} is how many real ones they are drawn for; {1} a mass with its unit, of the goods in all of them.
+            : Translations.N(real, "Drawn for {0} lorry with {1} of goods", "Drawn for {0} lorries with {1} of goods", DisplayUnits.Mass(kg / 1000.0));
+
         /// <summary>Its gate and the room to wait, with all its staff.</summary>
         public static string CheckIn(in RollingRoadFigures figures, long queueMetres, int lorryMetres)
         {
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
             string text = Translations.N(figures.Booths, "Lorries check in at {0} gate lane", "Lorries check in at {0} gate lanes");
             int room = figures.LaneMetres / System.Math.Max(1, lorryMetres);
-            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
-            return text + "\n" + Translations.N(room, "{0} of {1} of queueing lane taken; room for {2} lorry", "{0} of {1} of queueing lane taken; room for {2} lorries",
-                DisplayUnits.Length(queueMetres), DisplayUnits.Length(figures.LaneMetres), DisplayUnits.Count(room));
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
+            return text + "\n" + Translations.N(room, "{1} of {2} of queueing lane taken; room for {0} lorry", "{1} of {2} of queueing lane taken; room for {0} lorries",
+                DisplayUnits.Length(queueMetres), DisplayUnits.Length(figures.LaneMetres));
         }
 
         /// <summary>What one of its trains is and how long it stands.</summary>

@@ -14,6 +14,55 @@ namespace OpenSquare.Core.Terrain.Import
     public interface ISeaMask
     {
         bool IsSea(in MapDefinition map, float2 xz);
+
+        /// <summary>Whether there is elevation data at a point; where there is none on the map, the map has sea.</summary>
+        bool HasData(in MapDefinition map, float2 xz);
+    }
+
+    /// <summary>
+    /// The ground as water is laid on it (issue #1820): its height with the sea at sea level rather than at its floor,
+    /// nothing where the elevation says nothing off the map, and where the sea reaches, at mean sea level or at high
+    /// water. Elevation that does not know the sea (an invented map's) is reached by it everywhere, so no water there
+    /// stands below the sea.
+    /// </summary>
+    public sealed class WaterGround
+    {
+        readonly IElevation m_Elevation;
+        readonly ISeaMask m_Sea;
+        readonly MapDefinition m_Map;
+
+        public WaterGround(IElevation elevation, in MapDefinition map)
+        {
+            m_Elevation = elevation;
+            m_Sea = elevation as ISeaMask;
+            m_Map = map;
+            Tidal = m_Sea != null && map.Tide.SpringRange > 0f ? TidalMask.Build(elevation, map) : null;
+        }
+
+        /// <summary>Whether it is known where the sea is.</summary>
+        public bool KnowsSea => m_Sea != null;
+
+        /// <summary>The land the sea reaches at high water; null without a tide or where the sea is not known.</summary>
+        public TidalMask Tidal { get; }
+
+        /// <summary>The ground at a point, metres: sea level on the sea, NaN off the map where there is no data.</summary>
+        public float At(float x, float z)
+        {
+            var p = new float2(x, z);
+            if (m_Sea == null) return m_Elevation.HeightAt(m_Map, p);
+            if (!m_Sea.HasData(m_Map, p)) return m_Map.Contains(p) ? m_Map.SeaLevel : float.NaN;
+            return m_Sea.IsSea(m_Map, p) ? m_Map.SeaLevel : m_Elevation.HeightAt(m_Map, p);
+        }
+
+        /// <summary>Whether the sea reaches a point: it is the sea, or low land the sea floods at high water.</summary>
+        public bool Reached(float x, float z)
+        {
+            var p = new float2(x, z);
+            if (m_Sea == null) return true;
+            if (!m_Sea.HasData(m_Map, p)) return m_Map.Contains(p);
+            return m_Sea.IsSea(m_Map, p) ||
+                   (Tidal != null && Tidal.Reaches(p) && m_Elevation.HeightAt(m_Map, p) < m_Map.SeaLevel + m_Map.Tide.MaxRise);
+        }
     }
 
     /// <summary>
@@ -135,13 +184,15 @@ namespace OpenSquare.Core.Terrain.Import
         /// </summary>
         public bool IsSea(in MapDefinition map, float2 xz) => SeaAt(map, xz, Raw(map, xz));
 
+        public bool HasData(in MapDefinition map, float2 xz) => !float.IsNaN(Raw(map, xz));
+
         /// <summary>The sample in metres, NaN where no file has data (longitudes wrapped, so a map across 180 degrees finds its tiles).</summary>
         float Raw(in MapDefinition map, float2 xz)
         {
             double2 geo = ToGeographic(map, xz);
             double lon = geo.x;
             GeoTiff tile = FindWrapped(ref lon, geo.y);
-            return tile == null ? float.NaN : tile.Sample(lon, geo.y);
+            return tile == null ? float.NaN : ElevationSeams.Sample(tile, m_Tiles, lon, geo.y);
         }
 
         bool SeaAt(in MapDefinition map, float2 xz, float raw)
@@ -276,10 +327,11 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>
         /// Works out, once for the whole map, which low land the sea reaches at
         /// high water. Call before writing tiles on a map with a tide.
+        /// <paramref name="land"/> has it worked out already, where the water's levels came from it.
         /// </summary>
-        public void PrepareTide(in MapDefinition map)
+        public void PrepareTide(in MapDefinition map, WaterGround land = null)
         {
-            m_Tidal = map.Tide.SpringRange > 0f ? TidalMask.Build(m_Elevation, map) : null;
+            m_Tidal = land?.Tidal ?? (map.Tide.SpringRange > 0f ? TidalMask.Build(m_Elevation, map) : null);
             if (m_Water != null)
             {
                 m_Water.SeaLevel = map.SeaLevel;
@@ -447,30 +499,41 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             WaterFeatures water = null;
-            string attribution = CopernicusAttribution + (tideCredit != null ? " " + tideCredit : "");
+            WaterGround land = null;
+            bool coarse = false;
+            foreach (GeoTiff tile in elevation.Tiles) coarse |= ElevationTiles.IsCoarseFile(tile.Path);
+            string attribution = CopernicusAttribution + (coarse ? " " + ElevationTiles.CoarseAttribution : "") + (tideCredit != null ? " " + tideCredit : "");
             if (seaFloor != null)
             {
                 attribution += " " + AttachSeaFloor(elevation, definition, seaFloor);
             }
 
+            // The map's climate, at the height of its land before the water is cut in. In a dry one the rivers and lakes that
+            // come and go with the rain are dry (issue #1819), so it is worked out once, for them and for climate.json.
+            Sky.Climate climate = Sky.ClimateCatalog.ForPlace(latitude, longitude, out string climateSource,
+                MapStorage.MeanLandHeight(new TerrainMap(definition, elevation) { MaxCachedTiles = 1 }));
+            bool dryLand = osmWaterFile != null && Sky.RiverRegime.IsDry(climate);
             if (osmWaterFile != null)
             {
-                water = WaterFeatures.LoadOsm(osmWaterFile, definition);
-                water.ComputeLevels(elevation, definition);
+                water = WaterFeatures.LoadOsm(osmWaterFile, definition, dryLand);
+                MapStorage.WriteWaterOutlines(outputFolder, water, definition); // as mapped, before the levels change them
+                land = new WaterGround(elevation, definition);
+                water.ComputeLevels(land, definition);
                 attribution += " " + WaterFeatures.Attribution;
                 UnityEngine.Debug.Log($"OpenSquare: {water.Lines.Count} rivers and streams, {water.Areas.Count} lakes and other water areas");
             }
 
             using var terrain = new ImportedTerrain(elevation, water);
-            terrain.PrepareTide(definition);
-            MapStorage.WriteTiles(outputFolder, name, definition, terrain, attribution, progress, terrain);
+            terrain.PrepareTide(definition, land);
+            MapStorage.WriteTiles(outputFolder, name, definition, terrain, attribution, progress, terrain, (climate, climateSource));
             cancel.ThrowIfCancellationRequested();
             if (water != null)
             {
                 MapStorage.WriteWaterLines(outputFolder, water.Lines);
                 WaterPonds.Write(Path.Combine(outputFolder, MapStorage.WaterFolder), water.Ponds());   // drawn to their outline (#1117)
+                WaterPonds.Write(Path.Combine(outputFolder, MapStorage.WaterFolder), water.Lakes(), WaterPonds.LakesFileName);   // still water over the rivers' lines (#1814)
                 MapStorage.WriteRiverMeans(outputFolder, water.Lines);   // the tagged mean flows (#581)
-                WriteDams(osmWaterFile, outputFolder, definition, elevation);
+                WriteDams(osmWaterFile, outputFolder, definition, land);
             }
 
             cancel.ThrowIfCancellationRequested();
@@ -494,6 +557,7 @@ namespace OpenSquare.Core.Terrain.Import
 
                 // What covers the land, from the same file (issue #956): woods, heath, marsh, rock, drawn by WoodsPresenter.
                 var cover = LandUseFeatures.LoadCover(osmLandUseFile, definition);
+                if (dryLand) cover.AddDryBeds(water, definition);
                 if (cover.AreaCount > 0)
                 {
                     using var coverLayer = new Layers.CategoryLayer(LandCover.LayerName, definition, Layers.LandUsePlan.CellFactor, cover);
@@ -582,7 +646,7 @@ namespace OpenSquare.Core.Terrain.Import
         /// working dams of them. Dams with no water behind them are logged and
         /// left as they are.
         /// </summary>
-        static void WriteDams(string osmWaterFile, string outputFolder, MapDefinition definition, IElevation elevation)
+        static void WriteDams(string osmWaterFile, string outputFolder, MapDefinition definition, WaterGround land)
         {
             OsmDams dams;
             using (FileStream stream = File.OpenRead(osmWaterFile))
@@ -590,7 +654,7 @@ namespace OpenSquare.Core.Terrain.Import
                 dams = OsmDams.Read(stream, definition.CentreLatitude, definition.CentreLongitude);
             }
 
-            dams.ComputeLevels((x, z) => elevation.HeightAt(definition, new float2(x, z)), definition.CellSize, definition.SeaLevel);
+            dams.ComputeLevels(land.At, definition.CellSize, definition.SeaLevel, land.Reached, definition.HalfWidth, definition.HalfLength);
             var log = new List<string>();
             List<MapDamSite> sites = dams.Join(log);
             foreach (string line in log) UnityEngine.Debug.Log("OpenSquare: " + line);

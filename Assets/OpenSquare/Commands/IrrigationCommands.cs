@@ -1,4 +1,5 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Farming;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
@@ -56,7 +57,8 @@ namespace OpenSquare.Commands
             }
 
             Built = IrrigationSession.Build(planned, day).Id;
-            CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, planned.CostCents, Editor);
+            CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, planned.CostCents, Editor,
+                planned.Xs != null && planned.Xs.Length > 0 ? new ProjectSite(null, planned.Xs[planned.Xs.Length / 2], planned.Zs[planned.Zs.Length / 2]) : default);
         }
     }
 

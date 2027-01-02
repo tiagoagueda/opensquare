@@ -76,12 +76,26 @@ namespace OpenSquare.UI
                 }
 
                 int[] drowned = RiverMap.Drowned(xs, zs, map.PlayWaterBodyAt);
-                int band = (int)RiverMap.Band(reach.FlowM3s, reach.YearlyMeanM3s);
+                int band = (int)RiverMap.Band(reach.FlowM3s, reach.YearlyMeanM3s, reach.Dry);
                 float half = RiverMap.HalfWidthM(reach.FlowM3s);
+                float along = 0f;
                 for (int k = 1; k < n; k++)
                 {
                     bool through = drowned[k - 1] != 0 && drowned[k] != 0;
                     float3 a = At(map, xs[k - 1], zs[k - 1]), b = At(map, xs[k], zs[k]);
+                    float length = math.distance(a.xz, b.xz);
+                    if (band == RiverFlowOverlay.DryBucket && !through && length > 0f)
+                    {
+                        foreach ((float from, float to) in RiverMap.Dashes(along, length))
+                        {
+                            m_Builder.AddSpan(band, math.lerp(a, b, from / length), math.lerp(a, b, to / length), half, false);
+                        }
+
+                        along += length;
+                        continue;
+                    }
+
+                    along += length;
                     // Over a reservoir: a narrower pale band on the water, so the river is seen to carry on across it.
                     m_Builder.AddSpan(through ? RiverFlowOverlay.ThroughBucket : band, a, b, through ? half * 0.5f : half, false);
                 }

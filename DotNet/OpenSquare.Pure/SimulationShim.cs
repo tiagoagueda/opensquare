@@ -37,5 +37,8 @@ namespace OpenSquare.Simulation.Economy
     public static class CompanyBooks
     {
         public static OpenSquare.Core.Politics.OrganisationDefinition OfOperator(string id) => null;
+
+        /// <summary>The usual price: nobody has failed (issue #1786).</summary>
+        public static int PriceBp(string operatorId) => 10_000;
     }
 }

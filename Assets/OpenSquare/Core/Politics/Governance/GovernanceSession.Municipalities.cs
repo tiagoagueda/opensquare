@@ -43,7 +43,8 @@ namespace OpenSquare.Core.Politics
         /// <summary>At most this many players are seated in neighbours (a save holding more is refused).</summary>
         public const int MaxSeated = 1024;
 
-        const byte MunicipalitiesLayout = 3;
+        /// <summary>3 adds the fiscal standing to each neighbour's budget (issue #1796), 4 the ruleset each neighbour takes its institutions from (issue #1414).</summary>
+        const byte MunicipalitiesLayout = 4;
 
         static readonly SortedDictionary<byte, GovernanceState> s_Neighbours = new SortedDictionary<byte, GovernanceState>();
         static readonly SortedDictionary<int, byte> s_Seated = new SortedDictionary<int, byte>();
@@ -197,13 +198,13 @@ namespace OpenSquare.Core.Politics
         public static void WriteMunicipalities(BinaryWriter o)
         {
             o.Write(MunicipalitiesLayout);
-            WriteRulesets(o);   // layout 3 (issue #1414), first: each government is read under its own
+            WriteRulesets(o);   // layout 4 (issue #1414), first: each government is read under its own
             o.Write(s_Neighbours.Count);
             foreach (KeyValuePair<byte, GovernanceState> pair in s_Neighbours)
             {
                 o.Write(pair.Key);
                 pair.Value.Write(o);
-                WriteWorld(o, pair.Key);   // layout 2
+                WriteWorld(o, pair.Key);   // layouts 2 and 3
             }
 
             o.Write(s_Seated.Count);
@@ -235,7 +236,7 @@ namespace OpenSquare.Core.Politics
                 throw new InvalidDataException($"governance municipalities layout {layout} is not supported");
             }
 
-            if (layout >= 3)
+            if (layout >= 4)
             {
                 ReadRulesets(i);   // before: every neighbour under the main municipality's rules
             }
@@ -258,7 +259,7 @@ namespace OpenSquare.Core.Politics
                 s_Neighbours[number] = state;
                 if (layout >= 2)
                 {
-                    ReadWorld(i, number);   // layout 1: no budget, politics or census yet (made at the next tick)
+                    ReadWorld(i, number, layout);   // layout 1: no budget, politics or census yet (made at the next tick)
                 }
 
                 if (s_Rulesets.ContainsKey(number) && state.SavedUnder != state.Definition.Id)

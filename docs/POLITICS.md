@@ -47,9 +47,13 @@ axes from its traits (income, home ownership, age, education, religion)
 and satisfaction on eight topics from its own life: commute, housing
 costs, services, pollution, noise, safety, jobs and taxes. Satisfaction
 moves an eighth of the way to what life is like each week, so opinion
-has memory. Approval of the mayor adds trust in the mayor's party, how
-close the household stands to it, the news it heard (local stories count
-double nearby) and projects near its home. `approval` is the share of
+has memory. Local taxes are judged by their share of the income: content
+at none, nothing left to like at a fifth, and above 5 % the topic itself
+weighs more, 10 points for each further 1 % (issue #1787). Approval of the
+mayor adds how close the household stands to
+the mayor's party, the news it heard (local stories count double nearby)
+and projects near its home; trust in the party is not in it, but counts
+once, in the vote (issue #1789). `approval` is the share of
 electors above the line; it is also the ruleset statistic `approval`.
 
 **The opinion map mode.** The Opinion overlay (`UI/Hud/OpinionOverlay.cs`)
@@ -159,21 +163,54 @@ the decision kind and cost says who decides:
 The mayor's own day-to-day decisions (`by = "mayor"`, no consultation) are
 enacted at once. Parties vote by their line, what their voters think, and
 loyalty: coalition partners back the mayor, the opposition leans against.
-The player chooses their party's vote on each proposal.
+The player chooses their party's vote on each proposal. A routine vote is in
+the news but moves nobody (issue #1789); only one the town argues about
+(below) is good or bad news for the mayor.
+
+**A proposal that was turned down** (issue #1789,
+`Core/Politics/PoliticsWorld.Retry.cs`). The same proposal by the same side
+may not come back for `proposals.retry_months` (6 by default), or
+`referendum_retry_months` (12) after a referendum said no
+([RULESETS.md](RULESETS.md#proposals-that-were-turned-down)); one a court
+annulled waits alike. "The same" is its kind and subject, whatever the exact
+figure, near the same place for one with a place; asking a quarter less money
+or more is a new offer. The opposite is never the same: where the kind and
+title do not tell, the request names its matter
+(`Core/Politics/ProposalMatter.cs`): fares raised or cut, each choice of a
+policy, the one building expropriated, sold, listed or pulled down, the kind
+and side of an agreement, the person put forward for an office. A line is the
+same while three quarters of its stops are (within 200 m), and a budget while
+it moves at least three quarters of what the one turned down moved.
+`PoliticsWorld.RetryDay` gives the day, the vote's
+preview and a button's tooltip say it, and one submitted before it comes back
+refused with a message, never on the agenda. That holds too for changing an
+open proposal into something that waits ("Asking again" below); the open one
+stays as it was. A command says "proposed" only while its proposal is open,
+and otherwise why not and for how many days
+(`PoliticsSession.StandsProposed`, which every command asks). What the mayor
+decides alone, asking again for just what is open and motions of no
+confidence do not wait; those have their own rule, one a year ("Scandals"). An AI mayor does something else that
+month. It is read from the settled proposals, whose matter is saved with them
+(version 19).
 
 **Votes explained** (issue #763). A vote of an elected body records, for
 each party, its seats that day and why it voted as it did
 (`VoteRecord.Ballots`, saved): either something settled it (the player's
 choice, the player's own proposal, or its place in a motion of no
 confidence) or it weighed the proposal. A weighed vote keeps the points
-that were added up: half its agreement with where the proposal pushes the
-town, the residents for it less those against (-100 to 100), -40 when half
-the neighbours or more are against, and +300 for its own proposal, +120 for
-a partner of the mayor, -20 for the opposition, or -60 for the mayor's party
-on another's proposal. Above 30 votes for, below -30 against: the opposition
-abstains on a mayor's proposal it has no view on, so a mayor without a
-majority still passes plain works, and votes it down when its programme is
-against (agreement -11 or less). In the
+that were added up (weights of issue #1790): one and a half times its
+agreement with where the proposal pushes the town (-150 to 150); its voters
+(-100 to 100), three parts those who would vote for it today and one part the
+whole town, those for it less those against as a share of them all; -40 when
+half the neighbours or more are against; and +300 for its own proposal, +120
+for a partner of the mayor, -20 for the opposition, or -60 for the mayor's
+party on another's proposal. Above 30 votes for, below -30 against: the
+opposition abstains on a mayor's proposal it has no view on, so a mayor
+without a majority still passes plain works (#619), and votes it down when
+its programme is against. On what the town argues about
+(`PoliticsWorld.Disputed`: a contested project, a merger or annexation, a
+proposal with a petition against it or three tenths of its neighbours
+opposed) the opposition leans -60 instead, so the mayor needs a majority. In the
 proposals tab, the "i" button on a voted proposal lists the parties with
 seats, how each voted and the two heaviest reasons for it
 (`VoteExplanation.Why`; the points are in the tooltip). A vote saved before
@@ -186,7 +223,9 @@ living near it voted. Its card says the two parts that weighed most for the
 winning side ("What weighed most: what it would do to the whole town, above
 all to pollution; those living near it were against it",
 `ReferendumExplanation`) and the share near it that voted for it. A
-referendum saved before this shows its result only. Not yet: votes of
+referendum saved before this shows its result only. Where the ruleset sets a
+`referendum_min_turnout` (issue #1796, none by default), a yes from too few
+voters does not count, and the card says so (`VoteRecord.TooFewVoted`). Not yet: votes of
 proposals older than the tab lists (120 days).
 
 **Contested projects** (issue #315). The ruleset's `contested_projects`
@@ -206,6 +245,37 @@ saved games as payload `services.building` or `utilities.facility`)
 builds it, if the site and the budget still allow. The scenario editor,
 the state's own work and god mode skip it. Dams (#399) and quarries
 (#136, environmental permits) have their own rules on the same gate.
+
+**Concessions** (issue #1792, `Core/Politics/ConcessionRequests.cs`).
+Handing a network or one facility to a concessionaire, buying it back,
+removing a conceded facility and renewing a contract are `concession`
+proposals. Their approved commands are kept in saved games
+(`utilities.operator`, `utilities.concede`, `utilities.buy_back`,
+`utilities.remove_conceded`, `utilities.renew_concession`) and look at the
+price, the money and the offers again on the day they are enacted.
+
+**Asking again** (issue #1791, `Core/Politics/PoliticsWorld.Pending.cs`).
+A party has one open proposal for each thing that takes a value: a tax, a
+fee, the budget shares, the fares, a policy in a place (the payload's
+`IProposalSubject`, or its effect). Asking for the same value again returns
+that proposal; asking for another changes it in place: it keeps its number
+and the signatures against it, and its consultation, opinions and vote
+start again, since they were about another value (unless that value waits:
+then the open one is left as it was). Asking for the value in
+force withdraws it, as does no longer sharing the budget out. One already approved and waiting out its challenge
+window is left alone, and another value is then a new proposal. Of the
+rest (a loan, a sale, works), only an exact repeat (the same command) is
+refused, by returning the open one. This holds for the console and scripts
+too, since `Submit` does it.
+
+**The forecast** (issue #1791). `PoliticsWorld.Preview(request)` counts a
+vote before it is asked and `Forecast(proposal)` an open one on today's
+count; neither changes anything. The Politics panel shows each open
+proposal's seats as a half circle (for, undecided, against), who decides and
+the cost, and a policy's effects as topic pictures with arrows; the budget
+panel shows what is asked under what is in force, with the days left and a
+button to withdraw it, and its buttons' tooltips give the forecast. The
+budget shares are edited as one draft and proposed once.
 
 **Expropriation and heritage demolition** (issue #324). Expropriating a
 private building (`ExpropriateBuildingCommand`, `Expropriation.Request`)
@@ -236,7 +306,10 @@ above it `PublicWorks.Consent` submits the proposal (the town's services
 gain, the taxes feel the bill, neighbours within a few hundred metres
 the building works) and the same approved copy and payloads as contested
 projects build it once enacted. A contested project is only ever asked as
-one. Roads and the transit and network lines are not put to a vote yet.
+one. An extension of a service building and a redrawn solar plant are judged
+by what the whole building has cost so far with the works added, not by the
+works alone (`ProposalRequest.JudgedCents`, issue #1786), so nothing big can
+be built in slices; the proposal still asks only for the works' own money. Roads and the transit and network lines are not put to a vote yet.
 
 **Local opposition.** A proposal with a place and a radius has effects
 per topic on neighbours and on the whole town. Households near a landfill
@@ -281,7 +354,8 @@ decides nothing, the election does. Winning it back is a comeback in the
 legacy. Not yet: goals of a ruleset's own.
 
 **Campaigns and promises.** The campaign opens 90 days before the
-election. The player picks up to three promises from the list (freeze or
+election. A game that begins inside those days begins with it, on its
+first day (issue #1793). The player picks up to three promises from the list (freeze or
 cut a tax, build a park, a transit line, social housing, a school or a
 road, shorter commutes, cleaner air, safer streets, affordable homes,
 quieter streets, more jobs, no new debt) and spends party funds for reach
@@ -299,16 +373,59 @@ or a cable car a `transit` line; a building bought for social housing
 track and the state's roads do not count). The scenario editor's builds
 never count.
 Kept promises add trust, broken ones cost trust and are scandals. Promises
-of parties that do not govern lapse. Coalition agreements are promises
-too: a partner's price for joining is its top goal, and breaking it makes
-the partner leave.
+of parties that do not govern lapse. Only a real change can be promised
+(issue #1789, `PoliticsWorld.EmptyPromise`): a tax cut is a twentieth of the
+rate at least, a tax at its legal maximum cannot be frozen nor one at its
+minimum cut, and more jobs need somebody out of work (half a point of
+unemployment less). A promise about the same thing is thanked once a term:
+kept again, it is no news and earns no trust. Trust drifts back to 50 % by
+itself, about half of the way in a year and nearly all of it over a term
+(`PoliticsWorld.DriftTrust`), so it has to be earned again.
+
+**Coalition partners** (issue #1790, `Core/Politics/PoliticsWorld.Coalition.cs`).
+A party joins the mayor when it stands close enough
+(`PoliticsWorld.CoalitionScore`: how near the two are, the goals they share, a
+little for trust and for a mayor without a majority, less for each partner
+already in). Its price (`CoalitionPrice`, on mouse-over of the ask button) is
+paid in two ways:
+
+- *Promises with a deadline*: its top goal for the first partner, one more for
+  each further one, due in 18 months or at the election when that is nearer.
+  Breaking one makes the partner leave that day. What is still to be done it
+  warns of by name, whatever its mood, at the last quarterly review that is
+  90 days or more before the deadline (`PoliticsWorld.PartnerNoticeDays`); that
+  warning stands until the term is met.
+- *A department run by its line*: the treasury for a party that is mostly about
+  money, public services for the others. It is one of the offices of the town's
+  own government ([GOVERNANCE.md](GOVERNANCE.md)): the first with the powers
+  itself, else one they can be delegated to. The mayor hands it over (a button
+  on the partner's row) and a party colleague, the game, holds it. In the
+  treasury the partner proposes each January to move the taxes halfway to its
+  own line; in services it puts up what its agenda asks for once a quarter
+  (`Scripting/AiMayorSystem`). A partner with no office free for it asks for
+  one more promise.
+
+On the first day of each quarter every partner judges the mayor
+(`PoliticsWorld.MoodOf`, on mouse-over of its face): its terms kept, on the way
+or not begun past half their time, what the mayor's side carried against its line or for it, the mayor's
+approval, and the department (a wait of more than 90 days counts against the
+mayor, unless its colleague was put to the vote for the office and the elected
+body has not agreed). Below -25 it warns; still below a quarter later, it leaves and its
+colleague leaves the office. A coalition that ends before the election,
+whoever ends it, costs the mayor's party 6 points of trust, and that party
+does not talk about another for a year; one that left another mayor's
+government has nothing against the player. An AI mayor's partners judge alike,
+but for the player's own party when it backed the motion that made the new
+mayor: it never warns or leaves by itself.
 
 **Scandals.** There is no corruption to exploit. Scandals come only from
 real failures other systems report with `ReportFailure`: a cost overrun of
 25 % or more, a delay of 50 % or more, a disaster handled poorly, an
 outage that drags on, or a broken promise. A big one lets the opposition
 table a motion of no confidence when it holds the seats; if it passes,
-the largest party that voted for it takes the office.
+the largest party that voted for it takes the office. A party may table one
+such motion a year (`PoliticsWorld.NoConfidenceIntervalDays`, issue #1796);
+only a new big scandal brings another before that.
 
 Outages come from the real city (issue #316): after every solve the
 utility system tells politics how many buildings are dark (tripped lines,
@@ -394,16 +511,21 @@ neighbour's assembly votes on it (`BoundaryVotes.AgreesToCede`): its
 relations with the city (0 to 100, 50 neutral, from the agreements'
 book), less the share of its land and the residents it would lose (a
 merger weighs as a quarter of its land and people: a union, not a loss),
-leaning with a draw of its own (the world seed, the neighbour, the day), so
-every machine decides the same. A governed neighbour's players decide in
-politics instead.
+leaning with a draw of its own (the world seed, the neighbour, the year), so
+every machine decides the same. The draw holds for a year (issue #1789):
+asking again next day gets the same answer, unless relations or the land
+asked for are others. Each time it is asked costs 3 points of relations
+(`AgreementBook.AskForLand`), whatever it answers; it is not asked while the
+city's own politics would turn the proposal away (above), nor again for the
+very request still being decided (`PoliticsSession.AlreadyAsked`). A governed neighbour's players decide in politics
+instead.
 
 **Neighbours propose too** (issue #576, `Commands/BoundaryCommands.cs`).
 Once a month (`GovernanceSystem`) `BoundaryVotes.Plan` may have one summed
 neighbour, each about once in five years, come with an offer: a small
 (5 000 residents or fewer) or shrinking town offers land of its own
 bordering the city (an annexation proposal of 200 m around a border cell,
-its assembly having agreed), a large growing one (1.5 % a year or more)
+its assembly having agreed; not where the city turned one down lately), a large growing one (1.5 % a year or more)
 asks for land of the city's bordering it (`BoundaryVotes.Cession`, decision
 kind `annexation`, the city giving up the land). The city's politics
 decides either under the ruleset's `annexation` approvals. Ceding
@@ -416,15 +538,19 @@ Not built yet: drawing an area of any shape (the brush is round).
 
 **Elections.** On the ruleset's election day each household turns out
 (more often when it feels strongly, is older or better educated) and votes
-for the party it likes best: closeness, trust, the mayor's record for the
-mayor's party and partners, and campaign promises. A mayor at the term
+for the party it likes best: closeness, the mayor's record for the mayor's
+party (its approval of the mayor, up to 330 points either way) and a third of
+it for the partners, trust (40 points either way at most, issue #1789), and
+campaign promises. So the state of the town decides most of the vote, and a
+trusted mayor of a miserable town loses it. A mayor at the term
 limit is replaced by a new candidate. Losing is not game over: the winner's
 AI mayor governs and forms a coalition with the parties closest to it, and
 the player leads the opposition: voting, petitions, motions, the next
 campaign.
 
 **The AI mayor** moves municipal taxes each January halfway towards what
-its party believes in, through the assembly when the ruleset requires,
+its party believes in, but none above what it promised to freeze, through
+the assembly when the ruleset requires,
 and publishes its agenda (`MayorAgenda`: `build:park`,
 `stance:growth:40`...) for systems that act for it. Opposition parties
 table tax motions each March.
@@ -480,7 +606,13 @@ unserved by it, one request a month and one waiting per category
 
 **The national government** has its own position and elections every four
 years. It gives the state's opinion, decides `by = "state"` matters, and
-its economic line sets `TransferFactorBp` for state transfers.
+its economic line moves the state's transfers to the town, its neighbours
+and the region by up to 9 % either way where the ruleset says so
+(`government_sets_transfers`, on in the default rules, issue #1794). Each
+2 January the year takes the government's `TransferFactorBp` as its own
+(`BudgetTransferFactorBp`, saved), so a government elected in the year
+changes nothing before January; the news of its taking office gives both
+figures, and the transfer's line in the budget shows the year's.
 
 **Lobbying the state and the state's budget** (issue #325,
 `Core/Politics/Lobbying.cs`). The state's roads, railways and co-funding
@@ -645,7 +777,9 @@ of office the player cannot lobby) and the national government decides.
   line on the project, less the objection's weight, which the mayor's
   meetings and approval add to, with a draw of its own) falls below 0: it
   drops the project, and the mayor's party gains trust. Not in god mode.
-  Saved from politics version 7.
+  Saved from politics version 7. The State tab lists them apart from the
+  town's requests, with the day the notice runs out and "Object to it"
+  (`PoliticsWorld.ListedLobbies`, issue #1796).
 
 Not built yet: neighbouring towns do not compete for the same money.
 
@@ -744,12 +878,16 @@ under way and how each partner feels about the city. The kinds:
 | Waste disposal | the city's landfill takes the neighbour's waste, or the neighbour's takes the city's | the price a tonne (about €60), for a number of tonnes a month (at most what the neighbour's residents make, or half of it when it takes the city's) | tonnes × price, to or from the city |
 | Shared public transport | the city's lines serve the neighbour | the neighbour's share of the city's transit running costs (about 20 %, at most 50 %) | that share of last month's `transit:operations` and `transit:concessions` |
 | Emergency cover | the city's fire engines and ambulances cover the neighbour, or the other way round | the fee a month (about €0.10 per resident covered) | the fee, to or from the city |
-| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 per resident of its own) | that share of last month's `construction:<kind>`, until the ceiling is paid |
-| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 per resident in all its agreements together | as cost sharing |
+| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 a year per resident of its own, in all its agreements together) | that share of last month's `construction:<kind>` on its land or within 2 km of it, and of what was built without a known place, until the ceiling is paid |
+| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 a year per resident in all its agreements together | that share of last month's `construction:<kind>`, wherever it is, until the ceiling is paid |
 
 Electricity and water are traded with their own contracts (`trade`, see
 [design/NETWORKS.md](design/NETWORKS.md)). Partners together never pay
-more than all of a month's construction of a kind or of the running costs.
+more than all of a month's construction of a kind or of the running costs,
+and they share only in what the city pays itself: not what a grant covers,
+nor what came back for works undone (when more came back than was built,
+they get their share back). The funds are a calendar year's: ending an
+agreement or using it up does not refill them before January (issue #1786).
 Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 `agreement:emergency`, `agreement:cost_sharing` or `agreement:regional`.
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of
@@ -855,7 +993,7 @@ any by id.
 | `parking_charges` | Parking charges | district | €0.50 to €5 an hour (€1.50) | `fees` | The district's kerb charge (issue #183, `ParkingZoneRules.WithPolicies`) |
 | `parking_time_limit` | Parking time limit | district | 30 to 480 min (120) | `policy` | The district's time limit on its kerbs (#183) |
 | `residents_parking` | Residents' parking permits | district | residents park free, or residents only | `policy` | The district's permit scheme (#183); the stricter of the policy's and the district's own |
-| `district_property_tax` | Property tax by district | district | -50 % to +50 % of the rate (+10 %) | `tax_rate` | Property taxes on homes and premises in the district (`EconomyServices.TaxZones`), kept within the tax's legal range; the state's taxes are left alone |
+| `district_property_tax` | Property tax by district | district | -50 % to +50 % of the rate (+10 %) | `tax_rate` | Property taxes on homes and premises in the district (`EconomyServices.TaxZones`), kept within the tax's legal range; it counts from the next month, as a tax rate does; the state's taxes are left alone |
 | `lorry_ban` | Heavy-traffic ban | district | no through lorries, or no lorries | `policy` | Lane permissions (issue #167, `LorryBans.DistrictBan`); the state's roads stay open |
 | `low_traffic` | Low-traffic neighbourhood | district | bollards or bus gates | `policy` | Modal filters on the district's local streets (issue #168), placed by `LowTrafficPlan`; for an area drawn on the map, a traffic order, see [ROADS.md](ROADS.md) "Low-traffic neighbourhoods" (#735) |
 | `ride_hailing_cap` | Ride-hailing cap | town or district | 0 to 50 cars per 10 000 residents (10); 0 bans | `policy` | Mechanism `ride_hail_cap` (issue #422): the drivers online never pass it; a district's own cap or ban holds for trips starting there (`PolicyEffects.OnDemandAt`) |
@@ -934,13 +1072,23 @@ the difference.
 residents weigh it as neighbours of a project (`LocalImpactBp` over the
 district's area, from its middle to its farthest corner), the rest of the
 town by the policy's `town` effects; a city-wide one is weighed by everyone
-with its `residents` effects. So petitions, protests, votes and referendums
+with its `residents` effects. An airport's rules are weighed by those inside
+its noise contours as neighbours, by the rest by the `town` effects (issue
+#1789). A policy with nothing to act on where it is asked for is refused: an
+airport's in a town with none, street and parking rules in a district without
+streets, a low-traffic neighbourhood where no street is left to filter
+(`PolicyMechanisms.NothingToActOn`). So petitions, protests, votes and referendums
 follow as for any proposal. In force: every household living where a policy
 holds feels its `residents` effects in its satisfaction with each topic
 (`IPolicyOpinion`, `PoliticsServices.Policies`), added to what its life is
 like and reached an eighth of the way a week, at most 30 points either way
-in all. Effects are given at the default value and scale with the distance
-from `neutral` (twice as strong at most; a choice is felt as given). A
+in all; an airport policy's `residents` effects reach only the homes inside
+the contours, and the others feel its `town` ones. Effects are given at the
+default value and scale with the distance from `neutral` (twice as strong at
+most). A choice scales alike when its `neutral` is another choice than its
+default, so that banning self-driving cars is felt the other way from letting
+them loose (issue #1789), and each choice adds what `residents_by_choice` and
+`town_by_choice` give it. A
 lower speed limit makes streets quieter and safer and commutes a little
 longer; an LTN much quieter and safer and car trips longer; a district tax
 rise is felt in taxes.
@@ -965,6 +1113,8 @@ return {
       stance = { economy = 0, environment = 40, growth = -10, social = 10 },  -- -100 to 100
       residents = { noise = 12, safety = 12, commute = -6 },  -- satisfaction points (-50 to 50) where it holds
       town = { safety = 2 },                                -- what the rest of the town expects, when proposed
+      -- with choices, what each adds of its own, one table for each in their order ({} for nothing):
+      -- residents_by_choice = { {}, { commute = 3, noise = -3 } }, town_by_choice = { {}, { commute = 2 } },
       asset_dates = { "core.europe-vehicles/diesel-bus = never" },  -- city-wide policies only
     },
   },
@@ -1033,7 +1183,7 @@ mod that set voters of its own keeps them. What each field is made from:
 | `PollutionBp` | 1 000, plus air pollution's health penalty at home (15 is 10 000), plus 300 a point of sewage, spills, floods and polluted water |
 | `NoiseBp`, `CrimeBp` | 1 000 (crime 500) plus the quality penalties of traffic noise and crime at home (25 is 10 000); a private security firm takes its share of crime away |
 | `Unemployed` | Members looking for work |
-| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
+| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage, of sales taxes on 60 % of the income, and of the property tax the household pays on its home (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
 
 All of these are the whole-number penalties the households' own month
 uses, read on the main thread in household id order, so every machine
@@ -1046,9 +1196,11 @@ a save made before it held the stand-in's invented households, whose ids
 would pass for real ones, so their opinions are dropped on load and the
 households form theirs afresh the next day.
 
-Not yet: property tax on owner-occupied homes is not charged by the economy
-(`HomeAssessedValueCents` is 0), so it is not in the households' taxes;
-nationality (foreign residents' votes) is not modelled; households on a
+The property tax a household pays on its home is in its taxes (issue
+#1781): an owner's whole tax at its district's rate, and what the ruleset
+leaves to a tenant. What a landlord pays is not a resident's.
+
+Not yet: nationality (foreign residents' votes) is not modelled; households on a
 governed neighbour's land vote with the city (the people model does not
 look at territory).
 
@@ -1066,7 +1218,7 @@ proposals:
 | `SetFeeCommand` | `fees` | mayor | assembleia | conseil municipal |
 | `SetTransitFaresCommand` (public transport fares and fare zones, [TRANSIT.md](TRANSIT.md); refused at once where another level runs the buses or out of range) | `fees` | mayor | assembleia | conseil municipal |
 | `SetBudgetSharesCommand` (budget shares per department, [ECONOMY.md](ECONOMY.md); stopping the shares is not put to a vote) | `budget` | assembly | assembleia | conseil municipal |
-| `TakeLoanCommand` | `loan` (by the amount borrowed) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
+| `TakeLoanCommand` | `loan` (by the amount, with what was borrowed over the last twelve months) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
 | `AddBusLineCommand` (bus, tram and train lines), `AddThroughLineCommand` (railway lines through the map) | `transit_line` | mayor | câmara | maire |
 | `PlaceServiceBuildingCommand`, `PlaceUtilityFacilityCommand` (what the city pays; not contested projects, issue #323, `PublicWorks`) | `works` (by the cost) | mayor up to 5 000 000, then the assembly | presidente up to 149 639,37, then the câmara | maire up to 216 000, then the conseil municipal |
 | `AppointCommand`, `DismissCommand` (offices that need a vote, [GOVERNANCE.md](GOVERNANCE.md)) | `office_appointment`, `office_dismissal` | mayor | mayor | conseil municipal |
@@ -1074,7 +1226,8 @@ proposals:
 | `RequestExtractionPermitCommand` (an environmental permit for a quarry, clay pit, mine, oil and gas field or geothermal wells, issue #136, `ExtractionPermits.Request`; always contested, so a challenge window follows approval; see [GEOLOGY.md](GEOLOGY.md#environmental-permits)) | `environmental_permit` | assembly, 30 days' consultation | câmara, 30 days' consultation, the state's opinion | state, 30 days' consultation |
 
 Where the mayor decides alone the command is carried out at once. Otherwise
-it becomes a proposal (the command's `Proposed` is set) and its approved
+it becomes a proposal (the command's `Proposed` is set, unless it waits:
+"A proposal that was turned down") and its approved
 copy (`AsApproved()`) is carried out when enacted. A loan or fee the rules
 would refuse anyway (over the debt limit, outside the fee's range) is
 refused at once instead of being proposed; a loan is checked against the
@@ -1107,10 +1260,13 @@ tenants stay, paying their new landlord. Planning's permission
 
 **Saved games.** The `politics` section (`Scripting/PoliticsSaveSection.cs`)
 writes the whole state with `PoliticsWorld.Write`: parties, seats, the
-coalition, proposals, promises, elections, the news and every household's
-opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
-game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
-ruleset. Bytes that cannot be read start politics afresh
+coalition (from version 19 with each partner's warning, department and office,
+and when parties left the player's government), proposals (from version 19 with
+what they are about), promises, elections, the
+news and every household's opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
+start of the game's first tick, when `ApplyCommandsSystem` has `PoliticsSystem` rebuild politics under the loaded
+ruleset (`PoliticsSession.StartBeforeCommands`), and then the government: before the commands and before the
+economy, so a month or a quarter that ends on that tick ends as in the game it was saved from. Bytes that cannot be read start politics afresh
 (`PoliticsSession.LoadError`), and the player is told once, by a politics
 toast, "Politics started afresh", with the reason on mouse-over
 (`PoliticsSession.TakeLoadNotice`, issue #1095).
@@ -1123,8 +1279,8 @@ back by the static method marked `[ProposalPayloadReader("transport.line")]`
 theirs) or one registered with `ProposalPayloads.Register`. The player's
 commands are: `rules.tax_rate`, `economy.loan`, `economy.fee`,
 `transport.line`, `governance.appoint`, `governance.dismiss`,
-`governance.resign`, `governance.delegate`, `geology.extraction_permit` and `politics.agreement`. Any other payload is not
-saved, and one whose reader is gone (a mod was removed) loads as null with a
+`governance.resign`, `governance.delegate`, `geology.extraction_permit`, `politics.agreement`, `services.extension` and
+`utilities.solar_plant`. Any other payload is not saved, and one whose reader is gone (a mod was removed) loads as null with a
 warning (`PoliticsWorld.LoadWarnings`, posted to the timeline). When enacted,
 `PoliticsSystem` carries out the payload if there is one, and only
 otherwise the `Effect` (tax rates, loans, fees), never both. So a system

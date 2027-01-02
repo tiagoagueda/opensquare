@@ -77,6 +77,10 @@ namespace OpenSquare.Tests
             public string MayorFrom => "council";
             public int MaxConsecutiveTerms => 0;
             public int TermYears => 4;
+            public bool GovernmentSetsTransfers => m_Simple.GovernmentSetsTransfers;
+            public int ReferendumMinTurnoutBp => m_Simple.ReferendumMinTurnoutBp;
+            public int RetryMonths => m_Simple.RetryMonths;
+            public int ReferendumRetryMonths => m_Simple.ReferendumRetryMonths;
             public IReadOnlyList<TaxView> MunicipalTaxes => Array.Empty<TaxView>();
             public IReadOnlyList<string> ContestedProjects => m_Simple.ContestedProjects;
             public CalendarDate NextElection(CalendarDate from, int gameStartYear) => m_Simple.NextElection(from, gameStartYear);
@@ -345,9 +349,9 @@ namespace OpenSquare.Tests
                 government = m.ToArray().Length;
             }
 
-            // Layout 7: the neighbours' block had layout 2 and no names (an int, none here).
-            Assert.That(now[government], Is.EqualTo(3));
-            byte[] old = now.Take(government).Append((byte)2).Concat(now.Skip(government + 1 + sizeof(int))).ToArray();
+            // Layout 7: the neighbours' block had layout 3 and no names (an int, none here).
+            Assert.That(now[government], Is.EqualTo(4));
+            byte[] old = now.Take(government).Append((byte)3).Concat(now.Skip(government + 1 + sizeof(int))).ToArray();
             Load(old);
             Assert.That(GovernanceSession.NeighbourRulesets, Is.Empty);
             Assert.That(GovernanceSession.For(North).Holds(1, "mayor"), Is.True);
@@ -364,7 +368,7 @@ namespace OpenSquare.Tests
                 using (var o = new BinaryWriter(m))
                 {
                     home.Write(o);
-                    o.Write((byte)3);
+                    o.Write((byte)4);
                     names(o);
                 }
 

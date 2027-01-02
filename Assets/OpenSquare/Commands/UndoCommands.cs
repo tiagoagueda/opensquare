@@ -103,6 +103,9 @@ namespace OpenSquare.Commands
         /// <summary>Who sent it: a service building or zoning is undone only by the player who built it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         UndoBuildCommand(UndoKind kind, long builtMs, ulong builtTick, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
             int[] ids = null, float3[] splits = null)
         {
@@ -278,6 +281,17 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // With the wood it felled, the fee and the timber's money (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick, kept));
+            RefundCents += wood;
+            if (Undone == 0 && Reason == null)
+            {
+                Reason = Translations.Mark("Nothing of it is left to undo.");
+            }
+        }
+
+        void TakeAway(EntityManager entityManager, ulong tick, byte[] kept)
+        {
             switch (Kind)
             {
                 case UndoKind.Road:
@@ -303,11 +317,6 @@ namespace OpenSquare.Commands
                     }
 
                     break;
-            }
-
-            if (Undone == 0 && Reason == null)
-            {
-                Reason = Translations.Mark("Nothing of it is left to undo.");
             }
         }
 
@@ -356,7 +365,7 @@ namespace OpenSquare.Commands
                 if (!ends.Contains(data.End)) ends.Add(data.End);
                 Undone++;
                 RefundCents += paid;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid, section);
             }
 
             // The roads it split are whole again, where nothing else needs the junction by now (#1604).
@@ -500,7 +509,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget != null && refund > 0)
             {
-                budget.Receive("refund:services", refund);
+                budget.Refund("refund:services", refund, ProjectTags.ForService(type.CategoryId));
                 RefundCents = refund;
             }
         }

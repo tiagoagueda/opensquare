@@ -70,6 +70,7 @@ Case studies the format was checked against: a player's copy, station presets, a
   "packages": {"core.landmarks-portugal": "1.4.0"},
   "datum": "sea",
   "keeper": "state",
+  "concession": { … },
   "former_ids": [],
 
   "landmark": { … },
@@ -93,6 +94,7 @@ Case studies the format was checked against: a player's copy, station presets, a
 - `category` names the menu the blueprint shows in, beside the assets of its kind, with the custom mark where it is not shipped.
 - `"offered": false` marks a module that is only for including (bus bays, one lock), or a landmark whose asset already has its tile (#1656): it gets no tile of its own.
 - `keeper` names the kind of actor that keeps it (section 9). Left out: whoever puts it down.
+- `concession` says the keeper hands its running to a company for a term (section 9.1). Left out: the keeper runs it.
 
 ### 4.1 `landmark`
 
@@ -225,7 +227,7 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 - Several patches: the height of every `level` pad and the shift of every `shape` are read first, from the ground as it is before any of them. Then they are made in the file's order, a later one over an earlier one.
 - On a real map a `shape` patch is shifted up or down to fit the ground along its outline before blending, unless `"absolute": true`. The map's heights come from 30 m data and will not match a survey.
 - An `absolute` shape above the sea is the real hill, so its ground is solid rock (the map layer `geology-rock`, docs/GEOLOGY.md), not made ground: loose fill that steep would give way in the first hours of a game with disasters on.
-- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (Tunnels are not looked at yet; terraforming does not either.) In a new game no landmark goes missing for this: where its ground is refused, it stands on the ground as it lies, and the log says so.
+- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (A patch does not look at tunnels yet; the terraforming tools, walls and canals do, #1808.) In a new game no landmark goes missing for this: where its ground is refused, it stands on the ground as it lies, and the log says so.
 - A patch is written in one go, past the terraformer's 5 m step. It is priced as terraforming, and free when a new real map places it.
 - The ground is a height field: no vertical faces. Terrace walls are units or `walls` at the steps.
 - A blueprint without a real place that carries ground (a copied cutting or mound) may be put down anywhere.
@@ -644,7 +646,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 
 ### 8.8 Undo, removal and money
 
-- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.)
+- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.) Not built for the ground yet: undo leaves it as the blueprint made it (#1657).
 - **Removal** later leaves the ground and filled reservoirs as they are, and fills canals in at a price.
 - **Refunds** follow every tool's rule: only what was paid for a piece, and only within the undo minute. Later a removed piece costs its demolition. Nothing comes back for pieces a new real-map game placed free, or the editor.
 - **A real landmark is not undone.** Built, it goes only as a landmark goes: removed for a price when public opinion agrees (section 9, #1662). A plain blueprint is put down as often as wanted, moved for a price, damaged and removed as its pieces are.
@@ -667,6 +669,31 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 - **The file** is another matter: only its package changes a blueprint file. A player may save what stands as a blueprint of their own.
 
 **New** on the governance side: a company holding a placed thing (ownership is by fixed keys today), a saved granter, and a company as an approver.
+
+### 9.1 A concession in the file
+
+A blueprint may say that its keeper does not run it: a company does, for a term (#1680). The keeper stays the owner. First case: the Third Tagus Crossing, the state's, its revenue and maintenance a private company's for 50 years.
+
+```json
+"keeper": "state",
+"concession": {
+  "years": 50,
+  "revenue": ["tolls", "track_charges"],
+  "upkeep": true,
+  "build_share": 0.5
+}
+```
+
+- **`years`**: the term, 1 to 99, counted from the day the blueprint is built. In a new game that places it already built, from its `since`; a term that has run out by the game's start leaves it with its keeper.
+- **`revenue`**: what the company takes while the term runs, one or more of `tolls` (a toll from every vehicle on the road decks of its units), `track_charges` (a charge from every train on their rail decks) and `tickets` (the visitors' tickets of its `attraction`). What is not listed stays with whoever has it today.
+- **`upkeep`**: the company pays the upkeep of the whole and its repairs after damage. Left out: true. With `false` the keeper goes on paying them.
+- **`build_share`**: the part of `build_price_eur` the company pays when the blueprint is built, 0 to 1. Left out: 0, the keeper pays it all. The keeper pays the rest, by the rules of section 8.2. An upgrade or a later stage built during the term is shared the same way.
+- **The company is chosen by bids**, as utility and facility concessions are: when the keeper approves the building, companies bid and the keeper takes one. The file names no company. With no bid the keeper builds and runs it.
+- **The end.** When the term runs out, the running and the revenue go back to the keeper. A company that goes bust gives it back at once (section 9). Removing the blueprint or buying the concession out early compensates the company for the years left, as ending a utility concession early does.
+- **Who decides.** The keeper alone still decides what concerns the whole. The company sets what it charges within what the keeper's contract allows.
+- **Not a required feature.** `concession` is not listed in `requires`: a game that does not know it builds the blueprint with its keeper paying and running everything.
+
+Not built yet: this section is the file's side. The contract in the game is #1680.
 
 ## 10. Who may ship what
 
@@ -751,7 +778,7 @@ Beyond reading and writing the format:
 | Placing | a unit's height; the mark on every entity made from a blueprint; all-or-nothing placing with one price; undo for ground, water and tunnels |
 | Scripts | layout queries in the plugin interface; a layout reader with the format's limits; the airport layout as a library with named parts |
 | Real maps | claims and connectors in the import; adoption of the map's water; the list with switches on the real-place tab |
-| Governance | a keeper per placed thing, for companies too; granters; a company as approver; the permission for acting on a whole |
+| Governance | a keeper per placed thing, for companies too; granters; a company as approver; the permission for acting on a whole; a concession over a placed blueprint (#1680): bids, the term, tolls and track charges paid to a company, its upkeep, its share of the building, the end of the term |
 | Water (#1591) | given canal levels, named sources, aqueducts and canal tunnels, lock lanes and large chambers, saving basins, tidal locks, lifts, basins as built things, dredged channels, breakwaters, enclosure walls |
 | Underground | caverns with given sizes, passages and shafts given by a file |
 | Surfaces (#701) | areas drawn by the player and carried by blueprints |
@@ -842,6 +869,11 @@ All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 | 61 | A landmark stands in for another only while its own dates say it stands: a package's version dated 2030 takes the shipped one's place from 2030, in new games, in the dock and in what is proposed |
 | 62 | Where the one it stands in for already stands, it is proposed as an upgrade and built over it in place by its owner; nothing is replaced by itself when the date comes |
 | 63 | The upgrade costs the file's own `upgrade_price_eur`; without it, the whole build price |
+| 64 | A blueprint's keeper may hand its running to a company for a term: the file's `concession`, with the term in years. The keeper stays the owner (25 Dec 2026, #1680) |
+| 65 | The company takes the revenue the file lists: road tolls, track charges, visitors' tickets. It pays the upkeep and the repairs |
+| 66 | Building may be shared: the company pays the file's `build_share` of the build price, the keeper the rest |
+| 67 | The company is chosen by bids and the keeper picks; the file names none |
+| 68 | The concession is recorded in the standard and in the files first; the game's contract is built after #1674 |
 | 70 | A landmark that changed over time is one blueprint a stage; each names all the stages before it under `stands_in_for` and gives its upgrade price (#1667) |
 | 71 | The state a fire or a war left (`loss`) stands in new games of its time and is offered to nobody |
 | 72 | One that still stands in a city past the date it was destroyed is built over by the next stage from that one's date |

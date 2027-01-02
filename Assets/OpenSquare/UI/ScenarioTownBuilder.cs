@@ -639,7 +639,7 @@ namespace OpenSquare.UI
         /// its plan, its map and the road to the outside's town end. Grids are
         /// turned to face the river where the town has one.
         /// </summary>
-        sealed class TownLayout
+        internal sealed class TownLayout
         {
             readonly ScenarioTownPlan m_Plan;
             readonly TerrainMap m_Map;
@@ -676,7 +676,7 @@ namespace OpenSquare.UI
                 m_Anchor = anchor;
                 Centre = anchor;
                 float halfMain = plan.Columns * plan.BlockSize * 0.5f;
-                if (plan.Twist == TownTwist.OneBridge || plan.Twist == TownTwist.Flood)
+                if (plan.Twist == TownTwist.OneBridge || plan.Twist == TownTwist.Flood || plan.Twist == TownTwist.Riverside)
                 {
                     // The grid faces the nearest water: its first side runs towards the river.
                     float2 water = NearestWater(anchor.xz, 3000f) ?? anchor.xz + new float2(halfMain + 400f, 0f);
@@ -700,7 +700,7 @@ namespace OpenSquare.UI
                     SecondCentre = anchor + new float3(halfMain + halfWorks + 60f, 0f, 0f);
                 }
 
-                if (!fixedPlace && (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks))
+                if (!fixedPlace && (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks || plan.Twist == TownTwist.Riverside))
                 {
                     // A grid on the outside road's end may reach into a bend of the river, and a street
                     // over water is refused whole (#1170): move the grids clear of it, the road led on to them.
@@ -735,7 +735,15 @@ namespace OpenSquare.UI
                 m_SecondBlocks = ScenarioTowns.Blocks(plan, false);
             }
 
-            StreetGrid Main => new StreetGrid(Centre.x, Centre.z, Angle, m_Plan.Columns, m_Plan.Rows, m_Plan.BlockSize);
+            /// <summary>The layout of a town already built, worked out again from its generated map; null when the map is not one or has no road out.</summary>
+            public static TownLayout OfPlan(ScenarioTownPlan plan, TerrainMap map)
+            {
+                if (!(map?.Source is ProceduralHeightSource source)) return null;
+                OutsideRoadPlan road = OutsideRoadPlan.Find(map.Definition.Width, map.Definition.Length, MapCreation.GroundForRoad(source, map.Definition));
+                return road == null ? null : new TownLayout(plan, map, new float3((float)road.Points[0].X, 0f, (float)road.Points[0].Z));
+            }
+
+            public StreetGrid Main => new StreetGrid(Centre.x, Centre.z, Angle, m_Plan.Columns, m_Plan.Rows, m_Plan.BlockSize);
 
             StreetGrid Second => new StreetGrid(SecondCentre.x, SecondCentre.z, m_Plan.Twist == TownTwist.OneBridge ? Angle : 0f,
                 m_Plan.SecondColumns, m_Plan.SecondRows, m_Plan.SecondBlockSize);
@@ -768,7 +776,8 @@ namespace OpenSquare.UI
             /// <summary>Service buildings: type, place and yaw, at the middle of blocks by the town's centre, facing a street.</summary>
             public IEnumerable<(string type, float2 at, float yaw)> Services()
             {
-                var wanted = new List<(string id, string category)> { ("education.primary", "education.primary"), ("health.centre", "health"), ("police.station", "police") };
+                var wanted = new List<(string id, string category)> { ("education.primary", "education.primary"), ("health.centre", "health") };
+                if (m_Plan.Police) wanted.Add(("police.station", "police"));
                 if (m_Plan.FullServices)
                 {
                     wanted.Add(("education.secondary", "education.secondary"));
@@ -802,13 +811,6 @@ namespace OpenSquare.UI
             public IEnumerable<ISimCommand> Zones()
             {
                 Ruleset rules = Rules.Current;
-                string dense = ZoneOf(rules, LandUseGroup.Residential, denser: true);
-                string houses = ZoneOf(rules, LandUseGroup.Residential, denser: false);
-                string centre = ZoneOf(rules, LandUseGroup.Mixed, denser: true) ?? ZoneOf(rules, LandUseGroup.Commercial, denser: true);
-                string shops = ZoneOf(rules, LandUseGroup.Commercial, denser: true);
-                string workshops = IndustryOf(rules, heavy: false);
-                string works = IndustryOf(rules, heavy: true);
-
                 foreach ((StreetGrid grid, bool main) in Grids())
                 {
                     // The plan first: homes over the whole grid, then other uses where they go.
@@ -821,16 +823,7 @@ namespace OpenSquare.UI
                     {
                         for (int r = 0; r < grid.Rows; r++)
                         {
-                            string zone = kinds[c, r] switch
-                            {
-                                TownBlock.Service => null,
-                                TownBlock.Works => works,
-                                TownBlock.Centre => centre ?? dense ?? houses,
-                                TownBlock.Shops => shops ?? centre ?? dense,
-                                TownBlock.Workshops => workshops ?? houses ?? dense,
-                                TownBlock.Dense => dense ?? houses,
-                                _ => houses ?? dense,
-                            };
+                            string zone = ZoneFor(rules, kinds[c, r]);
                             if (zone == null) continue;
                             float2 at = BlockCentre(grid, c, r);
                             LandUse use = UseOf(rules, zone);
@@ -897,12 +890,30 @@ namespace OpenSquare.UI
                 if (m_Plan.SecondColumns > 0) yield return (Second, false);
             }
 
-            static float2 BlockCentre(in StreetGrid grid, int c, int r)
+            internal static float2 BlockCentre(in StreetGrid grid, int c, int r)
             {
                 float u = (c + 0.5f) * grid.BlockSize - grid.Columns * grid.BlockSize * 0.5f;
                 float v = (r + 0.5f) * grid.BlockDepth - grid.Rows * grid.BlockDepth * 0.5f;
                 float cos = math.cos(grid.Angle), sin = math.sin(grid.Angle);
                 return new float2(grid.CentreX + u * cos - v * sin, grid.CentreZ + u * sin + v * cos);
+            }
+
+            /// <summary>The ruleset's zone for a block, or null for one kept free of zones.</summary>
+            internal static string ZoneFor(Ruleset rules, TownBlock kind)
+            {
+                string dense = ZoneOf(rules, LandUseGroup.Residential, denser: true);
+                string houses = ZoneOf(rules, LandUseGroup.Residential, denser: false);
+                string centre = ZoneOf(rules, LandUseGroup.Mixed, denser: true) ?? ZoneOf(rules, LandUseGroup.Commercial, denser: true);
+                return kind switch
+                {
+                    TownBlock.Service => null,
+                    TownBlock.Works => IndustryOf(rules, heavy: true),
+                    TownBlock.Centre => centre ?? dense ?? houses,
+                    TownBlock.Shops => ZoneOf(rules, LandUseGroup.Commercial, denser: true) ?? centre ?? dense,
+                    TownBlock.Workshops => IndustryOf(rules, heavy: false) ?? houses ?? dense,
+                    TownBlock.Dense => dense ?? houses,
+                    _ => houses ?? dense,
+                };
             }
 
             /// <summary>A zone of the group: the densest or the least dense by floor area.</summary>
@@ -927,7 +938,7 @@ namespace OpenSquare.UI
             }
 
             /// <summary>The land use a zone stands on in the plan.</summary>
-            static LandUse UseOf(Ruleset rules, string zone)
+            internal static LandUse UseOf(Ruleset rules, string zone)
             {
                 LandUseClass c = rules?.LandUse(zone);
                 if (c?.Rules != null && c.Rules.PlanClasses.Length > 0) return c.Rules.PlanClasses[0];

@@ -485,7 +485,13 @@ namespace OpenSquare.UI
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
                 view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) * (long)real / 1000.0)),
-                    train == null || RailFreight.Find(train.Id) != null
+                    line.Leg == Core.Freight.WagonloadLeg.Trip
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a freight terminal and a sorting yard", System.Math.Max(0, train.Cars - train.EndCars))
+                    : line.Leg == Core.Freight.WagonloadLeg.Through
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a sorting yard and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars))
+                    : train == null || RailFreight.Find(train.Id) != null
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
@@ -496,10 +502,20 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A row in the vehicle inspector, for a freight train: at a fast game pace one train is drawn for many. {0} is how many real ones it is drawn for, with their goods together.
                     view.Row(IconKind.Freight, Translations.N(real, "Drawn for {0} train", "Drawn for {0} trains", DisplayUnits.Number(real)),
                         // TRANSLATORS: On mouse-over of how many real freight trains the one drawn stands for. The goods come in kinds (such as "Bulk goods"), each in wagons of its own.
-                        Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
+                        line.Wagonload != null ? null : Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
                 }
 
-                if (run.Stock != Core.Freight.StockClass.None)
+                if (train?.WagonGroups != null)
+                {
+                    // Single wagons (#1364): a row for each kind of goods.
+                    foreach (Core.Freight.WagonGroup g in train.WagonGroups)
+                    {
+                        view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(g.Stock)),
+                            // TRANSLATORS: On mouse-over of a kind of goods (such as "Bulk goods") a freight train carries. {0} is how many of its wagons are for them.
+                            Translations.N(g.Wagons, "{0} wagon", "{0} wagons", g.Wagons));
+                    }
+                }
+                else if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
                     view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(run.Stock)),
@@ -573,7 +589,7 @@ namespace OpenSquare.UI
             TrafficFreightCarrier freight = world.GetExistingSystemManaged<TrafficSystem>()?.Freight;
             if (freight == null || !freight.TryOnBoard(spot.Agent.Id, out TrafficFreightCarrier.OnBoard load))
             {
-                DangerousLoadCard.Riding(world, spot.Agent.Id, view);
+                Riding(CarShuttleSystem.Of(world)?.Journeys.LorryOf(spot.Agent.Id), spot.Agent.StandsFor, view);
                 return;
             }
 
@@ -590,15 +606,13 @@ namespace OpenSquare.UI
 
             if (good != null) goods = Translations.T(good.Name);
 
-            long real = load.Load.StandsFor;
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
-            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * real / 1000.0));
-            // At a fast pace one lorry at a freight yard is drawn for several (#1694).
-            // TRANSLATORS: On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
-            if (real > 1) takes += "\n" + Translations.N(real, "Drawn for {0} vehicle", "Drawn for {0} vehicles", DisplayUnits.Number(real));
+            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * load.Load.StandsFor / 1000.0));
+            // At a fast pace one is drawn for several (#1694). One of a freight yard has the goods of them all, any other its own.
+            if (VehicleFacts.DrawnFor(VehicleFacts.Real(spot.Agent.StandsFor, load.Load)) is string several) takes += "\n" + several;
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)), takes);
-            DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
+            DangerousLoadCard.Delivery(good, VehicleFacts.OnOneKg(load.Load), view);
 
             Firm firm = null;
             if (economy != null && load.ToFirm >= 0)
@@ -622,6 +636,15 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Export, Translations.T("Leaving the map: for a buyer outside the city"));
             }
+        }
+
+        /// <summary>A lorry on its way to or from a train that carries lorries: its own load, and for how many it is drawn (#1694).</summary>
+        static void Riding(ShuttleJourney lorry, int standsFor, InspectView view)
+        {
+            if (lorry?.Good == null || lorry.OwnKg <= 0) return;
+            view.Section(IconKind.Freight, Translations.T("Delivery"));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", Translations.T(lorry.Good.Name), DisplayUnits.Mass(lorry.OwnKg / 1000.0)), VehicleFacts.DrawnFor(standsFor));
+            DangerousLoadCard.Delivery(lorry.Good, lorry.OwnKg, view);
         }
 
         /// <summary>A car: its parking where it goes, and an electric car's battery.</summary>

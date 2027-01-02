@@ -22,15 +22,30 @@ namespace OpenSquare.Tests
             return (int)bytes.Length + Legacy(w);
         }
 
-        /// <summary>The version 17 block alone, the last one.</summary>
+        /// <summary>The version 17 block and all after it (<see cref="Version19"/>).</summary>
         internal static int Legacy(PoliticsWorld w)
         {
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteLegacy(o);
             o.Flush();
-            return (int)bytes.Length;
+            return (int)bytes.Length + Version19(w);
         }
+
+        /// <summary>The version 19 blocks, the last ones: this budget year's state transfers and the year (#1794), who asked (#1796), the coalition's (#1790) and what proposals are about (#1789).</summary>
+        internal static int Version19(PoliticsWorld w)
+        {
+            using var bytes = new MemoryStream();
+            using var o = new BinaryWriter(bytes);
+            w.WriteIssuers(o);
+            w.WriteCoalition(o);
+            w.WriteMatters(o);
+            o.Flush();
+            return 4 + 4 + (int)bytes.Length;
+        }
+
+        /// <summary>An upgraded save's version 19 blocks, all zeros: no factor or year, nobody else asked, no partners, nobody who left, no proposal that says what it is about.</summary>
+        internal const int EmptyVersion19 = 4 + 4 + 4 * 4;
     }
 
     /// <summary>Interest groups (issue #756): who belongs, what they ask, their mood, the sides they take and whom they endorse.</summary>
@@ -294,16 +309,21 @@ namespace OpenSquare.Tests
             {
                 Kind = Decisions.TaxRate, Title = "Raise it a little", SponsorParty = w.PlayerPartyId, Stance = new Ideology(-30, 0, 0, 0), CityImpactBp = city,
             });
-            // Whatever the views, the parties weigh the groups by the share of the town they moved.
+            // Whatever the views, a party weighs those against by the share of its voters, and of the town, that they are.
+            long electors = w.Electorate.Electors;
             fee.CityFor = 0;
             fee.CityAgainst = 100;
-            fee.GroupsAgainst = 100;
-            w.PartyVote(w.Parties[1], fee, out PartyBallot moved);
-            Assert.That(moved.Voters, Is.EqualTo((int)(-100 * 100 / w.Electorate.Electors)));
-            Assert.That(moved.Voters, Is.GreaterThan(-20));
-            fee.GroupsAgainst = 0;
-            w.PartyVote(w.Parties[1], fee, out PartyBallot own);
-            Assert.That(own.Voters, Is.EqualTo(-100), "their own view counts as it always did");
+            fee.VotersOf = new long[w.Parties.Count];
+            fee.VotersFor = new long[w.Parties.Count];
+            fee.VotersAgainst = new long[w.Parties.Count];
+            fee.VotersOf[1] = electors;
+            fee.VotersAgainst[1] = 100;
+            w.PartyVote(w.Parties[1], fee, out PartyBallot few);
+            Assert.That(few.Voters, Is.EqualTo((int)(-100 * 100 / electors)));
+            Assert.That(few.Voters, Is.GreaterThan(-20));
+            fee.VotersAgainst[1] = electors;
+            w.PartyVote(w.Parties[1], fee, out PartyBallot all);
+            Assert.That(all.Voters, Is.InRange(-100, -75), "all of its own voters against it");
         }
 
         [Test]
@@ -436,7 +456,7 @@ namespace OpenSquare.Tests
             PoliticsWorld old = Load(v15, Services(new City(), new Places()), 15);
             Assert.That(old.Groups, Is.Empty);
             // As the save section upgrades it.
-            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656)
+            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1 + PoliticsSaveBytes.EmptyVersion19]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656) and no partners (#1790)
             Assert.That(upgraded.Groups, Is.Empty);
             RunDays(upgraded, 1);
             Assert.That(upgraded.Groups.Count, Is.EqualTo(a.Groups.Count));

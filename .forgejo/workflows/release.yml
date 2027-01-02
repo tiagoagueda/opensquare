@@ -3,8 +3,9 @@
 # notes from the issues closed since the previous v* tag, and publishes:
 # a GitHub Release on the mirror with the zip, then a Forgejo release with the
 # same notes and a link to the zip on GitHub. A tag with a suffix (-alpha,
-# -beta.2) is a normal release too, so GitHub's releases/latest finds it; only
-# a manual run with "prerelease" ticked publishes a pre-release.
+# -beta.2) is a normal release too, so GitHub's releases/latest finds it; a
+# release candidate (-rc.1) and a manual run with "prerelease" ticked publish
+# a pre-release.
 #
 # Started by hand (Actions > Release > Run workflow) it is a dry run unless
 # "dry run" is unticked on a tag: it builds and writes the notes, uploads both
@@ -27,7 +28,10 @@
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
 #   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
 #   sha256sum line per archive), which the game's self-upgrade checks a
-#   download against (issue #869).
+#   download against (issue #869). Then it waits, the release still a draft,
+#   for the maintainer's signature of each archive (Tools/ci/release_sign.py,
+#   issue #2050); without them it stops and publishes nothing. The signing key
+#   is on no server and must never become a secret here.
 #
 # Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
 # and write on the mirror only. The Forgejo release uses the workflow's own
@@ -123,14 +127,17 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
+          # SERVER is the runner's own address for Forgejo, for the API; the
+          # links in the notes use the public one (issue #2107).
           SERVER: ${{ github.server_url }}
+          PUBLIC_SERVER: https://source.tiagoagueda.com
           REPOSITORY: ${{ github.repository }}
           # Read only: the issues of this repository.
           FORGEJO_TOKEN: ${{ github.token }}
         run: |
           mkdir -p notes
           python3 Tools/ci/release_notes.py notes --tag "$TAG" --version "$VERSION" \
-            --server "$SERVER" --repo "$REPOSITORY" --out notes/release-notes.md
+            --server "$SERVER" --public-server "$PUBLIC_SERVER" --repo "$REPOSITORY" --out notes/release-notes.md
           cat notes/release-notes.md
       - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
@@ -442,8 +449,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    # Mostly waiting for the push mirror and uploading the zip to GitHub.
-    timeout-minutes: 90
+    # Mostly waiting for the push mirror, uploading the archives to GitHub and waiting for their signatures.
+    timeout-minutes: 150
     steps:
       - name: Install Python
         run: |
@@ -470,13 +477,14 @@ jobs:
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
           SHA: ${{ needs.plan.outputs.commit }}
           SERVER: ${{ github.server_url }}
+          PUBLIC_SERVER: https://source.tiagoagueda.com
           REPOSITORY: ${{ github.repository }}
           GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN || github.token }}
         run: |
           python3 Tools/ci/release_publish.py --tag "$TAG" --version "$VERSION" \
             --zip "release/$ZIP" --asset "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" --notes notes/release-notes.md --sha "$SHA" \
-            --prerelease "$PRERELEASE" --server "$SERVER" --repo "$REPOSITORY"
+            --prerelease "$PRERELEASE" --server "$SERVER" --public-server "$PUBLIC_SERVER" --repo "$REPOSITORY"
 
   # The itch.io page (issue #858; docs/ITCH.md). Runs after the GitHub and Forgejo releases are out, so
   # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
@@ -488,7 +496,8 @@ jobs:
   itch:
     name: Upload to itch.io
     needs: [plan, publish]
-    if: needs.plan.outputs.publish == 'true'
+    # Not a pre-release: a release candidate is not offered to players, and itch.io's channels have no such mark.
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e

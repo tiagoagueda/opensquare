@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Reads a fiscal file: a list of profiles (format in <c>core.economy/economy/fiscal.lua</c>).</summary>
         public static List<FiscalProfile> ReadFiscal(object root, string where)
         {
+            if (root is IDictionary<string, object> empty && empty.Count == 0) return new List<FiscalProfile>(); // Lua's {} (#2102)
             if (!(root is IList<object> list)) throw new ContentException($"{where}: a fiscal file returns a list of profiles");
             var profiles = new List<FiscalProfile>();
             for (int n = 0; n < list.Count; n++)
@@ -115,6 +116,7 @@ namespace OpenSquare.Core.Economy
                         DeadlineMonths = (int)g.Fixed("deadline_months", 1, 36, 1, 240),
                         Requires = g.String("requires"),
                         MinPopulation = (int)g.Fixed("min_population", 1, 0, 0, 100_000_000),
+                        AgainAfterYears = (int)g.Fixed("again_after_years", 1, 5, 0, 1_000),
                     });
                 }
 
@@ -354,7 +356,10 @@ namespace OpenSquare.Core.Economy
             if (table == null) return;
             foreach (string key in table.Keys)
             {
-                into.Add(new GoodRate(catalog.GoodIndex(key, table.Where), table.Fixed(key, 1000, 0, 0, 1_000_000_000L)));
+                long micro = table.Fixed(key, 1_000_000, 0, 0, 1_000_000_000_000L);
+                if (micro == 0 && table.IsMoreThanZero(key))
+                    throw new ContentException($"{table.Where}: '{key}' is too small (at least 0.000001 a worker a day)");
+                into.Add(GoodRate.FromMicro(catalog.GoodIndex(key, table.Where), micro));
             }
 
             // Lua tables have no order; the simulation needs one.
@@ -364,6 +369,7 @@ namespace OpenSquare.Core.Economy
         static IEnumerable<Table> List(IDictionary<string, object> root, string key, string where)
         {
             if (!root.TryGetValue(key, out object v) || v == null) yield break;
+            if (v is IDictionary<string, object> empty && empty.Count == 0) yield break; // Lua's {} (#2102)
             if (!(v is IList<object> list)) throw new ContentException($"{where}: '{key}' must be a list of tables");
             for (int n = 0; n < list.Count; n++)
             {
@@ -411,6 +417,9 @@ namespace OpenSquare.Core.Economy
                     throw new ContentException($"{Where}: '{key}' must be from {min / (double)scale} to {max / (double)scale}");
                 return (long)scaled;
             }
+
+            /// <summary>Whether a number is there and over zero, however small.</summary>
+            public bool IsMoreThanZero(string key) => m_Data.TryGetValue(key, out object v) && v is double d && d > 0;
 
             public T Enum<T>(string key, T fallback) where T : struct
             {

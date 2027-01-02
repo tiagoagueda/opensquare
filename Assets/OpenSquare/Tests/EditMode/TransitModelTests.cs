@@ -433,6 +433,14 @@ namespace OpenSquare.Tests
             Assert.That(kerb.Book(110, 50, out ulong w3, out bool dp), Is.EqualTo(160));
             Assert.That(dp, Is.True, "the loading zone is taken: it double-parks");
             Assert.That(w3, Is.EqualTo(0));
+
+            BaySchedule open = BaySchedule.Open(BayKind.Dock);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.That(open.Book(100, 50, out ulong w, out bool d, out BayBooking booking), Is.EqualTo(150), "room for all (#2119)");
+                Assert.That((w, d), Is.EqualTo((0UL, false)));
+                Assert.That(open.Cancel(booking), Is.False, "nothing to give back");
+            }
         }
 
         /// <summary>

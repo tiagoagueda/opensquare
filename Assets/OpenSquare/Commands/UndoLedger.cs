@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
         public int Kept;
     }
 
-    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552; what moving the lines in a building's way cost, #1688): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
+    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552; what moving the lines in a building's way cost, #1688; what relaying for a canal lock cost, #1808): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
     [InternalBufferCapacity(0)]
     public struct UndoKeptByte : IBufferElementData
     {
@@ -72,10 +72,10 @@ namespace OpenSquare.Commands
                     if (stop.Remake != null) Keep(em, issuer, clock.Tick, stop.Remake, stop.Drawing);
                     return;
                 case RemoveWallCommand wall:
-                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake);
+                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake, wall.Stood);
                     return;
                 case RemoveCanalCommand canal:
-                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake);
+                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake, canal.Stood);
                     return;
                 case RemoveLoadingPlaceCommand place:
                     if (place.Remake != null) Keep(em, issuer, clock.Tick, place.Remake);
@@ -101,11 +101,12 @@ namespace OpenSquare.Commands
             }
 
             Core.Undo.UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
-            byte[] paid = command switch // what moving pipes and cables cost, by building (#1688)
+            byte[] paid = command switch // what moving pipes and cables cost, by building (#1688); what a lock's relaying did (#1808)
             {
                 PlaceAssetsCommand props => WriteCents(props.LinesPaid),
                 PlaceServiceBuildingCommand service when service.LineCents > 0 => WriteCents(new[] { (service.Placed, service.LineCents) }),
                 MovePlacedAssetCommand move when move.LineCents > 0 => WriteCents(new[] { (move.Id, move.LineCents) }),
+                PlaceCanalLockCommand canalLock when canalLock.RelayCents > 0 => WriteCents(new[] { (0, canalLock.RelayCents) }),
                 _ => null,
             };
             if (entry != null && (paid != null || NeedsProof(entry.Inverse))) Keep(em, issuer, clock.Tick, entry.Inverse, paid);
@@ -142,6 +143,9 @@ namespace OpenSquare.Commands
 
             return cents;
         }
+
+        /// <summary>What relaying roads and poles cost as a canal lock was placed (issue #1808), from the bytes kept with its undo; 0 for none, or an undo from before.</summary>
+        internal static long LockRelay(byte[] kept) => CentsFor(kept, new[] { 0 });
 
         /// <summary>Whether an undo applies only with a proof: those with no stamp on what they take back to go by.</summary>
         public static bool NeedsProof(ISimCommand undo) =>

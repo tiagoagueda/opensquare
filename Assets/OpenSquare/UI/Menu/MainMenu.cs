@@ -413,6 +413,7 @@ namespace OpenSquare.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && m_Page != Page.Home && !GameConsole.OwnsKeyboard && !ToolCoordinator.TextInputActive)
             {
+                if (m_NewGamePage != null && m_NewGamePage.ClosePicture()) return; // the enlarged map first, then the page (#1822)
                 Show(Page.Home);
             }
         }

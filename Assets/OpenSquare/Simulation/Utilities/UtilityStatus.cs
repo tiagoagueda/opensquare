@@ -62,6 +62,21 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Storm pumps by a pond (issue #571): what it would pump out drains back into the same pond, so it takes nothing from it.</summary>
         public bool PumpsInCircle;
 
+        /// <summary>River intakes and small hydro plants: how many of its kind share its stretch of river, itself included; 0 with no river line in reach (issue #1813).</summary>
+        public int RiverSharers;
+
+        /// <summary>Small hydro plants away from a dam: the head they work across, metres (<see cref="RiverFall"/>).</summary>
+        public float RiverHeadM;
+
+        /// <summary>A power station that needs a dam and has none in reach, so it gives nothing (issue #1813).</summary>
+        public bool WithoutDam;
+
+        /// <summary>A small hydro plant with neither a river nor a dam in reach, so it gives nothing (issue #1813).</summary>
+        public bool WithoutRiver;
+
+        /// <summary>River waterworks with only the sea by them, so they give nothing (issue #1813).</summary>
+        public bool OnSeaWater;
+
         /// <summary>Treatment works: millilitres per second spilled untreated.</summary>
         public long Overflow;
 
@@ -120,6 +135,17 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>Power: what the lines lose carrying it, watts, lower the higher their voltage (<see cref="Core.Utilities.Transmission"/>, issue #249).</summary>
         public long Losses;
+
+        /// <summary>
+        /// The totals under the utilities-everywhere cheat (#2070): every consumer has the service, so nothing that reads them (statistics,
+        /// advisors, the next-goal card) asks for plants the city does without. The capacity stays what was built.
+        /// </summary>
+        public void SupplyAll()
+        {
+            Served = Demand;
+            Ok = Consumers;
+            Problems = NotConnected = 0;
+        }
     }
 
     /// <summary>

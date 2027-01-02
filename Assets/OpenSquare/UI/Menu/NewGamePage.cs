@@ -62,12 +62,16 @@ namespace OpenSquare.UI
         Button m_NameOffer;
         IVisualElementScheduledItem m_NameUpdate;
 
+        // The country of the place searched for, and its box (south, north, west, east): known while the area stays in it (issue #1795).
+        string m_FoundCountry;
+        double[] m_FoundBounds;
+
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
+        string m_GenHazards = Core.Disasters.PlaceHazards.UsualId;
         Image m_Preview;
         IVisualElementScheduledItem m_PreviewUpdate;
-        readonly LatestJob<MapCreation.PreviewImage> m_PreviewJob = new LatestJob<MapCreation.PreviewImage>();
         Texture2D m_PreviewTexture;
 
         // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
@@ -107,6 +111,11 @@ namespace OpenSquare.UI
             m_Setup.CityName = string.Empty; // each game has its own (#626): see ShownCityName
             ResetGoals(); // no modifiers and no end (#654, #658)
             m_PackagesStamp = PackagesStamp();
+            // The size and climate of the last generated map (issue #1822).
+            m_GenWidth = MapCode.CleanSide(m_Settings.LastGeneratedWidth, DefaultGeneratedSide);
+            m_GenLength = MapCode.CleanSide(m_Settings.LastGeneratedLength, DefaultGeneratedSide);
+            if (Core.Sky.ClimateCatalog.Type(m_Settings.LastGeneratedClimate) != null) m_GenClimate = m_Settings.LastGeneratedClimate;
+            if (Core.Disasters.PlaceHazards.Type(m_Settings.LastGeneratedHazards) != null) m_GenHazards = m_Settings.LastGeneratedHazards;
             m_CellSize = MapCreation.CellSizes.Contains(m_Settings.LastCellSize) ? m_Settings.LastCellSize : 8f;
             if (Core.Terrain.Import.GridSpacing.IsRealPlaceChoice(m_Settings.LastCellSize)) m_RealCellSize = m_Settings.LastCellSize;
             m_Source = startSource;
@@ -148,7 +157,11 @@ namespace OpenSquare.UI
             m_NameOffer.name = "newgame.use-free-name";
             m_NameNote.SetShown(false);
             m_NameOffer.SetShown(false);
-            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_Start));
+            // A generated map that makes a poor start (issue #1822).
+            m_MapNote = Ui.Raw(string.Empty, "os-error");
+            m_MapNote.name = "newgame.map-note";
+            m_MapNote.SetShown(false);
+            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_MapNote, m_Start));
 
             m_SourceTabs = Ui.TabView(new List<(Source, string)>
                 {
@@ -175,6 +188,8 @@ namespace OpenSquare.UI
                             BuildExisting(body);
                             break;
                     }
+
+                    m_ShowRules?.Invoke(); // the rules of the map's country (#1795)
                 });
             left.Add(m_SourceTabs);
         }
@@ -228,6 +243,8 @@ namespace OpenSquare.UI
                             // The place's name, numbered if another place has it (issue #1222): the search names it, so it replaces a typed one.
                             m_PlaceBaseName = place.Name.Split(',')[0].Trim();
                             m_NameTyped = false;
+                            m_FoundCountry = place.Country;
+                            m_FoundBounds = place.Bounds;
                             UpdatePlaceName();
                         }, "os-search-result");
                         b.text = place.Name; // the search server's words, plain as Ui.Button makes it (#1051)
@@ -378,6 +395,7 @@ namespace OpenSquare.UI
             }
 
             ShowNameCheck();
+            m_ShowRules?.Invoke(); // a map already built under the name knows its country (#1795)
         }
 
         // True when Start would meet a map of another place under the name: the real place's tab, and no scenario bringing its own map.
@@ -399,6 +417,7 @@ namespace OpenSquare.UI
             m_NameOffer.SetShown(taken);
             m_Start.SetEnabled(!taken);
             m_Start.tooltip = reason;
+            ShowMapNote();
         }
 
         static string NameTakenReason(Core.Terrain.Import.MapReuseCheck check) =>
@@ -445,13 +464,14 @@ namespace OpenSquare.UI
             return row;
         }
 
-        VisualElement CellSizeChooser()
+        VisualElement CellSizeChooser(Action changed)
         {
             var options = MapCreation.CellSizes.Select(s => (s, DisplayUnits.Height(s))).ToList();
             VisualElement chooser = Ui.Segmented(options, () => m_CellSize, v =>
             {
                 m_CellSize = v;
                 m_Settings.LastCellSize = v;
+                changed();
             });
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var row = Ui.Field("Terrain grid", chooser);
@@ -464,6 +484,7 @@ namespace OpenSquare.UI
 
         void BuildGenerated(VisualElement body)
         {
+            m_GeneratedBody = body;
             body.Add(Ui.Text("An invented landscape of hills, valleys, rivers and coast, made from a seed. The same seed always makes the same map.", "os-note"));
             body.Add(Ui.Text("It opens at once, with a main road to the outside world. For a real place, open its tab; the first time, its data takes a few minutes to download.", "os-note"));
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
@@ -475,13 +496,14 @@ namespace OpenSquare.UI
 
             void QueuePreview()
             {
+                HoldDice();
                 m_PreviewUpdate?.Pause();
                 m_PreviewUpdate = body.schedule.Execute(UpdatePreview).StartingIn(250);
             }
 
             width.RegisterValueChangedCallback(e => { m_GenWidth = Mathf.Clamp(e.newValue * unit, 1_000f, MapDefinition.MaxSide); QueuePreview(); });
             length.RegisterValueChangedCallback(e => { m_GenLength = Mathf.Clamp(e.newValue * unit, 1_000f, MapDefinition.MaxSide); QueuePreview(); });
-            seed.RegisterValueChangedCallback(e => { m_Setup.Seed = (uint)e.newValue; ShowCityName(); QueuePreview(); });
+            seed.RegisterValueChangedCallback(e => { StopDice(); m_Setup.Seed = (uint)e.newValue; ShowCityName(); QueuePreview(); });
             BuildCityName(body);
 
             // As Ui.Field, with the unit in the label.
@@ -495,12 +517,8 @@ namespace OpenSquare.UI
             body.Add(Size(Translations.T("Width ({0})", DisplayUnits.DistanceSymbol()), width));
             // TRANSLATORS: A text in the new game page. {0} is the distance symbol
             body.Add(Size(Translations.T("Length ({0})", DisplayUnits.DistanceSymbol()), length));
-            // TRANSLATORS: "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
-            body.Add(Ui.Field("Seed", Ui.Box("os-row").With(seed, Ui.IconButton(IconKind.Dice, "Another seed", () =>
-            {
-                seed.value = UnityEngine.Random.Range(1, int.MaxValue);
-            }))));
-            seed.AddToClassList("os-grow");
+            // TRANSLATORS: "Seed": A label in the new game page, beside the dice icon. Short text: keep the translation short too
+            body.Add(Ui.Field("Seed", SeedRow(seed)));
             // A climate type, named for anyone anywhere (issue #595), with one line on its character under it;
             // the map keeps it (map.json, and climate.json when saved to a folder).
             List<string> types = Core.Sky.ClimateCatalog.Types.Select(t => t.Id).ToList();
@@ -517,55 +535,30 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
+            // Its natural hazards (issue #1819), kept in map.json: a real place has its own.
+            List<string> hazardIds = Core.Disasters.PlaceHazards.Types.Select(t => t.Id).ToList();
+            string HazardName(string id) => Core.Disasters.PlaceHazards.Type(id) is { } t ? Translations.T(t.Name) : id;
+            var hazards = Ui.PlainChoices(new DropdownField(hazardIds, Math.Max(0, hazardIds.IndexOf(m_GenHazards)), HazardName, HazardName) { name = "newgame.hazards" });
+            hazards.RegisterValueChangedCallback(e =>
+            {
+                m_GenHazards = e.newValue;
+                m_ShowHazards?.Invoke();
+            });
+            // TRANSLATORS: The natural hazards (earthquakes, tornadoes, storm surges) of a generated map, on the new-game page. Short text: keep the translation short too
+            body.Add(Ui.Field("Natural hazards", hazards));
             BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
-            body.Add(CellSizeChooser());
+            body.Add(CellSizeChooser(QueuePreview));
             Image preview = m_Preview;
             preview.image = m_PreviewTexture; // the last one, until the new one is ready
             preview.schedule.Execute(() => TakePreview(preview)).Every(50);
+            preview.tooltip = Translations.T("Click to enlarge");
+            preview.RegisterCallback<ClickEvent>(_ => EnlargePreview());
             preview.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 // Leaving the tab or the page: the next visit computes it again.
-                if (preview != m_Preview) return;
-                m_PreviewJob.Cancel();
-                DestroyPreview();
+                if (preview == m_Preview) ForgetPreview();
             });
             UpdatePreview();
-        }
-
-        /// <summary>Asks for the preview of the choices as they are, computed off the main thread (issue #815).</summary>
-        void UpdatePreview()
-        {
-            float width = m_GenWidth, length = m_GenLength;
-            ProceduralSettings ground = GeneratedGround;
-            LandformSet landforms = LandformSet.ForNewMap(ground, m_GenClimate, MenuLandforms(m_Setup.EnabledMods));
-            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel, landforms));
-        }
-
-        void TakePreview(Image preview)
-        {
-            if (preview != m_Preview || !m_PreviewJob.TryTake(out MapCreation.PreviewImage image, out Exception error))
-            {
-                return;
-            }
-
-            if (error != null)
-            {
-                Debug.LogException(error);
-                return;
-            }
-
-            DestroyPreview();
-            m_PreviewTexture = MapCreation.PreviewTexture(image);
-            preview.image = m_PreviewTexture;
-        }
-
-        void DestroyPreview()
-        {
-            if (m_PreviewTexture != null)
-            {
-                DropPicture(m_PreviewTexture);
-                m_PreviewTexture = null;
-            }
         }
 
         // ---------- A generated map's ground (issue #892) ----------
@@ -577,7 +570,7 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
-                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
+                ground.Shape = m_GenShape; // today's: worn by water, with rivers and lakes (#958, #959), laid out by side too
                 if (IslandChosen) GoalModifiers.ApplyIsland(ref ground); // sea on every side (#654)
                 return ground;
             }
@@ -725,6 +718,7 @@ namespace OpenSquare.UI
                 () => ChooseMiddle(m_GenGround.Layout == MapLayout.Sides && m_GenGround.Middle == MiddleKind.Lake ? MiddleKind.Land : MiddleKind.Lake),
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
+            frame.Add(MapFacts());
 
             void Show()
             {
@@ -902,6 +896,9 @@ namespace OpenSquare.UI
         /// <summary>Each ruleset's country, filled as the rulesets are listed (<see cref="FindRulesets"/>).</summary>
         static readonly Dictionary<string, string> s_RulesetCountries = new Dictionary<string, string>();
 
+        /// <summary>The earthquake rules of each ruleset that has any, with its country, filled beside <see cref="s_RulesetCountries"/>.</summary>
+        static readonly Dictionary<string, Core.Disasters.EarthquakeRules> s_RulesetQuakes = new Dictionary<string, Core.Disasters.EarthquakeRules>();
+
         TextField m_CityNameField;
         string m_TypedCityName;
         int m_NameRoll;
@@ -930,8 +927,7 @@ namespace OpenSquare.UI
         {
             string typed = Core.Naming.CityNameCatalog.Clean(m_TypedCityName);
             if (typed.Length > 0) return typed;
-            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId
-                : string.IsNullOrEmpty(m_Setup.RulesetId) ? Rules.DefaultRulesetId : m_Setup.RulesetId;
+            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId : ShownRuleset(out _, out _);
             s_RulesetCountries.TryGetValue(ruleset ?? string.Empty, out string country);
             string[] enabled = m_Setup.EnabledMods ?? new string[0];
             Core.Naming.CityNameCatalog names = s_Listings.Get("city names:" + string.Join("\n", enabled), m_PackagesStamp, () => LoadCityNames(enabled));
@@ -1009,7 +1005,7 @@ namespace OpenSquare.UI
                 item.Add(text);
                 item.RegisterCallback<ClickEvent>(_ =>
                 {
-                    m_SelectedMap = m;
+                    PickMap(m);
                     foreach ((VisualElement e, MapListing l) in items) e.SetSelected(l == m);
                 });
                 items.Add((item, m));
@@ -1018,6 +1014,13 @@ namespace OpenSquare.UI
 
             m_SelectedMap = maps[0];
             items[0].Item1.SetSelected(true);
+        }
+
+        /// <summary>Picks an existing map, as a click on it does; its country's rules show in the list (#1795).</summary>
+        public void PickMap(MapListing map)
+        {
+            m_SelectedMap = map;
+            m_ShowRules?.Invoke();
         }
 
         // ---------- Cheats ----------
@@ -1185,6 +1188,15 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DISASTERS", "os-h3"));
+            // What the chosen place has to fear (issue #1819).
+            Label here = Ui.Raw(string.Empty, "os-note");
+            here.name = "newgame.hazards-here";
+            m_ShowHazards = () =>
+            {
+                here.text = m_Setup.Mode == GameMode.Scenario ? string.Empty : HazardsHere();
+                here.SetShown(here.text.Length > 0);
+            };
+            side.Add(here);
             var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
             var frequencyLabel = Ui.Raw(string.Empty, "os-dim");
             frequencyLabel.AddToClassList("os-slider-value");
@@ -1233,16 +1245,44 @@ namespace OpenSquare.UI
             }
 
             // TRANSLATORS: A text in the new game page. {0} is the default ruleset id
-            var rules = new List<(string, string)> { (string.Empty, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
+            var rules = new List<(string, string)> { (Rules.DefaultRulesetId, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
             rules.AddRange(rulesets.Where(r => r.id != Rules.DefaultRulesetId).Select(r => (r.id, r.name)));
             var dropdown = Ui.PlainChoices(new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
             {
                 name = "ruleset",
             }); // names from packages (#1051)
-            dropdown.RegisterValueChangedCallback(_ => { m_Setup.RulesetId = rules[dropdown.index].Item1; ShowCityName(); });
+            dropdown.RegisterValueChangedCallback(_ =>
+            {
+                if (dropdown.index >= 0 && dropdown.index < rules.Count) ChooseRuleset(rules[dropdown.index].Item1);
+            });
+            List<string> names = dropdown.choices;
+            // TRANSLATORS: The entry picked in the list of rulesets on the new-game page while the map's country is not known yet. Short text: keep the translation short too
+            string byCountry = Translations.T("The country's own rules, if any");
             side.Add(dropdown);
             var imposed = Ui.Raw(string.Empty, "os-note");
+            imposed.name = "ruleset-reason";
             side.Add(imposed);
+            // The ruleset in the list and why it is there: the scenario's, the player's, or that of the map's country (#1795).
+            m_ShowRules = () =>
+            {
+                bool scenario = m_Setup.Mode == GameMode.Scenario;
+                ScenarioInfo chosen = SelectedScenario;
+                string why = string.Empty;
+                // TRANSLATORS: A label in the new game page. {0} is the ruleset id
+                if (scenario) why = chosen != null ? Translations.T("Set by the scenario: {0}", chosen.RulesetId) : string.Empty;
+                else
+                {
+                    string shown = ShownRuleset(out why, out bool open);
+                    // An entry of its own while the country is not known, so that picking any ruleset, the last game's too, is a choice.
+                    dropdown.choices = open ? names.Append(byCountry).ToList() : names;
+                    dropdown.SetValueWithoutNotify(open ? byCountry : rules[Math.Max(0, rules.FindIndex(r => r.Item1 == shown))].Item2);
+                }
+
+                imposed.text = why;
+                imposed.SetShown(why.Length > 0);
+                ShowCityName(); // in the style of the ruleset's country
+                m_ShowHazards?.Invoke(); // and the place's natural hazards
+            };
             side.Add(Ui.Text("Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages.", "os-note"));
 
             int community = (m_Setup.EnabledMods ?? new string[0]).Length;
@@ -1285,11 +1325,8 @@ namespace OpenSquare.UI
                 scenarioPanel.SetShown(scenario);
                 dropdown.SetEnabled(!scenario);
                 year.SetEnabled(!scenario);
-                imposed.SetShown(scenario && chosen != null);
                 if (scenario && chosen != null)
                 {
-                    // TRANSLATORS: A label in the new game page. {0} is the ruleset id
-                    imposed.text = Translations.T("Set by the scenario: {0}", chosen.RulesetId);
                     m_Setup.StartCalendarMs = chosen.StartCalendarMs ?? GameCalendar.DefaultStartMs;
                     m_Setup.StartMoneyCents = chosen.StartMoneyCents ?? -1;
                 }
@@ -1313,11 +1350,149 @@ namespace OpenSquare.UI
                 m_StartMoneyRow?.SetEnabled(!(scenario && chosen?.StartMoneyCents != null));
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
-                ShowCityName(); // a scenario's ruleset names in its own country's style
+                m_ShowRules(); // and the city's name in the style of its country
                 m_ShowModifiers?.Invoke(); // a scenario's own map is no generated one (#654)
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // Says the natural hazards of the chosen map again, where disasters are switched on (issue #1819).
+        Action m_ShowHazards;
+
+        /// <summary>The natural hazards of the map as chosen now, in words; empty when there is none to speak of.</summary>
+        string HazardsHere()
+        {
+            switch (m_Source)
+            {
+                case Source.RealPlace:
+                    return m_Picker == null ? string.Empty
+                        : DescribeHazards(m_Picker.AreaLatitude, m_Picker.AreaLongitude);
+                case Source.Generated:
+                    return Core.Disasters.PlaceHazards.DescribeType(m_GenHazards, GeneratedWithoutSea());
+                default:
+                    return m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic
+                        ? DescribeHazards(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude)
+                        : string.Empty;
+            }
+        }
+
+        /// <summary>A real place's hazards in words, by the rules a game started now would have; while its country is not known, those of the place alone.</summary>
+        string DescribeHazards(double latitude, double longitude)
+        {
+            string country = MapCountry();
+            Core.Disasters.EarthquakeRules rules = null;
+            if (country != null) s_RulesetQuakes.TryGetValue(ShownRuleset(out _, out _), out rules);
+            return Core.Disasters.PlaceHazards.Of(latitude, longitude, country)?.Describe(rules) ?? string.Empty;
+        }
+
+        /// <summary>Whether the generated map as chosen has no sea: no side of it is sea, or where the seed decides, the preview shows no water at all.</summary>
+        bool GeneratedWithoutSea()
+        {
+            ProceduralSettings ground = GeneratedGround;
+            return ground.Layout == MapLayout.Sides ? MapLayouts.SidesOf(ground, SideKind.Sea) == MapSides.None
+                : m_Shown != null && m_Shown.Survey.DryShare >= 1.0;
+        }
+
+        // ---------- The rules of the map's country (#1795) ----------
+
+        // Whether the player picked a ruleset on this visit; until then the map's country does, else the last game's stands.
+        bool m_RulesetChosen;
+        Action m_ShowRules;
+
+        /// <summary>The player picks a ruleset ("package/ruleset"): it stands whatever map is picked next.</summary>
+        public void ChooseRuleset(string rulesetId)
+        {
+            m_Setup.RulesetId = rulesetId;
+            m_RulesetChosen = true;
+            m_ShowRules?.Invoke();
+        }
+
+        /// <summary>The country a map folder was made with, or null. Settable for tests.</summary>
+        public static Func<string, string> CountryOfMap = ReadCountry;
+
+        static string ReadCountry(string folder)
+        {
+            try
+            {
+                return MapStorage.ReadTerritory(folder)?.Country;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                return null; // unreadable: the game reads it again when it opens the map
+            }
+        }
+
+        /// <summary>The ISO 3166 code of the country the map picked now is in; empty for an invented map, null for a real place not known yet.</summary>
+        string MapCountry()
+        {
+            string country = string.Empty;
+            switch (m_Source)
+            {
+                case Source.Existing when m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic:
+                    country = CountryOfMap(m_SelectedMap.Folder);
+                    break;
+                case Source.RealPlace when m_Picker != null:
+                    country = CountryOfMap(MapCreation.RealPlaceFolder(m_PlaceName?.value ?? string.Empty, CurrentRealPlace()));
+                    if (m_NameCheck?.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace) country = null;
+                    if (string.IsNullOrEmpty(country) && m_FoundCountry != null && m_FoundBounds != null &&
+                        m_Picker.AreaLatitude >= m_FoundBounds[0] && m_Picker.AreaLatitude <= m_FoundBounds[1] &&
+                        m_Picker.AreaLongitude >= m_FoundBounds[2] && m_Picker.AreaLongitude <= m_FoundBounds[3])
+                    {
+                        country = m_FoundCountry;
+                    }
+
+                    if (string.IsNullOrEmpty(country)) country = null;
+                    break;
+            }
+
+            return country;
+        }
+
+        /// <summary>The rules of a country among those a game started now would load.</summary>
+        Core.Regions.PlaceRuleset RulesOf(string country)
+        {
+            string[] enabled = m_Setup.EnabledMods ?? new string[0];
+            Core.Regions.RegionKitCatalog kits = s_Listings.Get("region kits:" + string.Join("\n", enabled), m_PackagesStamp,
+                () => FromPackages(enabled, packages => Core.Regions.RegionKitCatalog.Load(packages, null)));
+            bool Loads(string ruleset)
+            {
+                string package = ruleset.Split('/')[0];
+                return package.StartsWith(ModManifest.CorePrefix, StringComparison.Ordinal) || enabled.Contains(package);
+            }
+
+            return Core.Regions.PlaceRuleset.For(country, kits, s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets)
+                .Where(r => Loads(r.id)).Select(r => (r.id, s_RulesetCountries.TryGetValue(r.id, out string of) ? of : string.Empty)));
+        }
+
+        /// <summary>The ruleset a sandbox game started now would play by, and why when the player did not pick it; <paramref name="open"/> while the map's country, not known yet, may still bring others.</summary>
+        string ShownRuleset(out string why, out bool open)
+        {
+            why = string.Empty;
+            open = false;
+            string last = string.IsNullOrEmpty(m_Setup.RulesetId) ? Rules.DefaultRulesetId : m_Setup.RulesetId;
+            if (m_RulesetChosen) return last;
+            string country = MapCountry();
+            if (country == null)
+            {
+                open = true;
+                // TRANSLATORS: Under the list of rulesets on the new-game page, for a real place whose map is not made yet.
+                why = Translations.T("If the place's country has rules of its own, the game starts with them.");
+                return last;
+            }
+
+            Core.Regions.PlaceRuleset place = RulesOf(country);
+            if (place.Missing != null)
+            {
+                // TRANSLATORS: Under the list of rulesets on the new-game page. {0} is the id of a ruleset ("package/ruleset")
+                why = Translations.T("The country's own rules ({0}) are not installed or are switched off.", place.Missing);
+                return place.RulesetId ?? Rules.DefaultRulesetId;
+            }
+
+            if (place.RulesetId == null) return last;
+            // TRANSLATORS: Under the list of rulesets on the new-game page. {0} is a country's two-letter code
+            why = Translations.T("The rules of the map's country ({0}).", country);
+            return place.RulesetId;
         }
 
         // ---------- World regions (#962) ----------
@@ -1770,7 +1945,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A text in the new game page. {0} is the card speed
                     ? Translations.T("about half an hour at {0}×", Core.Rules.ScenarioLength.CardSpeed)
                     // TRANSLATORS: A text in the new game page. {0} is the count; {1} is a value
-                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", (int)hours, Core.Rules.ScenarioLength.CardSpeed));
+                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", Core.Rules.ScenarioLength.CardSpeed));
             }
 
             if (facts.Count > 0) lines.Add(string.Join(" · ", facts));
@@ -1958,6 +2133,13 @@ namespace OpenSquare.UI
                 {
                     found.Add((r.FullId, $"{r.Name} ({r.FullId})"));
                     s_RulesetCountries[r.FullId] = r.Country;
+                    s_RulesetQuakes.Remove(r.FullId);
+                    if (r.Earthquakes?.Clone() is { } quakes)
+                    {
+                        quakes.Country = r.Country ?? string.Empty; // as Rules sets it when the game starts
+                        s_RulesetQuakes[r.FullId] = quakes;
+                    }
+
                     r.Dispose();
                 }
             }
@@ -1981,6 +2163,15 @@ namespace OpenSquare.UI
             m_Settings.LastSetup.Pace = m_SandboxPace; // a scenario's own are not the player's choice
             m_Settings.LastSetup.ConstructionSpeed = m_SandboxSpeed;
             m_Settings.LastGround = m_GenGround;
+            if (m_Source == Source.Generated)
+            {
+                m_Settings.LastGeneratedWidth = m_GenWidth;
+                m_Settings.LastGeneratedLength = m_GenLength;
+                m_Settings.LastGeneratedClimate = m_GenClimate;
+                m_Settings.LastGeneratedHazards = m_GenHazards;
+                m_Settings.LastCellSize = m_CellSize;
+            }
+
             m_Settings.Save();
             GameSetup setup = m_Setup.Clone();
             if (setup.Mode == GameMode.Scenario && SelectedScenario == null)
@@ -2027,7 +2218,7 @@ namespace OpenSquare.UI
                     {
                         ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods));
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods), m_GenHazards);
                         // TRANSLATORS: A text in the new game page. {0} is the seed
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;
@@ -2058,6 +2249,13 @@ namespace OpenSquare.UI
         void Launch(GameSetup setup, TerrainMap map, string name, string folder = null)
         {
             var errors = new List<string>();
+            // Nobody picked rules: those of the map's country, where it has any, before the last game's (#1795).
+            if (setup.Mode == GameMode.Sandbox && !m_RulesetChosen && map?.Territory != null)
+            {
+                Core.Regions.PlaceRuleset place = RulesOf(map.Territory.Country);
+                if (place.RulesetId != null || place.Missing != null) setup.RulesetId = string.Empty;
+            }
+
             // The city's tutorial panel takes it when the city opens (never in the editor).
             Core.Tutorials.Tutorial tutorial = m_Editor ? null : m_Tutorials.Find(m_TutorialId);
             TutorialSession.Next = tutorial;

@@ -29,6 +29,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The budget line of what the town's own direct-current links earn (issue #1756, <see cref="PowerLinkCompanies.TownRentMonth"/>).</summary>
         public const string LinksLine = "trade:links";
 
+        /// <summary>What the city pays to leave a contract early (issue #1786).</summary>
+        public const string ExitLine = "trade:exit";
+
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();

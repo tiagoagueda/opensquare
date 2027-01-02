@@ -103,6 +103,13 @@ namespace OpenSquare.UI
                     head.Add(warn);
                 }
 
+                if (book.IsOut)
+                {
+                    long back = GameCalendar.ToMilliseconds(1970 + book.OutUntilMonth / 12, book.OutUntilMonth % 12 + 1, 1);
+                    // TRANSLATORS: A tooltip in the companies tab (issue #1786), on a company that went insolvent. {0} is a date
+                    head.Add(CompanyStat(IconKind.Clock, GameDates.Day(back), Translations.T("Out of business until {0}: it takes no lines and no concessions", GameDates.Day(back))));
+                }
+
                 if (book.Insolvencies > 0)
                 {
                     // TRANSLATORS: A tooltip in the companies tab (issue #1411). {0} is a count

@@ -100,7 +100,7 @@ namespace OpenSquare.Commands
             }
 
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (!Editor && budget != null && !budget.CanAfford(SeaplanePartCatalog.PriceCents(part)))
+            if (!Editor && budget != null && !budget.CanAfford(SeaplanePartCatalog.PriceCents(part) + SeaplaneSystem.WoodCents(part)))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
@@ -286,7 +286,7 @@ namespace OpenSquare.Commands
 
             system.Book.Forget(built);
             long refund = BuildRecords.Refund(built.PaidCents, undo.Editor);
-            if (refund > 0) EconomySession.Current?.Budget?.Receive("refund:transport", refund);
+            if (refund > 0) EconomySession.Current?.Budget?.Refund("refund:transport", refund, Kind == UndoKind.SeaplaneBase ? new[] { ProjectTags.Transport } : null);
             return new UndoOutcome(1, refund);
         }
     }

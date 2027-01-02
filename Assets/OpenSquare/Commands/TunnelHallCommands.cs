@@ -190,7 +190,7 @@ namespace OpenSquare.Commands
             TunnelHallEditor.TakeBack(em, hall, segment, UpkeepPerYearCents, LoadKw, BuiltMs);
             Undone = true;
             if (Kind == TunnelHallKind.Rescue) TunnelOwner.Of(em, segment).Pay(em, -PaidCents);
-            else RoadCharges.Pay(TransportOwner.Municipal, -PaidCents);
+            else RoadCharges.Pay(TransportOwner.Municipal, -PaidCents, SegmentCrossSection.Read(em, segment));
         }
     }
 }

@@ -82,6 +82,7 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             TrafficSim sim = TrafficSystem.Of(World);
             RecheckIslandStops();
+            JoinSplits(SystemAPI.GetSingleton<SimClock>()); // #1816
             uint version = TransportEditor.Version(EntityManager);
             TransportRules rules = TransportRules.Current;
             uint buildings = BuildingPlacement.Version(EntityManager);
@@ -108,6 +109,7 @@ namespace OpenSquare.Simulation.Transport
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             Parking.Update(tick);
             Buses.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1);
+            Buses.Book.TripsPerRider = Buses.TimeScale; // in a town whose only riders come from beyond the map too (#1782)
             Buses.FreightPace = math.min(Buses.TimeScale, Core.Freight.FreightRunRecord.MaxRealTrains);
             KeepTraction();
             KeepServiceLevel(clock.CalendarMs);
@@ -115,6 +117,7 @@ namespace OpenSquare.Simulation.Transport
             Buses.Update(tick, clock.CalendarMs);
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);
+            NotifyWrecks(clock.CalendarMs); // #1816
             NotifyPowerStops(clock.CalendarMs);
             NotifySteepStops(clock.CalendarMs); // #1339
             NotifyDeadWires(clock.CalendarMs); // #1338
@@ -506,6 +509,8 @@ namespace OpenSquare.Simulation.Transport
             // Stops in tunnels (#1679): reached by their stairs, and closed until their hall is dug.
             Underground.TunnelHallEditor.AddStops(em, keys, Buses.StopAccess, null, Buses.ClosedStops);
             Buses.FreightBook = freight?.Rail;
+            ReadWrecked(); // #1816
+            m_Splits.Clear();
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
         }
@@ -527,6 +532,7 @@ namespace OpenSquare.Simulation.Transport
         /// Depends only on the network and the facilities, so a loaded game builds the
         /// same services. Also tells the buses which stops are freight yards. Drawn terminals (#1363) count as
         /// yards there, and those no end chose get a service of their own (<see cref="Core.Freight.FreightServicePlan"/>).
+        /// Where wagons are sorted (#1364) trips and the yards' own trains come beside them (<see cref="Core.Freight.WagonloadPlan"/>).
         /// </summary>
         void AddFreightServices(TrafficSim sim, Dictionary<Entity, long> keys, List<BusLineInput> lines)
         {
@@ -535,11 +541,13 @@ namespace OpenSquare.Simulation.Transport
             var info = new Dictionary<long, FreightYard>();
             var trains = new Dictionary<long, string>();
             var timber = new Dictionary<long, TransitVehicleType>();
-            Dictionary<long, Core.Freight.TerminalModel> terminals = Terminals(em, sim, keys, yards, info, trains, out Dictionary<long, Core.Freight.TerminalTrains> made);
+            Dictionary<long, Core.Freight.TerminalModel> terminals = Terminals(em, sim, keys, yards, info, trains, out Dictionary<long, Core.Freight.TerminalTrains> made, out SortingWork sorting);
             List<(long key, float2 at)> stations = FreightYards(em, sim, keys, yards, info, trains, timber, terminals);
             Buses.SetTimberTrains(timber);
             Buses.SetTerminalTrains(made);
             Dictionary<long, RollingRoadTerminal> rolling = RollingRoadTerminals(em, sim, terminals, info);
+            sorting.Find(em, sim, info); // #1364: TransportSystem.Sorting.cs
+            Buses.SetSortingYards(sorting.Sorted);
             Buses.SetFreightYards(info);
             if (rolling.Count == 0) CarShuttleSystem.Of(World)?.SetRollingRoads(null);
             if (sim == null || (yards.Count == 0 && stations.Count == 0))
@@ -566,19 +574,7 @@ namespace OpenSquare.Simulation.Transport
             var parcelStops = new Dictionary<long, PlatformStop?>();
             BusLineInput Input(int number, long yard, long end, int count, int headway)
             {
-                var input = new BusLineInput
-                {
-                    Number = number,
-                    Shape = LineShape.TwoWay,
-                    Timetable = RailFreight.Timetable(headway),
-                    VehicleType = trains.TryGetValue(yard, out string train) ? train : RailFreight.TypeId,
-                    Operator = "freight",
-                    Depot = (yard, at[yard]),
-                    Buses = count,
-                    Outside = (CoachLinks.EdgeKey(number), edges[end]),
-                    OutsideKm = RailFreight.OutsideKm,
-                };
-                input.Stops.Add((yard, at[yard]));
+                BusLineInput input = FreightInput(number, yard, at[yard], trains.TryGetValue(yard, out string train) ? train : RailFreight.TypeId, edges[end], count, headway);
                 // Each train of a terminal on a track of its own (#1760).
                 if (terminals.TryGetValue(yard, out Core.Freight.TerminalModel drawn)) input.Stands = Core.Freight.TerminalStands.Tracks(drawn, Core.Freight.FreightTrackRules.Current);
                 // A parcel train calls at its platform (#1363).
@@ -590,13 +586,20 @@ namespace OpenSquare.Simulation.Transport
             var used = new HashSet<int>();
             foreach (BusLineInput input in lines) used.Add(input.Number);
             // Whether trains run between the two does not depend on the line's number: any stands in for it.
-            List<Core.Freight.FreightLinePlan> plan = Core.Freight.FreightServicePlan.Lines(yards.ConvertAll(Place), stations.ConvertAll(Place), ends, used,
-                (yard, end) => BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _),
+            List<Core.Freight.FreightLinePlan> plan = Core.Freight.WagonloadPlan.Lines(yards.ConvertAll(Place), stations.ConvertAll(Place), ends, used,
+                (yard, end) => at.ContainsKey(yard) ? BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _) : sorting.TrainsTo(sim, yard, end, edges[end]) != null,
                 // A rolling road (#1363, TransportSystem.RollingRoad.cs): its own train, from its ramp.
                 (yard, end) => rolling.TryGetValue(yard, out RollingRoadTerminal t)
-                    && BusService.Reachable(sim, AsRollingRoad(Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), t, RailFreight.HeadwaySeconds), out _, out _));
+                    && BusService.Reachable(sim, AsRollingRoad(Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), t, RailFreight.HeadwaySeconds), out _, out _),
+                sorting.Sorted.ConvertAll(s => s.yard), (terminal, yard) => sorting.Trips(sim, terminals[terminal], at[terminal], yard), sorting.StaysDirect, sorting.TooLong);
             foreach (Core.Freight.FreightLinePlan p in plan)
             {
+                if (p.Leg != Core.Freight.WagonloadLeg.Direct)
+                {
+                    lines.Add(p.Leg == Core.Freight.WagonloadLeg.Trip ? sorting.Trip(terminals[p.Yard], at[p.Yard], p) : sorting.Through(sim, p, edges[p.End]));
+                    continue;
+                }
+
                 BusLineInput input = Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds);
                 input.Service = p.Service;
                 if (p.Service == Core.Freight.TerminalServiceKind.RollingRoad) AsRollingRoad(input, rolling[p.Yard], RollingRoadHeadway(p, rolling[p.Yard], edges[p.End]));
@@ -934,6 +937,12 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach ((int line, string reason) in m_NewlyCut)
             {
+                if (CutByDamage(line))
+                {
+                    NotifyCutByDamage(now, line, reason); // #1816: suspend it, or split it in two
+                    continue;
+                }
+
                 // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} suspended", line), reason);
             }
@@ -1502,7 +1511,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Another operator's company pays for its own: out of its cash, played or not (#1411).
             Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
-            if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
+            if ((Economy.CompanyBooks.OutRefusal(company) ?? Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count)) is string companyShort)
             {
                 return companyShort;
             }

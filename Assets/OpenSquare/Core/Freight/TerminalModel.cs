@@ -36,6 +36,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>It is part of a running line with no way round it (<see cref="YardTracks.CutsLine"/>): a train that is worked there keeps the others waiting.</summary>
         public bool OnLine;
+
+        /// <summary>Why no goods train waits there for a loading track, and why no rolling road's (<see cref="TerminalModel.SetBars"/>).</summary>
+        public WaitBar Bar, LorryBar;
     }
 
     public struct TerminalPlace
@@ -82,7 +85,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>Trains its tracks hold, of all its services.</summary>
         public int TrainsHeld;
 
-        /// <summary>Wagons its yard could sort, a figure for the card.</summary>
+        /// <summary>Wagons its tracks could sort in a day; whether they do is the player's switch (<see cref="TerminalModel.Sorts"/>).</summary>
         public int WagonsSortedPerDay;
 
         /// <summary>What it still needs to open, English, translated when shown; null when nothing.</summary>
@@ -164,7 +167,31 @@ namespace OpenSquare.Core.Freight
         /// </summary>
         public uint Wagons = uint.MaxValue;
 
-        public bool HasWagon(StockClass stock) => (Wagons & (1u << (int)stock)) != 0;
+        /// <summary>
+        /// The classes whose wagons are too long for its trains, as bits: its track is short and all of them run to a sorting yard
+        /// (#1364). Set with the services (<see cref="Transit.RailFreightBook.SetRoutes"/>); none of these is taken either.
+        /// </summary>
+        public uint TooLong;
+
+        public bool HasWagon(StockClass stock) => (Wagons & ~TooLong & (1u << (int)stock)) != 0;
+
+        /// <summary>The classes its places work, either way, as bits (1 &lt;&lt; class), whether or not a wagon carries them.</summary>
+        public uint Worked
+        {
+            get
+            {
+                uint classes = 0;
+                for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
+                {
+                    if (KgPerHour(s, true, 0) > 0 || KgPerHour(s, false, 0) > 0) classes |= 1u << (int)s;
+                }
+
+                return classes;
+            }
+        }
+
+        /// <summary>Whether a wagon for a class exists, but its trains are too short for it.</summary>
+        public bool IsTooLong(StockClass stock) => (Wagons & TooLong & (1u << (int)stock)) != 0;
 
         /// <summary>Whether goods trains are worked there, and whether lorries board trains there: which services it gets.</summary>
         public bool HasGoodsPlaces
@@ -224,7 +251,8 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>The same, one way only: an unloading pit takes no exports.</summary>
-        public StockClass StockOf(GoodDef good, FreightDirection direction, Func<StockClass, long> roomKg)
+        /// <param name="without">Classes left out, as bits (1 &lt;&lt; class): those the service asked about has no wagon for (<see cref="RouteCandidate.TooLong"/>).</param>
+        public StockClass StockOf(GoodDef good, FreightDirection direction, Func<StockClass, long> roomKg, uint without = 0)
         {
             if (good == null || Parcels) return StockClass.None;
             StockClass first = StockClass.None;
@@ -232,7 +260,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < 3; i++)
             {
                 StockClass s = i == 0 ? StockClass.Box : i == 1 ? StockClass.Trailer : own;
-                if (!TakesAs(good, s, direction)) continue;
+                if ((without & (1u << (int)s)) != 0 || !TakesAs(good, s, direction)) continue;
                 if (roomKg == null || roomKg(s) > 0) return s;
                 if (first == StockClass.None) first = s;
             }
@@ -340,7 +368,10 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>The share of its speed it works at with its staff, thousandths: 250 at least.</summary>
-        public int StaffingMilli => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(Staffing) ? 1f : Staffing)) * 1_000f);
+        public int StaffingMilli => MilliOf(Staffing);
+
+        /// <summary>The same for a share of the posts that is filled.</summary>
+        public static int MilliOf(float staffing) => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(staffing) ? 1f : staffing)) * 1_000f);
 
         long Staffed(long rate) => rate * StaffingMilli / 1_000;
 
@@ -348,6 +379,23 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Trains of a length that find a place on its tracks at once, each on tracks of its own (<see cref="TerminalStands.Count"/>).</summary>
         public int Holds(FreightTrackRules rules, float trainMetres, bool rolling = false) => TerminalStands.Count(TerminalStands.Tracks(this, rules), trainMetres, rolling);
+
+        /// <summary>Notes on which tracks the trains of a service would not wait, by segment, as they found it on the railway; a track not in it is left as it is.</summary>
+        public void SetBars(bool rolling, IReadOnlyDictionary<long, WaitBar> bars)
+        {
+            for (int i = 0; bars != null && i < Tracks.Count; i++)
+            {
+                TerminalTrack t = Tracks[i];
+                if (!bars.TryGetValue(t.Segment, out WaitBar bar)) continue;
+                if (rolling) t.LorryBar = bar;
+                else t.Bar = bar;
+                Tracks[i] = t;
+            }
+        }
+
+        /// <summary>What the player is told of a track that is for waiting (<see cref="FreightTrackRoles.ForWaiting"/>): why no train at all does; nothing where those of one service do.</summary>
+        public static WaitBar BarOf(in TerminalTrack t) => !FreightTrackRoles.ForWaiting(t.Role) ? WaitBar.Unknown :
+            t.Bar == WaitBar.Unknown ? t.LorryBar : t.LorryBar == WaitBar.None ? WaitBar.None : t.Bar;
 
         /// <summary>Whether a train worked at one of its tracks keeps the trains of the line waiting (<see cref="TerminalTrack.OnLine"/>).</summary>
         public bool BlocksLine
@@ -377,15 +425,11 @@ namespace OpenSquare.Core.Freight
             rules ??= FreightTrackRules.Current;
             var usable = new List<float>();
             float longest = 0f;
-            int arrivals = 0, sorting = 0, bowls = 0;
-            bool hump = false;
+            int arrivals = WholeTracks(FreightTrackRole.Arrival), bowls = WholeTracks(FreightTrackRole.Bowl), sorting = WholeTracks(FreightTrackRole.Departure) + bowls;
+            bool hump = WholeTracks(FreightTrackRole.Hump) > 0;
             foreach (TerminalTrack t in Tracks)
             {
                 if (Parcels && WorkedAt(t, rolling)) usable.Add(Math.Max(0f, t.Length));
-                if (t.Role == FreightTrackRole.Arrival) arrivals++;
-                if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
-                if (t.Role == FreightTrackRole.Bowl) bowls++;
-                hump |= t.Role == FreightTrackRole.Hump;
             }
 
             List<StandTrack> stands = null;
@@ -485,7 +529,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalModel t in terminals)
             {
                 Add(t.Key);
-                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0));
+                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0) | (t.ArrivalsConnected ? 64 : 0));
                 AddMetres(t.StopX);
                 AddMetres(t.StopZ);
                 if (t.HasRampStop)

@@ -475,12 +475,10 @@ namespace OpenSquare.UI
                             return how;
                         }
 
-                        // TRANSLATORS: A text in the hud. {0} is a length; {1} is a volume; {2} is an amount of money
-                        string step = Translations.T("Brush {0}: each step moves {1} for {2}.",
-                            DisplayUnits.Length(terraform.Radius), DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
+                        string step = GroundHud.Step(terraform);
                         int spacing = terraform.DetailSpacing;
                         // TRANSLATORS: A text in the hud. {0} is a height
-                        return how + "\n" + (spacing > 0 ? step + " " + Translations.T("Fine detail: every {0}.", DisplayUnits.Height(spacing)) : step);
+                        return how + "\n" + (spacing > 0 ? step + " " + Translations.T("Fine detail: every {0}.", DisplayUnits.Height(spacing)) : step) + GroundHud.Stroke(terraform) + GroundHud.Refusal(terraform);
                     },
                 });
                 Ground("terrain.raise", "Raise the ground", IconKind.Raise, "4", TerraformOperation.Raise);

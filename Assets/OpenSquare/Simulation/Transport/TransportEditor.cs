@@ -1405,7 +1405,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 Number = n.NextLineNumber, Depot = depot, Buses = buses, Shape = (byte)shape,
                 VehicleType = new FixedString32Bytes(first.Id),
-                Operator = new FixedString32Bytes(TransitRules.Current.DefaultOperatorFor(mode).Id),
+                Operator = new FixedString32Bytes(Economy.CompanyBooks.NewLineOperator(mode).Id),
             });
             DynamicBuffer<BusLineStop> buffer = em.AddBuffer<BusLineStop>(line);
             foreach (Entity stop in stops)

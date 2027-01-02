@@ -76,6 +76,21 @@ namespace OpenSquare.Tests
             Assert.That(UtilityTrade.Offer(town, UtilityKind.Gas, TradeDirection.Export, 12, Prices, null, 0).MaxCapacity, Is.Zero, "gas is not traded");
         }
 
+        /// <summary>Issue #1786: a long term's better price cannot be had and then left for nothing.</summary>
+        [Test]
+        public void LeavingAContractEarlyCostsAShareOfWhatIsLeftOfIt()
+        {
+            TradeContract c = Contract(1, 2, UtilityKind.Power, TradeDirection.Export, 1_000_000, start: 10, months: 60);
+            long month = UtilityTrade.Month(new[] { c }, new[] { c.Capacity }, Prices).ExportCents;
+            Assert.That(month, Is.GreaterThan(0));
+            Assert.That(UtilityTrade.ExitCents(c, 10), Is.EqualTo(month * 60 / 10));
+            Assert.That(UtilityTrade.ExitCents(c, 40), Is.EqualTo(month * 30 / 10));
+            Assert.That(UtilityTrade.ExitCents(c, 70), Is.EqualTo(0), "it is over");
+            c.Direction = TradeDirection.Import;
+            Assert.That(UtilityTrade.ExitCents(c, 40), Is.EqualTo(month * 30 / 10), "buying or selling");
+            Assert.That(UtilityTrade.ExitCents(null, 40), Is.EqualTo(0));
+        }
+
         [Test]
         public void ContractsAreSignedWithinWhatTheNeighbourTakesAndRunOut()
         {

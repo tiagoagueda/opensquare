@@ -201,14 +201,14 @@ namespace OpenSquare.UI
                 return (WithLevelOffer(reason, () => (AirportEditor.CheckPart(em, a, part.Clone(), Editor, true, out AirportEditor.Levelling l), l)), null);
             }
 
-            reason = Unpaid(em, part, levelling);
+            reason = Unpaid(em, a, part, levelling);
             return reason != null ? (reason, null) : (null, Quote(em, a, part, GradingQuote(levelling, levelling != null ? null : AirportEditor.PartGradientFindings(a, part))));
         }
 
         /// <summary>Why the city's money refuses a part and the earthworks for it, as the command asks it (untranslated), or null.</summary>
-        static string Unpaid(EntityManager em, AirportPart part, AirportEditor.Levelling levelling) =>
+        static string Unpaid(EntityManager em, Core.Air.Airport a, AirportPart part, AirportEditor.Levelling levelling) =>
             // TRANSLATORS: Refusal of the airport tools: the part costs more than the city has.
-            Editor || CityAffords(AirportPartCatalog.PriceCents(part) + (levelling == null ? 0 : levelling.Cents + AirportEditor.UnchargedEarthworksCents(em))) ? null : Translations.Mark("The city cannot afford it.");
+            Editor || CityAffords(AirportPartCatalog.PriceCents(part) + AirportEditor.PartWoodCents(a, part) + (levelling == null ? 0 : levelling.Cents + AirportEditor.UnchargedEarthworksCents(em))) ? null : Translations.Mark("The city cannot afford it.");
 
         /// <summary>What the applied command says: why not, or that it is built and what it cost.</summary>
         static string PartResult(ISimCommand c) => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
@@ -222,8 +222,15 @@ namespace OpenSquare.UI
         static string Quote(EntityManager em, Core.Air.Airport a, AirportPart part, string grading)
         {
             PlacingCheck check = AirportPlacing.Check(a, part, AirportPlacing.Surveyed(part.Kind) ? City(em) : null);
-            return Money(AirportPartCatalog.PriceCents(part)) + grading + PairLines(a, part) + WarningLines(check.Warnings) + FuelPartWarnings(em, a, part);
+            long wood = AirportEditor.PartWoodCents(a, part); // #1823
+            return Money(AirportPartCatalog.PriceCents(part) + wood) + WoodQuote(wood) + grading + PairLines(a, part) + WarningLines(check.Warnings) + FuelPartWarnings(em, a, part);
         }
+
+        /// <summary>What of a price is for felling the wood on the ground (issue #1823), or empty.</summary>
+        static string WoodQuote(long cents) =>
+            Editor || cents <= 0 ? string.Empty
+                // TRANSLATORS: Added to the price of an airport or a part of one that stands on woodland. {0} is an amount of money, part of the price
+                : " " + Translations.T("{0} of it for felling the wood.", Money(cents));
 
         /// <summary>For a runway: how it would work with each of the airport's others (issue #1447), one a line.</summary>
         static string PairLines(Core.Air.Airport a, AirportPart part)
