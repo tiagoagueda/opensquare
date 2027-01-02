@@ -205,7 +205,7 @@ namespace OpenSquare.UI
         /// <summary>Who decides, the seats, whether it would pass, and the cost.</summary>
         public static VisualElement Row(VotePreview f, long costCents)
         {
-            var row = Ui.Box("os-row", "os-forecast");
+            var row = Ui.Box("os-row", "os-vote-forecast"); // not the weather panel's os-forecast (#1993)
             row.name = "forecast";
             row.tooltip = Words(f);
             row.Add(new Icon(DeciderIcon(f.DecidedBy)).Classes("os-icon-sm", "os-lead"));

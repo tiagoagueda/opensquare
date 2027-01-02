@@ -27,7 +27,7 @@
 .os-politics-bar-fill.os-politics-bad { background-color: var(--os-danger); }
 /* A vote's forecast and what is asked beside what is in force (UI/Politics/VoteForecasts.cs, issue #1791). */
 .os-seat-arc { width: 52px; height: 27px; margin: 0 8px 0 2px; flex-shrink: 0; }
-.os-forecast, .os-pending { align-items: center; min-height: 28px; }
+.os-vote-forecast, .os-pending { align-items: center; min-height: 28px; }
 .os-pending { padding: 1px 4px 1px 26px; border-radius: 5px; background-color: var(--os-panel-2); }
 .os-politics-card .os-pending { padding-left: 4px; }
 .os-forecast-pass { color: var(--os-on); }
