@@ -237,9 +237,10 @@ namespace OpenSquare.UI
 
             public LensScreen(Hud hud) => m_Hud = hud;
 
-            public string Lens => ActiveLens()?.Id;
+            // A lesson's land-use plan is not the player's lens, to come back after a tool, and it stays while they zone (#1998).
+            public string Lens => LandUseTool.PlanForLesson ? null : ActiveLens()?.Id;
 
-            public bool CanShow(string lens) => FindLens(lens)?.Available == true;
+            public bool CanShow(string lens) => FindLens(lens)?.Available == true && !(LandUseTool.PlanForLesson && lens == "zoning");
 
             public void SetLens(string lens)
             {
