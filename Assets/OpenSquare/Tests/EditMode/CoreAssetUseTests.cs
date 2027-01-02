@@ -154,7 +154,19 @@ namespace OpenSquare.Tests
             || CatenaryFamilyParts.Contains(a.FullId)
             || FestiveStrings.Contains(a.FullId);
 
-        static bool Named(Shipped a, string text) => text.Contains("\"" + a.FullId + "\"") || text.Contains("\"" + a.Id + "\"");
+        /// <summary>
+        /// Everything between one quote mark of <paramref name="text"/> and the next. An id holds no quote mark, so it is
+        /// here exactly when the text holds it in quotes; looked up once per asset instead of searching all the code (#2117).
+        /// </summary>
+        static HashSet<string> Quoted(string text)
+        {
+            string[] parts = text.Split('"');
+            var quoted = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 1; i < parts.Length - 1; i++) quoted.Add(parts[i]);
+            return quoted;
+        }
+
+        static bool Named(Shipped a, HashSet<string> quoted) => quoted.Contains(a.FullId) || quoted.Contains(a.Id);
 
         static bool Listed(Dictionary<string, string[]> list, Shipped a) => list.TryGetValue(a.Package, out string[] ids) && ids.Contains(a.Id);
 
@@ -167,13 +179,14 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(root, "the repository's Assets folder");
             List<Shipped> assets = CoreAssets(Path.Combine(root, "Assets", "StreamingAssets", "Packages"));
             Assert.Greater(assets.Count, 100, "the core packages' assets were found");
-            string text = Referencing(root);
+            HashSet<string> quoted = Quoted(Referencing(root));
+            var byAssets = assets.Select(o => (Asset: o, Quoted: Quoted(o.Toml))).ToList();
             var unused = new List<string>();
             foreach (Shipped a in assets)
             {
-                if (ChosenByData(a) || Named(a, text) || Listed(FoundByPrefix, a) || Listed(NotPlacedYet, a)) continue;
+                if (ChosenByData(a) || Named(a, quoted) || Listed(FoundByPrefix, a) || Listed(NotPlacedYet, a)) continue;
                 // Named by another asset (a seasonal look, a part of a set).
-                if (assets.Any(o => o != a && (o.Toml.Contains("\"" + a.FullId + "\"") || o.Toml.Contains("\"" + a.Id + "\"")))) continue;
+                if (byAssets.Any(o => o.Asset != a && Named(a, o.Quoted))) continue;
                 unused.Add(a.FullId + " (" + a.Type + ")");
             }
 
@@ -207,8 +220,8 @@ namespace OpenSquare.Tests
             string root = Root();
             Assert.IsNotNull(root, "the repository's Assets folder");
             List<Shipped> assets = CoreAssets(Path.Combine(root, "Assets", "StreamingAssets", "Packages"));
-            string text = Referencing(root);
-            var placed = assets.Where(a => Listed(NotPlacedYet, a) && (ChosenByData(a) || Named(a, text))).Select(a => a.FullId).ToList();
+            HashSet<string> quoted = Quoted(Referencing(root));
+            var placed = assets.Where(a => Listed(NotPlacedYet, a) && (ChosenByData(a) || Named(a, quoted))).Select(a => a.FullId).ToList();
             Assert.IsEmpty(placed, "now used: take them off NotPlacedYet:\n" + string.Join("\n", placed));
         }
 
@@ -305,7 +318,7 @@ namespace OpenSquare.Tests
             // The railway, transit and catenary models #436 found unused, placed by the views since.
             string root = Root();
             Assert.IsNotNull(root, "the repository's Assets folder");
-            string text = Referencing(root);
+            HashSet<string> quoted = Quoted(Referencing(root));
             foreach (string id in new[]
                      {
                          "core.europe-railways/buffer-stop", "core.europe-railways/shunting-signal", "core.europe-railways/signal-gantry",
@@ -318,7 +331,7 @@ namespace OpenSquare.Tests
                          "core.europe-starter/substation", "core.europe-starter/compact-substation", "core.europe-starter/pumping-station",
                      })
             {
-                Assert.IsTrue(text.Contains("\"" + id + "\""), id + " is named by the game's code or content");
+                Assert.IsTrue(quoted.Contains(id), id + " is named by the game's code or content");
             }
         }
     }
