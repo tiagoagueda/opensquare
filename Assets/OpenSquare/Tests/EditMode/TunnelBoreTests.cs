@@ -516,6 +516,43 @@ namespace OpenSquare.Tests
 
         // ---- The camera ---------------------------------------------------------------------
 
+        [TestCase(0.06f)]
+        [TestCase(0.5f)]
+        public void In_a_climbing_tunnel_the_camera_stands_over_the_track_not_under_it(float grade)
+        {
+            // A funicular's: its bed fills the lowest 0.6 m, and the track lies on it.
+            TunnelBore bore = Bore(0f, 200f);
+            bore.Path = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 200f * grade, 200f) };
+            bore.Outline = BoreOutline.Box(5f, 4.6f, -0.6f);
+            bore.FloorLevel = -0.6f;
+            Use(bore);
+            float High(float x, float z) => 500f;
+            foreach (float way in new[] { 1f, -1f })
+            {
+                Vector3 focus = new Vector3(0f, 100f * grade + TunnelCamera.FocusHeight, 100f);
+                float Above(float pitch, out float reach)
+                {
+                    double a = pitch * Math.PI / 180.0;
+                    Vector3 wanted = focus + new Vector3(0f, (float)Math.Sin(a), way * (float)Math.Cos(a)) * 25f;
+                    reach = TunnelCamera.Reach(focus, wanted, High, out bool inside);
+                    Assert.IsTrue(inside);
+                    Vector3 at = Vector3.Lerp(focus, wanted, reach);
+                    return at.Y - at.Z * grade;
+                }
+
+                // Level, whichever way it looks: it comes nearer before it is under the track or in the roof.
+                Assert.That(Above(1f, out _), Is.GreaterThan(0.15f), $"looking {way}");
+                // Along the grade it has all its room.
+                float rise = TunnelCamera.Rise(focus, new Vector2(0f, way));
+                Assert.That(rise, Is.EqualTo(way * Math.Atan(grade) * 180.0 / Math.PI).Within(0.1));
+                Assert.That(Above(rise + 1f, out float full), Is.GreaterThan(1f));
+                Assert.That(full, Is.EqualTo(1f));
+            }
+
+            Assert.That(TunnelCamera.Rise(new Vector3(0f, 100f * grade + 1f, 100f), new Vector2(1f, 0f)), Is.EqualTo(0f).Within(0.01f), "across it");
+            Assert.That(TunnelCamera.Rise(new Vector3(50f, 1f, 100f), new Vector2(0f, 1f)), Is.EqualTo(0f), "outside");
+        }
+
         [Test]
         public void AChaseCameraComesThroughTheMouthAndKeepsInTheBore()
         {

@@ -102,6 +102,10 @@ namespace OpenSquare.Presentation.Cameras
         bool m_Within;
         float m_WithinDistance;
         float m_WithinBlend;
+
+        /// <summary>How steeply the bore rises towards the camera, degrees, eased.</summary>
+        float m_Rise;
+
         float m_LastWithin;
 
         /// <summary>In a tunnel's view: whether the camera's own place, as near as it came to where it wants to be, is in a bore.</summary>
@@ -1006,7 +1010,12 @@ namespace OpenSquare.Presentation.Cameras
             }
 
             m_WithinBlend = dt > 0f ? math.lerp(m_WithinBlend, inside ? 1f : 0f, RtsCameraMath.Damp(3f, dt)) : 1f;
+            // Along the bore on a grade as well: a funicular's may be steeper than 30 degrees.
+            float3 back = RtsCameraMath.CameraPosition(float3.zero, m_Yaw, 0f, 1f);
+            float rise = inside ? TunnelCamera.Rise(N(m_Focus), new System.Numerics.Vector2(back.x, back.z)) : 0f;
+            m_Rise = m_Within && dt > 0f ? math.lerp(m_Rise, rise, RtsCameraMath.Damp(3f, dt)) : rise;
             float pitch = math.clamp(math.lerp(RtsCameraMath.AutoPitch(m_Distance), TunnelPitch, m_WithinBlend) + m_Tilt, PhotoMode ? -20f : 1f, 89f);
+            pitch = math.clamp(pitch + m_Rise * m_WithinBlend, -60f, 89f);
             float3 wanted = RtsCameraMath.CameraPosition(m_Focus, m_Yaw, pitch, m_Distance);
             float reach = TunnelCamera.Reach(N(m_Focus), N(wanted), s_Ground, out m_EyeInBore) * m_Distance;
             // Nearer at once, back out gently.

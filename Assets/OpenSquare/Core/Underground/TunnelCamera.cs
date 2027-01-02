@@ -81,8 +81,34 @@ namespace OpenSquare.Core.Underground
             return b.OutlineAt(spot.Along).Grown(-clearance).Contains(spot.Across, spot.Up) && spot.Up > Floor(b, spot.Along) + clearance * 0.5f;
         }
 
-        /// <summary>The lowest a camera may be: the floor, or a canal's water, over the running surface.</summary>
-        static float Floor(TunnelBore b, float along) => b.Use == TunnelUse.Canal ? Math.Max(0f, b.FloorAt(along)) : b.FloorAt(along);
+        /// <summary>A floor deeper than this under the running surface is one a monorail's beam stands over or its cars hang above, metres; a shallower one is filled by the track, a railway's or a funicular's bed.</summary>
+        const float OpenBelow = 1.2f;
+
+        /// <summary>The lowest a camera may be: the road, the rails or a canal's water, or the floor well below a monorail's beam, over the running surface.</summary>
+        static float Floor(TunnelBore b, float along)
+        {
+            float floor = b.FloorAt(along);
+            return b.Use == TunnelUse.Canal || floor > -OpenBelow ? Math.Max(0f, floor) : floor;
+        }
+
+        /// <summary>
+        /// How steeply the bore at <paramref name="focus"/> rises towards a camera standing back from it, degrees, negative
+        /// where it falls that way: the camera's pitch there, so it stands over the road on a grade too and not in the floor
+        /// or the roof. 0 outside a bore and in a junction's cavern.
+        /// </summary>
+        /// <param name="back">Which way the camera stands from what it looks at, on the map.</param>
+        public static float Rise(Vector3 focus, Vector2 back)
+        {
+            if (!TunnelBoreRegistry.TryLocate(focus, 0.2f, out BoreSpot s) || s.Bore.Room || back.LengthSquared() < 1e-6f) return 0f;
+            float from = Math.Max(0f, s.Along - RiseOver), to = Math.Min(s.Bore.Length, s.Along + RiseOver);
+            if (to - from < 0.5f) return 0f;
+            float grade = (s.Bore.At(to, out _).Y - s.Bore.At(from, out _).Y) / (to - from);
+            // Looking across the bore there is no grade.
+            return (float)(Math.Atan(grade * Vector2.Dot(Vector2.Normalize(back), s.Forward)) * 180.0 / Math.PI);
+        }
+
+        /// <summary>The grade of a bore is taken over this far to both sides, metres.</summary>
+        const float RiseOver = 6f;
 
         /// <summary>
         /// How far a camera may go from what it looks at towards where it wants to be, 0 to 1, without leaving the bore
@@ -383,9 +409,8 @@ namespace OpenSquare.Core.Underground
         /// <summary>The place in the bore the camera looks at: over the road or rails, a metre from the walls.</summary>
         static Vector3 Focus(BoreSpot s, int deck)
         {
-            float floor = Floor(s.Bore, s.Along);
             // Where the floor lies well below the rail, what runs there hangs from it.
-            s.Up = (floor < -0.5f ? floor : 0f) + FocusHeight;
+            s.Up = Math.Min(0f, Floor(s.Bore, s.Along)) + FocusHeight;
             if (s.Bore.TryRamp(s.Along, out DeckRamp r))
             {
                 if (deck < 0) deck = Deck(s);
