@@ -1871,8 +1871,10 @@ against the first. Nothing else moves: works, traffic and money flows wait
 for time to run, and so does a city import. In single player, orders wait
 while the pause menu or a scenario's end screen is open, and while a before
 and after replay runs (`PausedOrders`). A city that has not run yet since it
-was opened (a save just loaded, which opens paused) keeps its orders for its
-first tick, where much of it is set up.
+was opened (a save just loaded, which opens paused) runs one whole tick for
+the player's first order, once, since much of it is set up there: the clock
+moves by that tick and the game stays paused. With nothing ordered, no tick
+runs, so opening a city and saving it again changes nothing.
 
 **Auto-pause** (issue #709): Settings, General, "Pause the game for" chooses
 among disaster warnings, elections and bankruptcy warnings (all on at first;

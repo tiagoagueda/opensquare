@@ -296,8 +296,33 @@ namespace OpenSquare.Simulation
         int m_TicksThisFrame;
         int m_ExtraThisFrame;
         bool m_InFrame;
+        bool m_OneWanted;
         bool m_DidPushTime;
         DoubleRewindableAllocators* m_OldGroupAllocators;
+
+        /// <summary>True while the one tick of <see cref="RunOneWhilePaused"/> runs: what follows the pace leaves it be.</summary>
+        public static bool RunningAlone { get; private set; }
+
+        /// <summary>
+        /// Runs exactly one whole, ordinary tick of <paramref name="group"/> while this machine's game stays paused
+        /// (issue #1720: a city that has not run yet is set up by its first tick). Nothing in a running game, and
+        /// not counted by the speed meter.
+        /// </summary>
+        public void RunOneWhilePaused(ComponentSystemGroup group)
+        {
+            m_OneWanted = GameSpeed.Paused && !GameSpeed.Shared;
+            if (!m_OneWanted) return;
+            RunningAlone = true;
+            try
+            {
+                group.Update();
+            }
+            finally
+            {
+                RunningAlone = false;
+                m_OneWanted = false;
+            }
+        }
 
         public float Timestep
         {
@@ -362,7 +387,9 @@ namespace OpenSquare.Simulation
                 }
             }
 
-            if (gateRefused || GameSpeed.Paused || m_Accumulated < SimConstants.TickSeconds || frameFull)
+            bool alone = m_OneWanted;
+            m_OneWanted = false;
+            if (!alone && (gateRefused || GameSpeed.Paused || m_Accumulated < SimConstants.TickSeconds || frameFull))
             {
                 if (!gateRefused && frameFull && m_Accumulated > SimConstants.TickSeconds)
                 {
@@ -381,7 +408,7 @@ namespace OpenSquare.Simulation
                 return false;
             }
 
-            m_Accumulated -= SimConstants.TickSeconds;
+            if (!alone) m_Accumulated -= SimConstants.TickSeconds;
             m_TicksThisFrame++;
             m_TicksRun++;
             m_TickStarted = System.Diagnostics.Stopwatch.GetTimestamp();

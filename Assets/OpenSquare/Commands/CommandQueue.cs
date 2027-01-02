@@ -108,6 +108,23 @@ namespace OpenSquare.Commands
         public static int PendingCount => s_Pending.Count;
 
         /// <summary>True while a second world (a replay) has the queue to itself (<see cref="Isolate"/>).</summary>
+        /// <summary>
+        /// True when an order of this machine's player waits: not the rules' own (a new game's road and locks, an
+        /// import), nor what the game sends by itself for the player (the camera's traffic view).
+        /// </summary>
+        public static bool HasPlayerOrder
+        {
+            get
+            {
+                foreach ((ISimCommand command, int issuer) in s_Pending)
+                {
+                    if (issuer == GovernanceSession.LocalPlayer && !(command is SetTrafficViewCommand)) return true;
+                }
+
+                return false;
+            }
+        }
+
         public static bool IsIsolated => s_Isolations > 0;
 
         /// <summary>The latest applied commands, numbered from the start of the run (see <see cref="CommandHistory"/>).</summary>

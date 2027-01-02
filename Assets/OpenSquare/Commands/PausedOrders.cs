@@ -7,8 +7,8 @@ namespace OpenSquare.Commands
     /// Orders given while the game is paused apply at once (issue #1720), in a tick that only applies commands:
     /// neither clock moves and no other system runs, so the simulation stays where it was. A multiplayer game does
     /// the same with its shared pause (<c>MultiplayerRuntime.RunPausedTicks</c>), at the pace of its turns; this
-    /// machine's own pause runs one when there is something to apply (<see cref="PausedOrdersSystem"/>), once the
-    /// city has run its first tick (<see cref="FirstTickSystem"/>).
+    /// machine's own pause runs one when there is something to apply (<see cref="PausedOrdersSystem"/>); a city
+    /// that has not run yet gets one whole tick first (<see cref="FirstTickSystem"/>).
     /// </summary>
     public static class PausedOrders
     {

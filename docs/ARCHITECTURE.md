@@ -58,8 +58,10 @@ pauses, `.` and `,` change speed, `/` runs until something needs the player
 
 While the game is paused, queued commands still apply, in a tick that only
 applies commands (`PausedOrders`, issue #1720): neither clock moves and no
-other system runs. Single player runs one when something is queued, once the
-city has run its first tick; a
+other system runs. A city that has not run since it was opened gets one whole
+tick for the player's first order instead (`RunOneWhilePaused`), once per
+opened city, so the clock moves by that one tick; what the game queues by
+itself does not ask for it. Single player runs one when something is queued; a
 multiplayer game runs them at the pace of its turns
 ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace").
 

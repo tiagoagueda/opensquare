@@ -47,11 +47,19 @@ namespace OpenSquare.Tests
             EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
             EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget.Receive("grants:test", 100_000_000_00);
             m_World = new World("Paused Orders Test World");
-            m_World.EntityManager.CreateSingleton(new SimClock { CalendarMs = GameCalendar.DefaultStartMs, Tick = 7 });
-            m_World.GetOrCreateSystemManaged<ApplyCommandsSystem>();
-            m_Paused = m_World.GetOrCreateSystemManaged<PausedOrdersSystem>();
+            SimClock clock = SimClock.Create(42, GameCalendar.DefaultStartMs);
+            clock.Tick = 7;
+            m_World.EntityManager.CreateSingleton(clock);
+            // The tick group as the game has it, with the systems these tests need.
+            SimulationTickGroup ticks = m_World.GetOrCreateSystemManaged<SimulationTickGroup>();
+            SimTickBeginGroup begin = m_World.GetOrCreateSystemManaged<SimTickBeginGroup>();
+            begin.AddSystemToUpdateList(m_World.GetOrCreateSystemManaged<ApplyCommandsSystem>());
+            ticks.AddSystemToUpdateList(begin);
+            ticks.AddSystemToUpdateList(m_World.GetOrCreateSystem<SimClockSystem>());
             m_FirstTick = m_World.GetOrCreateSystemManaged<FirstTickSystem>();
-            m_FirstTick.Update(); // the city has run its first tick
+            ticks.AddSystemToUpdateList(m_FirstTick);
+            ticks.SortSystems();
+            m_Paused = m_World.GetOrCreateSystemManaged<PausedOrdersSystem>();
             m_Applied = 0;
             ApplyCommandsSystem.Applied += Count;
             GameSpeed.Reset();
@@ -73,8 +81,8 @@ namespace OpenSquare.Tests
 
         void Count(ISimCommand command, int issuer, bool applied) => m_Applied++;
 
-        static BuildRoadCommand Road() => new BuildRoadCommand(
-            Bezier3.Line(new float3(-200, 20, 0), new float3(200, 20, 0)), TerraformContext.Game, RoadPresets.Get(RoadPresets.LocalStreet));
+        static BuildRoadCommand Road(float z = 0f) => new BuildRoadCommand(
+            Bezier3.Line(new float3(-200, 20, z), new float3(200, 20, z)), TerraformContext.Game, RoadPresets.Get(RoadPresets.LocalStreet));
 
         int Segments
         {
@@ -94,18 +102,31 @@ namespace OpenSquare.Tests
             }
         }
 
+        long Balance => EconomySession.Current.Budget.BalanceCents;
+
         [Test]
-        public void ARoadOrderedWhilePausedIsThereBeforeTheGameRuns()
+        public void ALoadedGameRunsOneTickForItsFirstOrderAndNoMore()
         {
+            CommandQueue.Clear(); // what opening a save does: the city has not run since
+            long money = Balance;
             CommandQueue.Enqueue(Road());
             m_Paused.Update();
 
             Assert.That(Segments, Is.GreaterThan(0));
-            Assert.That(CommandQueue.PendingCount, Is.Zero);
-            Assert.That(Clock.Tick, Is.EqualTo(7UL));
-            Assert.That(Clock.CalendarMs, Is.EqualTo(GameCalendar.DefaultStartMs));
-            Assert.That(SimTickGate.InTick, Is.False);
+            Assert.That(Balance, Is.LessThan(money), "the road is paid for");
             Assert.That(GameSpeed.Paused, Is.True);
+            Assert.That(Clock.Tick, Is.EqualTo(8UL), "one whole tick");
+            Assert.That(m_FirstTick.Ran, Is.True);
+            Assert.That(SimTickGate.InTick, Is.False);
+
+            long calendar = Clock.CalendarMs;
+            CommandQueue.Enqueue(Road(200f));
+            int segments = Segments;
+            m_Paused.Update();
+
+            Assert.That(Segments, Is.GreaterThan(segments));
+            Assert.That(Clock.Tick, Is.EqualTo(8UL), "only orders apply from then on");
+            Assert.That(Clock.CalendarMs, Is.EqualTo(calendar));
         }
 
         [Test]
@@ -123,38 +144,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void APausedGameWithNothingOrderedRunsNoTick()
+        public void WithNothingOrderedNoTickRuns()
         {
             m_Paused.Update();
+
+            Assert.That(Clock.Tick, Is.EqualTo(7UL));
             Assert.That(m_Applied, Is.Zero);
             Assert.That(CommandQueue.History, Is.Empty);
         }
 
         [Test]
-        public void ANewGameKeepsItsOrdersForItsFirstTick()
+        public void WhatTheGameQueuesByItselfDoesNotRunTheFirstTick()
         {
-            // Paused before it ever ran: no economy yet, and the scenario's locks still queued.
-            CommandQueue.Clear();
-            EconomySession.Reset();
-            CommandQueue.Enqueue(Road());
+            CommandQueue.EnqueueFromRules(Road());
+            CommandQueue.Enqueue(new SetTrafficViewCommand(null)); // the camera moved
             m_Paused.Update();
 
-            Assert.That(CommandQueue.PendingCount, Is.EqualTo(1));
-            Assert.That(Segments, Is.Zero);
-        }
-
-        [Test]
-        public void ALoadedGameKeepsItsOrdersUntilItHasRunATick()
-        {
-            CommandQueue.Clear(); // what opening a save does; its economy is read from the file
-            CommandQueue.Enqueue(Road());
-            m_Paused.Update();
-            Assert.That(CommandQueue.PendingCount, Is.EqualTo(1));
-            Assert.That(Segments, Is.Zero);
-
-            m_FirstTick.Update();
-            m_Paused.Update();
-            Assert.That(Segments, Is.GreaterThan(0));
+            Assert.That(Clock.Tick, Is.EqualTo(7UL));
+            Assert.That(CommandQueue.PendingCount, Is.EqualTo(2));
         }
 
         [Test]
@@ -169,6 +176,7 @@ namespace OpenSquare.Tests
             GameSpeed.Paused = false;
             m_Paused.Update();
             Assert.That(CommandQueue.PendingCount, Is.EqualTo(1), "a running game applies them in its ticks");
+            Assert.That(Clock.Tick, Is.EqualTo(7UL));
         }
     }
 }
