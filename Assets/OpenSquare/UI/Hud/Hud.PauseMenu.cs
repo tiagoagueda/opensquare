@@ -38,6 +38,8 @@ namespace OpenSquare.UI
             }
 
             AudioSystem.CoveredByMenu = open;
+            ToolCoordinator.MenuOpen = open;
+            HoldButtonsBehind(open);
             UiSounds.Play(open ? "ui.open" : "ui.close");
             if (!open)
             {
@@ -64,11 +66,11 @@ namespace OpenSquare.UI
             resume.name = "pause.resume";
             items.Add(resume);
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            items.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
-            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             items.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             items.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
+            items.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
             if (!GameSession.IsScenarioEditor)
             {
                 // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
@@ -87,23 +89,11 @@ namespace OpenSquare.UI
             }, "os-menu-item");
             guide.name = "pause.guide";
             items.Add(guide);
-            if (!GameSession.IsScenarioEditor)
-            {
-                // The city's score and the challenge code to share (#658).
-                // TRANSLATORS: A button label in the pause menu: the city's points. Short text: keep the translation short too
-                Button score = Ui.Button("Score", ShowScore, "os-menu-item");
-                score.name = "pause.score";
-                items.Add(score);
-            }
-
-            if (!GameSession.IsScenarioEditor && PlayerIsTheMayor())
-            {
-                // The mayor's legacy, as the end of a career that has no other (#656).
-                // TRANSLATORS: A button label in the pause menu. Short text: keep the translation short too
-                Button retire = Ui.Button("Retire as mayor", ShowRetire, "os-menu-item");
-                retire.name = "pause.retire";
-                items.Add(retire);
-            }
+            // The city's own options, on a page of their own (#1995, Hud.PauseCity.cs).
+            // TRANSLATORS: A button label in the pause menu: a page with the options and score of the city being played. Short text: keep the translation short too
+            Button city = Ui.Button("This city", ShowThisCity, "os-menu-item");
+            city.name = "pause.this-city";
+            items.Add(city);
 
             if (GameSession.IsScenarioEditor)
             {
@@ -111,9 +101,6 @@ namespace OpenSquare.UI
                 items.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
             }
 
-            AddConstructionSpeed(items);
-            AddSimulationDetail(items);
-            AddCheatTools(items);
             Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
             report.name = "pause.report"; // #1009
             items.Add(report);
@@ -125,131 +112,6 @@ namespace OpenSquare.UI
             items.Add(quitGame);
             m_PauseMenu.Add(panel);
             HudLayout.ModalRoot().Add(m_PauseMenu);   // over every window's document (#454)
-        }
-
-        // The construction speed asked for from the pause menu, until a tick has applied it
-        // (nothing ticks while the menu pauses a single player's game).
-        ConstructionSpeed? m_AskedConstructionSpeed;
-        ulong m_AskedConstructionTick;
-
-        /// <summary>The pause menu's construction speed (#714): sent as a command; the host's office only in a shared game.</summary>
-        void AddConstructionSpeed(VisualElement panel)
-        {
-            // TRANSLATORS: A label in the hud (element os-h3). Short text: keep the translation short too
-            panel.Add(Ui.Text("Construction speed", "os-h3"));
-            VisualElement choice = Ui.Segmented(new List<(ConstructionSpeed, string)>
-                {
-                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
-                    (ConstructionSpeed.Realistic, "Realistic"),
-                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
-                    (ConstructionSpeed.Brisk, "Brisk"),
-                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
-                    (ConstructionSpeed.Fast, "Fast"),
-                },
-                () =>
-                {
-                    if (m_AskedConstructionSpeed.HasValue && CurrentTick() != m_AskedConstructionTick)
-                    {
-                        m_AskedConstructionSpeed = null;
-                    }
-
-                    return m_AskedConstructionSpeed ?? GameSetup.Current.ConstructionSpeed;
-                },
-                speed =>
-                {
-                    m_AskedConstructionSpeed = speed;
-                    m_AskedConstructionTick = CurrentTick();
-                    CommandQueue.Enqueue(new SetConstructionSpeedCommand(speed));
-                });
-            choice.SetEnabled(Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace));
-            panel.Add(choice);
-            panel.Add(Ui.Text("What is being built changes too: the share done stays, and the rest takes the new speed.", "os-note"));
-        }
-
-        /// <summary>
-        /// Skip a day, a week or a month, and a one-off sum of money (issue #894). Cheats of the single player or the
-        /// host (the game's own permissions); using one marks the game, turning off achievements. Not in the scenario
-        /// editor, which has its own powers.
-        /// </summary>
-        void AddCheatTools(VisualElement panel)
-        {
-            if (GameSession.IsScenarioEditor) return;
-            // TRANSLATORS: A heading in the pause menu over the cheat tools: money grants and skipping time (#894). Short text: keep the translation short too
-            panel.Add(Ui.Text("Cheat tools", "os-h3"));
-            var row = Ui.Box("os-row");
-            row.name = "pause.cheats";
-            void Skip(IconKind icon, string name, int days, [Localised] string tooltip)
-            {
-                Button b = Ui.IconButton(icon, tooltip, () =>
-                {
-                    if (!TryGetClock(out SimClock clock)) return;
-                    CommandQueue.Enqueue(new AdvanceCalendarCommand(clock.CalendarMs + days * GameCalendar.MsPerDay));
-                    SetPauseMenu(false);
-                });
-                b.name = name;
-                row.Add(b);
-            }
-
-            Skip(IconKind.Speed1, "pause.skip.day", 1, "Skip a day (a cheat: turns off achievements)");
-            Skip(IconKind.Speed2, "pause.skip.week", 7, "Skip a week (a cheat: turns off achievements)");
-            Skip(IconKind.Speed3, "pause.skip.month", 30, "Skip a month (a cheat: turns off achievements)");
-            foreach (long units in new long[] { 10_000, 100_000, 1_000_000 })
-            {
-                long u = units;
-                Button b = Ui.IconButton(IconKind.Money, null, () => CommandQueue.Enqueue(new AddMoneyCommand(u * 100)));
-                // TRANSLATORS: Mouse-over on a money grant button in the pause menu's cheat tools (#894). {0} is an amount of money
-                b.tooltip = Translations.T("Add {0} to the budget (a cheat: turns off achievements)", DisplayUnits.Money(u));
-                b.name = "pause.grant." + u;
-                row.Add(b);
-            }
-
-            panel.Add(row);
-        }
-
-        ulong CurrentTick() => TryGetClock(out SimClock clock) ? clock.Tick : 0;
-
-        // The simulation detail asked for from the pause menu, until a tick has applied it (as the construction speed).
-        SimulationDetail? m_AskedDetail;
-        ulong m_AskedDetailTick;
-
-        /// <summary>The pause menu's simulation detail (#816): sent as a command; the host's office only in a shared game. Each choice says on mouse-over what it does and the city it suits.</summary>
-        void AddSimulationDetail(VisualElement panel)
-        {
-            // TRANSLATORS: Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
-            panel.Add(Ui.Text("Simulation detail", "os-h3"));
-            var options = new List<(SimulationDetail, string)>();
-            foreach (SimulationDetail d in SimulationDetails.All) options.Add((d, SimulationDetails.English(d)));
-            VisualElement choice = Ui.Segmented(options,
-                () =>
-                {
-                    if (m_AskedDetail.HasValue && CurrentTick() != m_AskedDetailTick)
-                    {
-                        m_AskedDetail = null;
-                    }
-
-                    return m_AskedDetail ?? (TryGetClock(out SimClock clock) ? clock.Detail : SimulationDetail.Full);
-                },
-                detail =>
-                {
-                    m_AskedDetail = detail;
-                    m_AskedDetailTick = CurrentTick();
-                    CommandQueue.Enqueue(new SetSimulationDetailCommand(detail));
-                });
-            int k = 0;
-            foreach (Button b in choice.Query<Button>().ToList())
-            {
-                if (k < SimulationDetails.All.Length)
-                {
-                    b.tooltip = SimulationDetails.Explain(SimulationDetails.All[k]);
-                    b.name = "pause.detail." + SimulationDetails.All[k].ToString().ToLowerInvariant(); // for HUD scripts (#816)
-                }
-                k++;
-            }
-
-            bool may = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace);
-            choice.SetEnabled(may);
-            if (!may) choice.tooltip = Core.Politics.GovernanceText.Missing(Core.Politics.Permissions.GamePace);
-            panel.Add(choice);
         }
 
         void ShowSettings()
@@ -471,7 +333,7 @@ namespace OpenSquare.UI
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_PauseMenu == null || world == null || !world.IsCreated) return;
             m_PauseMenu.Clear();
-            m_PauseMenu.Add(ScoreView.Page(world.EntityManager, BackToPauseMenu));
+            m_PauseMenu.Add(ScoreView.Page(world.EntityManager, ShowThisCity));
         }
 
         static bool PlayerIsTheMayor()
@@ -501,7 +363,7 @@ namespace OpenSquare.UI
             scroll.Add(LegacyView.Build(w));
             panel.Add(scroll);
             // TRANSLATORS: Buttons under the record of the mayor's terms. Short text: keep the translations short too
-            panel.Add(Ui.Box("os-footer").With(Ui.Button("Stay in office", BackToPauseMenu, "os-primary"), Ui.Box("os-grow"),
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Stay in office", ShowThisCity, "os-primary"), Ui.Box("os-grow"),
                 Ui.Button("Leave to the main menu", GameFlow.AskThenReturnToMenu)));
             m_PauseMenu.Add(panel);
         }
@@ -596,6 +458,26 @@ namespace OpenSquare.UI
             bool paused = m_PausedBeforeMenu;
             SetPauseMenu(true);
             m_PausedBeforeMenu = paused;
+        }
+
+        // A button of the HUD that still has the keyboard must not be pressed through the menu (#1995): the menu takes
+        // the focus from it, and Enter or Space submit nothing outside the menu while it is open.
+        void HoldButtonsBehind(bool hold)
+        {
+            VisualElement all = m_Root?.panel?.visualTree;
+            if (!hold)
+            {
+                all?.UnregisterCallback<NavigationSubmitEvent>(HoldSubmit, TrickleDown.TrickleDown);
+                return;
+            }
+
+            (m_Root?.focusController?.focusedElement as VisualElement)?.Blur();
+            all?.RegisterCallback<NavigationSubmitEvent>(HoldSubmit, TrickleDown.TrickleDown);
+        }
+
+        void HoldSubmit(NavigationSubmitEvent e)
+        {
+            if (m_PauseMenu != null && e.target is VisualElement target && !m_PauseMenu.Contains(target)) e.StopImmediatePropagation();
         }
 
         static long CalendarNow()

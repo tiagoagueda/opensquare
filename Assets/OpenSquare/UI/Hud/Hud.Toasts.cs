@@ -20,7 +20,8 @@ namespace OpenSquare.UI
             AutoPause.Flush();
             m_OpenFeed ??= () => m_Timeline?.SetOpen(true);
             if (Toasts.OpenFeed != m_OpenFeed) Toasts.OpenFeed = m_OpenFeed;
-            bool paused = GameSpeed.Paused;
+            // Not behind the pause menu, where it showed through the title (#1995).
+            bool paused = GameSpeed.Paused && m_PauseMenu == null;
             Toasts.UnderBanner = paused;
             m_PausedBanner.SetShown(paused);
             if (!paused)

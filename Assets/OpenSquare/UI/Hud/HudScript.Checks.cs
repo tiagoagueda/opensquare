@@ -38,6 +38,9 @@ namespace OpenSquare.UI
                 case "expect-hidden":
                     if (Find(w[1]) != null) outcome.Fail("still shown");
                     return true;
+                case "expect-paused":
+                    if (!OpenSquare.Simulation.GameSpeed.Paused) outcome.Fail("the game runs");
+                    return true;
                 case "expect-modal":
                     ExpectModal(outcome);
                     return true;
