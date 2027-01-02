@@ -1652,7 +1652,7 @@ def write_pack(out, listing):
 
 
 KITS = {
-    "au": dict(name="Australia", countries=["AU", "NF"],  # Norfolk Island is Australia's and uses its money (#1713)
+    "au": dict(name="Australia", countries=["AU", "CC", "CX", "NF"],  # Australia's islands, which use its money (#1713, #1737)
                culture="au", picture="queenslander", code="AUD", symbol="$", scale=1.65,
                note="Australia: metric units, left-hand traffic, white centre lines, Australian buildings, vehicles and names."),
     "nz": dict(name="New Zealand", countries=["NZ"], culture="nz", picture="weatherboard-bungalow", code="NZD", symbol="$", scale=1.85,
