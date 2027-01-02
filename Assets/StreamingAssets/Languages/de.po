@@ -14777,11 +14777,11 @@ msgstr "Eine staatliche Linie"
 msgid "State works"
 msgstr "Staatliche Bauvorhaben"
 
-#. A heading in the politics world. {0} is a value
+#. A news heading. {0} is what the mayor asks the state for, as the title of its card, such as "A roundabout"
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The mayor asks the state for {0}"
-msgstr "Der Bürgermeister bittet den Staat um {0}"
+msgid "The mayor's request to the state: {0}"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The minister will not see us again so soon."
@@ -14804,8 +14804,8 @@ msgstr "Ein anderer Minister beantwortet diesen Antrag."
 #. A text in the politics world. {0} is a value
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The state turns down {0}"
-msgstr "Der Staat lehnt {0} ab"
+msgid "Turned down by the state: {0}"
+msgstr ""
 
 #. A text in the politics world: a request waits for a player who answers for the state (god mode). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
@@ -14887,16 +14887,40 @@ msgstr "Der Staat gibt {0} nach dem Einspruch der Stadt auf"
 #. A text in the politics world. {0} is a value
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The state shelves {0}: no money for it"
-msgstr "Der Staat legt {0} auf Eis: kein Geld dafür"
+msgid "Shelved by the state, with no money for it: {0}"
+msgstr ""
 
-#. A heading in the politics world. {0} is a value
+#. A news heading. {0} is what the mayor asked the state for, as the title of its card, such as "A roundabout"
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "Granted by the state: {0}"
+msgstr ""
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The mayor asks the state for {0}"
+msgstr "Der Bürgermeister bittet den Staat um {0}"
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
 msgid "The state grants {0}"
 msgstr "Der Staat bewilligt {0}"
 
-#. Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The state turns down {0}"
+msgstr "Der Staat lehnt {0} ab"
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The state shelves {0}: no money for it"
+msgstr "Der Staat legt {0} auf Eis: kein Geld dafür"
+
+#. Inside an older news heading such as "The state grants {0}", still shown in saved games
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "a permit to fell wood for the city's works"
 msgstr ""
@@ -36573,10 +36597,10 @@ msgstr "Zeiträume dürfen sich nicht überschneiden und müssen bis Mitternacht
 #. Console output in the transport console commands. {0} is the count; {1} is the line
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
-msgid "Line {0}: {1} service period on that day."
-msgid_plural "Line {0}: {1} service periods on that day."
-msgstr[0] "Linie {0}: {1} Betriebszeitraum an diesem Tag."
-msgstr[1] "Linie {0}: {1} Betriebszeiträume an diesem Tag."
+msgid "Line {1}: {0} service period on that day."
+msgid_plural "Line {1}: {0} service periods on that day."
+msgstr[0] ""
+msgstr[1] ""
 
 #. Console output in the transport console commands. {0} is the line
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -36766,13 +36790,13 @@ msgstr "Verwendung: bus stops <line> <stop #> <stop #>..., Nummern aus bus list.
 msgid "'{0}' is not a number from bus list."
 msgstr "„{0}“ ist keine Nummer aus bus list."
 
-#. Console output in the transport console commands. {0} is the count; {1} is the number
+#. Console output in the transport console commands. {0} is the count; {1} is the line's number
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
-msgid "Line {0} will call at {1} stop."
-msgid_plural "Line {0} will call at {1} stops."
-msgstr[0] "Linie {0} hält an {1} Haltestelle."
-msgstr[1] "Linie {0} hält an {1} Haltestellen."
+msgid "Line {1} will call at {0} stop."
+msgid_plural "Line {1} will call at {0} stops."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Use: bus split <line>."
@@ -99460,6 +99484,18 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "Line {0}: {1} service period on that day."
+#~ msgid_plural "Line {0}: {1} service periods on that day."
+#~ msgstr[0] "Linie {0}: {1} Betriebszeitraum an diesem Tag."
+#~ msgstr[1] "Linie {0}: {1} Betriebszeiträume an diesem Tag."
+
+#, csharp-format
+#~ msgid "Line {0} will call at {1} stop."
+#~ msgid_plural "Line {0} will call at {1} stops."
+#~ msgstr[0] "Linie {0} hält an {1} Haltestelle."
+#~ msgstr[1] "Linie {0} hält an {1} Haltestellen."
 
 #, csharp-format
 #~ msgid "{0} of {1} of queueing lane taken; room for {2} lorry"

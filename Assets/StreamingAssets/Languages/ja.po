@@ -14740,11 +14740,11 @@ msgstr "国の路線"
 msgid "State works"
 msgstr "国の工事"
 
-#. A heading in the politics world. {0} is a value
+#. A news heading. {0} is what the mayor asks the state for, as the title of its card, such as "A roundabout"
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The mayor asks the state for {0}"
-msgstr "市長が国に{0}を要請"
+msgid "The mayor's request to the state: {0}"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The minister will not see us again so soon."
@@ -14767,8 +14767,8 @@ msgstr "この要請には別の大臣が回答します。"
 #. A text in the politics world. {0} is a value
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The state turns down {0}"
-msgstr "国が{0}を却下"
+msgid "Turned down by the state: {0}"
+msgstr ""
 
 #. A text in the politics world: a request waits for a player who answers for the state (god mode). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
@@ -14850,16 +14850,40 @@ msgstr "市の異議を受け、国が{0}を断念"
 #. A text in the politics world. {0} is a value
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
-msgid "The state shelves {0}: no money for it"
-msgstr "国が{0}を棚上げ：資金不足"
+msgid "Shelved by the state, with no money for it: {0}"
+msgstr ""
 
-#. A heading in the politics world. {0} is a value
+#. A news heading. {0} is what the mayor asked the state for, as the title of its card, such as "A roundabout"
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "Granted by the state: {0}"
+msgstr ""
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The mayor asks the state for {0}"
+msgstr "市長が国に{0}を要請"
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
 msgid "The state grants {0}"
 msgstr "国が{0}を承認"
 
-#. Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The state turns down {0}"
+msgstr "国が{0}を却下"
+
+#. An older news heading, still shown in saved games. {0} is what the mayor asked for
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The state shelves {0}: no money for it"
+msgstr "国が{0}を棚上げ：資金不足"
+
+#. Inside an older news heading such as "The state grants {0}", still shown in saved games
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "a permit to fell wood for the city's works"
 msgstr ""
@@ -36454,9 +36478,9 @@ msgstr "時間帯は重ならず、深夜0時までに終わる必要があり�
 #. Console output in the transport console commands. {0} is the count; {1} is the line
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
-msgid "Line {0}: {1} service period on that day."
-msgid_plural "Line {0}: {1} service periods on that day."
-msgstr[0] "路線{0}：その日の運行時間帯{1}件。"
+msgid "Line {1}: {0} service period on that day."
+msgid_plural "Line {1}: {0} service periods on that day."
+msgstr[0] ""
 
 #. Console output in the transport console commands. {0} is the line
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -36645,12 +36669,12 @@ msgstr "使い方：bus stops <line> <stop #> <stop #>...、番号は bus list �
 msgid "'{0}' is not a number from bus list."
 msgstr "「{0}」は bus list の番号ではありません。"
 
-#. Console output in the transport console commands. {0} is the count; {1} is the number
+#. Console output in the transport console commands. {0} is the count; {1} is the line's number
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
-msgid "Line {0} will call at {1} stop."
-msgid_plural "Line {0} will call at {1} stops."
-msgstr[0] "路線{0}は{1}か所の停留所に停車します。"
+msgid "Line {1} will call at {0} stop."
+msgid_plural "Line {1} will call at {0} stops."
+msgstr[0] ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "Use: bus split <line>."
@@ -99205,6 +99229,16 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "Line {0}: {1} service period on that day."
+#~ msgid_plural "Line {0}: {1} service periods on that day."
+#~ msgstr[0] "路線{0}：その日の運行時間帯{1}件。"
+
+#, csharp-format
+#~ msgid "Line {0} will call at {1} stop."
+#~ msgid_plural "Line {0} will call at {1} stops."
+#~ msgstr[0] "路線{0}は{1}か所の停留所に停車します。"
 
 #, csharp-format
 #~ msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
