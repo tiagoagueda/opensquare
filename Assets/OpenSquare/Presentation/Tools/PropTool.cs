@@ -556,7 +556,7 @@ namespace OpenSquare.Presentation.Tools
 
         static string LeftOutText(int count, string reason) =>
             // TRANSLATORS: Added to the prop tool hint when a blueprint is held and some of it cannot be built here. {0} is how many pieces are left out; {1} is the first reason.
-            Translations.N(count, "{0} piece left out: {1}", "{0} pieces left out: {1}", count, reason);
+            Translations.N(count, "{0} piece left out: {1}", "{0} pieces left out: {1}", reason);
 
         /// <summary>The models of the copy held, for its ghost.</summary>
         void FindHeldModels()

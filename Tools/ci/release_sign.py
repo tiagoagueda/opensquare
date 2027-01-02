@@ -123,7 +123,8 @@ def main(argv=None):
             print("Dry run: nothing was uploaded.")
             return 0
         run(["gh", "release", "upload", args.tag] + files + ["--clobber"] + gh)
-    print("Uploaded %d signatures. The Release workflow checks them, then publishes." % len(files))
+    print("Uploaded %d signatures. The waiting Release job checks them, then publishes; if it has stopped, publish "
+          "by hand (docs/CI.md, \"Releases\")." % len(files))
     return 0
 
 

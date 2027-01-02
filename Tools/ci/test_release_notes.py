@@ -4,7 +4,9 @@
     python3 Tools/ci/test_release_notes.py
 """
 
+import contextlib
 import datetime
+import io
 import os
 import sys
 import tempfile
@@ -298,6 +300,48 @@ class HostileTitleTests(unittest.TestCase):
         line = self.rendered_line("a" * 5000)
         self.assertLess(len(line), 400)
         self.assertIn("\u2026", line)
+
+
+class PublicAddressTests(unittest.TestCase):
+    """Issue #2107: the runner's own address for Forgejo must not reach the notes."""
+
+    INTERNAL = "http://server:3000"
+
+    def test_the_notes_command_links_to_the_public_address(self):
+        issues = [issue(12, "A fix", ["type/bug"])]
+        issues[0]["html_url"] = self.INTERNAL + "/tiagoagueda/opensquare/issues/12"
+        fetched = []
+        saved = rn.fetch_closed_issues, rn.tag_date
+        rn.fetch_closed_issues = lambda server, repo, token, since: fetched.append(server) or issues
+        rn.tag_date = lambda tag: datetime.datetime(2026, 12, 1, tzinfo=UTC)
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                out = os.path.join(folder, "notes.md")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = rn.main(["notes", "--tag", "v0.2.0", "--version", "0.2.0", "--previous", "v0.1.0",
+                                    "--server", self.INTERNAL, "--out", out])
+                self.assertEqual(code, 0)
+                with open(out, encoding="utf-8") as f:
+                    text = f.read()
+        finally:
+            rn.fetch_closed_issues, rn.tag_date = saved
+        self.assertEqual(fetched, [self.INTERNAL], "the API is read at the runner's address")
+        self.assertNotIn("server:3000", text)
+        self.assertIn("(https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/12)", text)
+        self.assertIn("(https://source.tiagoagueda.com/tiagoagueda/opensquare/issues)", text)
+
+    def test_other_addresses_of_the_server_are_found(self):
+        for bad in ("http://server:3000/tiagoagueda/opensquare/issues",
+                    "http://source.tiagoagueda.com/tiagoagueda/opensquare",
+                    "https://source.tiagoagueda.com:3000/x",
+                    "http://forgejo:3000/x",
+                    "http://192.168.1.5:3000/x",
+                    "http://[fd00::1]/x"):
+            self.assertEqual(rn.foreign_addresses("See [this](%s)." % bad, self.INTERNAL), [bad], bad)
+        good = ("[a](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues?state=closed), "
+                "https://translate.tiagoagueda.com/projects/opensquare/ and https://github.com/x/y.")
+        self.assertEqual(rn.foreign_addresses(good, self.INTERNAL), [])
+        self.assertEqual(rn.foreign_addresses("https://source.tiagoagueda.com.", self.INTERNAL), [])
 
 
 class PublishBodyTests(unittest.TestCase):

@@ -824,6 +824,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ChatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MultiplayerViewsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityContentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CountedTextCallTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EmptyListContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineNeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedundancyTests.cs" />
@@ -1027,6 +1029,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PropDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernmentGodModeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StartingCityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoreBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailBenchmarks.cs" />

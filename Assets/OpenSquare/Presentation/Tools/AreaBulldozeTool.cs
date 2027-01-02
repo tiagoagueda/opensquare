@@ -258,21 +258,21 @@ namespace OpenSquare.Presentation.Tools
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.Roads, "{0} road gives back {1}", "{0} roads give back {1}",
-                    DisplayUnits.Count(bill.Roads), DisplayUnits.Money(bill.RoadRefundCents / 100.0));
+                    DisplayUnits.Money(bill.RoadRefundCents / 100.0));
             }
 
             if (bill.BuyBacks > 0)
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.BuyBacks, "Buying back {0} conceded facility costs {1}", "Buying back {0} conceded facilities costs {1}",
-                    DisplayUnits.Count(bill.BuyBacks), DisplayUnits.Money(bill.BuyBackCents / 100.0));
+                    DisplayUnits.Money(bill.BuyBackCents / 100.0));
             }
 
             if (bill.Compensated > 0)
             {
                 // TRANSLATORS: A text in the area bulldoze tool: private buildings are pulled down and their owners are paid what they are worth. {0} is the count; {1} is an amount of money
                 quote.Note += "\n" + Translations.N(bill.Compensated, "The owner of {0} building is paid {1}", "The owners of {0} buildings are paid {1}",
-                    DisplayUnits.Count(bill.Compensated), DisplayUnits.Money(bill.CompensationCents / 100.0));
+                    DisplayUnits.Money(bill.CompensationCents / 100.0));
             }
 
             if (bill.RelayCents > 0)
@@ -285,7 +285,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.Heritage, "Pulling down {0} protected building costs {1}", "Pulling down {0} protected buildings costs {1}",
-                    DisplayUnits.Count(bill.Heritage), DisplayUnits.Money(bill.HeritageCents / 100.0));
+                    DisplayUnits.Money(bill.HeritageCents / 100.0));
             }
 
             if (permit != null) quote.Note += "\n" + permit;

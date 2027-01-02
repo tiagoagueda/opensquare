@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Reads a fiscal file: a list of profiles (format in <c>core.economy/economy/fiscal.lua</c>).</summary>
         public static List<FiscalProfile> ReadFiscal(object root, string where)
         {
+            if (root is IDictionary<string, object> empty && empty.Count == 0) return new List<FiscalProfile>(); // Lua's {} (#2102)
             if (!(root is IList<object> list)) throw new ContentException($"{where}: a fiscal file returns a list of profiles");
             var profiles = new List<FiscalProfile>();
             for (int n = 0; n < list.Count; n++)
@@ -368,6 +369,7 @@ namespace OpenSquare.Core.Economy
         static IEnumerable<Table> List(IDictionary<string, object> root, string key, string where)
         {
             if (!root.TryGetValue(key, out object v) || v == null) yield break;
+            if (v is IDictionary<string, object> empty && empty.Count == 0) yield break; // Lua's {} (#2102)
             if (!(v is IList<object> list)) throw new ContentException($"{where}: '{key}' must be a list of tables");
             for (int n = 0; n < list.Count; n++)
             {
