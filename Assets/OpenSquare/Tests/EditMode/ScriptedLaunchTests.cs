@@ -14,6 +14,14 @@ namespace OpenSquare.Tests
             Assert.That(ScriptedLaunch.UsesDefaultSettings(null), Is.False);
         }
 
+        [Test]
+        public void ASwitchOfTheGamesMarksAScriptedStart()
+        {
+            Assert.That(ScriptedLaunch.HasSwitches(new[] { "OpenSquare.exe", "-screen-width", "1600" }), Is.False);
+            Assert.That(ScriptedLaunch.HasSwitches(new[] { "OpenSquare.exe", "-osload", "town" }), Is.True);
+            Assert.That(ScriptedLaunch.HasSwitches(null), Is.False);
+        }
+
         [TestCase("-osfreshsettings")]
         [TestCase("-osnewmap")]
         [TestCase("-osuiscript")]

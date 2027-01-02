@@ -142,6 +142,7 @@
     <Compile Include="$(OsDir)Core\Setup\OutsideRoadPlan.cs" />
     <Compile Include="$(OsDir)Core\Setup\LoadingTips.cs" />
     <Compile Include="$(OsDir)Core\Setup\SplashPlan.cs" />
+    <Compile Include="$(OsDir)Core\Setup\TextFit.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScreenStart.cs" />
     <Compile Include="$(OsDir)Core\Setup\FrameTimings.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScriptedLaunch.cs" />

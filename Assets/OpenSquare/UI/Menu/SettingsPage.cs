@@ -60,7 +60,8 @@ namespace OpenSquare.UI
         {
             (Tab.General, "General"),
             (Tab.Interface, "Interface"),
-            (Tab.Accessibility, "Accessibility"),
+            // TRANSLATORS: The tab of the settings with colours, text size and motion: for people with disabilities. Not the map lens that says how easily places are reached
+            (Tab.Accessibility, Translations.Mark("settings tab", "Accessibility")),
             (Tab.Graphics, "Graphics"),
             (Tab.Camera, "Camera"),
             (Tab.Sound, "Sound"),
@@ -155,7 +156,9 @@ namespace OpenSquare.UI
 
                     body.Add(scroll);
                 },
-                t => s_LastTab = t));
+                t => s_LastTab = t,
+                // "Accessibility" is a map lens too, how easily places are reached: the tab has its own context (#1997).
+                english => english == "Accessibility" ? Translations.TC("settings tab", english) : Translations.T(english)));
             return page;
         }
 

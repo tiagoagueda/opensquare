@@ -59,10 +59,11 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// The game's style sheets, in the order they are added: Common (variables, buttons, fields, menus),
-        /// then Hud (top bar, toolbar, submenus, timeline, console), then Panels (in-game panels and windows), then Menu (the pause menu's pages).
+        /// then Hud (top bar, toolbar, submenus, timeline, console), then Panels (in-game panels and windows), then Menu
+        /// (the pause menu's pages) and FirstStart (the first start screen).
         /// One sheet until M12 split it; a later sheet's rule wins over an earlier one's as a later rule did.
         /// </summary>
-        public static readonly string[] StyleSheetNames = { "Common", "Hud", "Panels", "Menu", "Tutorials" };
+        public static readonly string[] StyleSheetNames = { "Common", "Hud", "Panels", "Menu", "FirstStart", "Tutorials" };
 
         static StyleSheet[] s_Styles;
 
@@ -98,12 +99,42 @@ namespace OpenSquare.UI
         /// <summary>Makes everything bigger or smaller (1 = designed size).</summary>
         public static void ApplyScale(float scale)
         {
+            s_Scale = Mathf.Clamp(scale, 0.6f, 2f);
+            Fit();
+        }
+
+        static float s_Scale = 1f;
+        static int s_WindowHeight;
+
+        // The text size on the roots: the chosen one, or a bigger one in a small window.
+        static TextSize s_FittedSize;
+
+        /// <summary>The lines the interface is drawn on; 0 without a window (tests and other batch runs).</summary>
+        static int WindowHeight()
+        {
+            if (s_Panel != null && s_Panel.targetTexture != null) return s_Panel.targetTexture.height;
+            return Application.isBatchMode ? 0 : Screen.height;
+        }
+
+        /// <summary>Puts the chosen sizes in force, raised where text would come out under 9 real pixels (<see cref="TextFit"/>, #1997).</summary>
+        static void Fit()
+        {
+            s_WindowHeight = WindowHeight();
+            (TextSize text, float scale) = TextFit.For(s_WindowHeight, s_Scale, s_TextSize);
+            if (text != s_FittedSize)
+            {
+                s_FittedSize = text;
+                foreach (WeakReference<VisualElement> reference in s_Roots)
+                {
+                    if (reference.TryGetTarget(out VisualElement root)) ApplyAppearanceClasses(root);
+                }
+            }
+
             if (s_Panel == null)
             {
                 return;
             }
 
-            scale = Mathf.Clamp(scale, 0.6f, 2f);
             s_Panel.referenceResolution = new Vector2Int(
                 Mathf.RoundToInt(ReferenceResolution.x / scale), Mathf.RoundToInt(ReferenceResolution.y / scale));
         }
@@ -155,6 +186,7 @@ namespace OpenSquare.UI
         {
             s_Palette = palette;
             s_TextSize = size;
+            Fit();
             foreach (WeakReference<VisualElement> reference in s_Roots)
             {
                 if (reference.TryGetTarget(out VisualElement root)) ApplyAppearanceClasses(root);
@@ -163,6 +195,8 @@ namespace OpenSquare.UI
 
         static void ApplyAppearanceClasses(VisualElement root)
         {
+            // A dropdown's popup hangs on the panel's own root, outside every document: the text size goes there too (#1997).
+            VisualElement panelRoot = root.panel?.visualTree;
             foreach (ColourPalette p in Enum.GetValues(typeof(ColourPalette)))
             {
                 string c = PaletteClass(p);
@@ -172,7 +206,9 @@ namespace OpenSquare.UI
             foreach (TextSize t in Enum.GetValues(typeof(TextSize)))
             {
                 string c = TextSizeClass(t);
-                if (c != null) root.EnableInClassList(c, t == s_TextSize);
+                if (c == null) continue;
+                root.EnableInClassList(c, t == s_FittedSize);
+                panelRoot?.EnableInClassList(c, t == s_FittedSize);
             }
         }
 
@@ -199,6 +235,8 @@ namespace OpenSquare.UI
             root.AddToClassList("os-root");
             root.EnableInClassList("os-show-keys", s_ShowKeyHints);
             ApplyAppearanceClasses(root);
+            // The window may be made smaller or bigger (#1997).
+            root.schedule.Execute(() => { if (WindowHeight() != s_WindowHeight) Fit(); }).Every(500);
             root.pickingMode = PickingMode.Ignore;
             UiSounds.Attach(root);
 
@@ -595,14 +633,14 @@ namespace OpenSquare.UI
         /// <paramref name="opened"/> hears which tab is open (to remember it).
         /// </summary>
         public static TabView TabView<T>([Localised] IReadOnlyList<(T value, string english)> tabs, T selected,
-            Action<T, VisualElement> fill, Action<T> opened = null)
+            Action<T, VisualElement> fill, Action<T> opened = null, Func<string, string> translate = null)
         {
             var view = new TabView();
             view.AddToClassList("os-tab-view");
             var all = new List<Tab>();
             foreach ((T value, string english) in tabs)
             {
-                var tab = new Tab(Translations.T(english)) { userData = value };
+                var tab = new Tab(translate != null ? translate(english) : Translations.T(english)) { userData = value };
                 PlainAll(tab.tabHeader);
                 all.Add(tab);
                 view.Add(tab);
@@ -755,6 +793,9 @@ namespace OpenSquare.UI
             s_ShowKeyHints = false;
             s_Palette = ColourPalette.Normal;
             s_TextSize = TextSize.Normal;
+            s_FittedSize = TextSize.Normal;
+            s_Scale = 1f;
+            s_WindowHeight = 0;
         }
 
         sealed class Original

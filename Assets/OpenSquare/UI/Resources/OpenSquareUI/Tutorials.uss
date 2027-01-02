@@ -23,7 +23,7 @@
 .os-root .unity-button.os-icon-button.os-tutorial-bulb.os-selected { background-color: var(--os-accent); color: var(--os-on-accent); }
 
 .os-tutorial-ask { align-items: center; margin-top: 8px; }
-.os-root .os-tutorial-ask-text { white-space: normal; flex-shrink: 1; font-size: 15px; }
+.os-root .os-tutorial-ask-text { white-space: normal; flex-shrink: 1; font-size: var(--os-size-body); }
 
 /* The lesson put aside: one button in the card's corner. */
 .os-tutorial-folded { padding: 4px; border-width: 2px; border-color: var(--os-accent); }
@@ -47,7 +47,7 @@
     border-color: var(--os-hover-line);
     background-color: var(--os-panel-3);
 }
-.os-root .os-keycap-text { font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; }
+.os-root .os-keycap-text { font-size: var(--os-size-small); -unity-font-style: bold; margin: 0; padding: 0; }
 .os-mouse {
     width: 22px;
     height: 30px;
@@ -64,7 +64,7 @@
 /* A lesson that cannot start yet: greyed, the reason still readable. */
 .os-lesson-locked > .os-icon { opacity: 0.4; }
 .os-lesson-locked .os-list-item-title, .os-lesson-locked .os-note { opacity: 0.5; }
-.os-root .os-lesson-reason { font-size: 13px; white-space: normal; color: var(--os-warn); }
+.os-root .os-lesson-reason { font-size: var(--os-size-tiny); white-space: normal; color: var(--os-warn); }
 
 /* An idea's tool that cannot be used yet. */
 .os-goals .unity-button.os-locked { opacity: 0.4; }

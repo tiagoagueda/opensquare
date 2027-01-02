@@ -498,6 +498,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ColourPaletteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UiColourRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UiTextColourTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UiTextSizeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SimulationRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteGraphTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkAndRideTests.cs" />
