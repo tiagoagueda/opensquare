@@ -162,6 +162,8 @@ namespace OpenSquare.UI
 
         static void ApplyAppearanceClasses(VisualElement root)
         {
+            // A dropdown's popup hangs on the panel's own root, outside every document: the text size goes there too (#1997).
+            VisualElement panelRoot = root.panel?.visualTree;
             foreach (ColourPalette p in Enum.GetValues(typeof(ColourPalette)))
             {
                 string c = PaletteClass(p);
@@ -171,7 +173,9 @@ namespace OpenSquare.UI
             foreach (TextSize t in Enum.GetValues(typeof(TextSize)))
             {
                 string c = TextSizeClass(t);
-                if (c != null) root.EnableInClassList(c, t == s_TextSize);
+                if (c == null) continue;
+                root.EnableInClassList(c, t == s_TextSize);
+                panelRoot?.EnableInClassList(c, t == s_TextSize);
             }
         }
 

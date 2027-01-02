@@ -23,6 +23,11 @@
 .unity-base-dropdown .unity-base-dropdown__checkmark { -unity-background-image-tint-color: #4FC3A1; }
 /* A choice's tooltip in the menu (Ui.Dropdown: a language's share translated, #1509); .os-tooltip in Panels.uss inside documents */
 .unity-base-dropdown .os-tooltip { position: absolute; background-color: rgba(15, 26, 33, 0.96); color: #E9EFF3; font-size: 13px; padding: 4px 8px; border-radius: 5px; max-width: 360px; white-space: normal; }
+/* Text size in popups: Ui puts the class on the panel's own root (#1997). */
+.os-text-large .unity-base-dropdown .unity-base-dropdown__label { font-size: 17px; }
+.os-text-large .unity-base-dropdown .os-tooltip { font-size: 15px; }
+.os-text-larger .unity-base-dropdown .unity-base-dropdown__label { font-size: 20px; }
+.os-text-larger .unity-base-dropdown .os-tooltip { font-size: 17px; }
 .unity-base-dropdown .unity-base-dropdown__separator { background-color: #2F4658; }
 .unity-base-dropdown .unity-scroller { background-color: #1B2A37; }
 .unity-base-dropdown .unity-scroller--vertical { width: 8px; }
