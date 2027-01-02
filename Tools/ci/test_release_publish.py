@@ -260,6 +260,15 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(order[2][0], "POST")
         self.assertEqual(order[3][0], "PATCH")
 
+    def test_notes_with_the_runners_address_publish_nothing(self):
+        # Issue #2107.
+        with open(self.notes, "a", encoding="utf-8") as f:
+            f.write("\n[issues](http://server:3000/tiagoagueda/opensquare/issues)\n")
+        code, text = self.publish()
+        self.assertEqual(code, 1)
+        self.assertIn("http://server:3000/tiagoagueda/opensquare/issues", text)
+        self.assertEqual(self.fake.calls, [])
+
     def test_the_linux_archive_goes_up_beside_the_zip(self):
         linux = os.path.join(self.dir.name, "OpenSquare-0.2.0-linux-x64.tar.gz")
         with open(linux, "wb") as f:

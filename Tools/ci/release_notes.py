@@ -4,7 +4,7 @@
     python3 Tools/ci/release_notes.py version --ref refs/tags/v0.1.0-alpha [--event push]
         [--input-version 0.1.0-alpha] [--dry-run true|false]
     python3 Tools/ci/release_notes.py notes --tag v0.1.0-alpha --version 0.1.0-alpha --out notes.md
-        [--previous v0.0.9] [--server https://...] [--repo owner/name]
+        [--previous v0.0.9] [--server http://...] [--public-server https://...] [--repo owner/name]
     python3 Tools/ci/release_notes.py check --commit <sha> --version 0.1.0-alpha --publish true|false
 
 "version" prints key=value lines for $GITHUB_OUTPUT: the version (the tag
@@ -18,6 +18,9 @@ release, only how many of each kind), read from the Forgejo API with $FORGEJO_TO
 grouped by their type/ label, with the download, a thank-you line and the
 Support links from .forgejo/FUNDING.yml. Issue links are absolute on Forgejo,
 since GitHub would resolve "#123" to the mirror, whose issues are off.
+--server is where the API is read from (in a workflow, the runner's own address
+for Forgejo); every link uses --public-server, and notes that hold any other
+address of the server are refused (issue #2107).
 
 "check" (issue #1004) refuses a publishing run, and only warns on a dry run,
 when the tag's major.minor.patch differs from GameVersion.Current, when the
@@ -30,6 +33,7 @@ tests it. Standard library only.
 
 import argparse
 import datetime
+import ipaddress
 import json
 import os
 import re
@@ -374,7 +378,8 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
         lines += ["### %s" % heading, ""]
         for issue in items[:max_per_group]:
             number = issue.get("number")
-            url = issue.get("html_url") or "%s/issues/%s" % (repo_url, number)
+            # Not the API's html_url: asked at an internal address, it may name that one.
+            url = "%s/issues/%s" % (repo_url, number)
             lines.append("- %s ([#%s](%s))" % (clean_title(issue.get("title")), number, url))
         if len(items) > max_per_group:
             lines.append("- and %d more ([all closed issues](%s/issues?state=closed))"
@@ -405,6 +410,34 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
         "",
     ]
     return "\n".join(lines)
+
+
+def foreign_addresses(text, server, public_server=FORGEJO_SERVER):
+    """The links in text that no reader can be given (issue #2107), in order.
+
+    A link to the Forgejo server that does not start with its public address
+    (public_server), by either name it is known by here, and a link to a host
+    only a private network knows: a name without a dot, or a bare IP address."""
+    public = public_server.rstrip("/")
+    names = {urllib.parse.urlsplit(u).hostname for u in (public, server)}
+    found = []
+    for url in re.findall(r"(?i)\bhttps?://[^\s<>()\"'`]+", text):
+        url = url.rstrip(".,;:!?*_")
+        if url == public or url.startswith((public + "/", public + "?", public + "#")):
+            continue
+        try:
+            host = urllib.parse.urlsplit(url).hostname or ""
+        except ValueError:
+            found.append(url)
+            continue
+        try:
+            ipaddress.ip_address(host)
+            bare_ip = True
+        except ValueError:
+            bare_ip = False
+        if host in names or "." not in host or bare_ip:
+            found.append(url)
+    return found
 
 
 # ---- git and network (not unit-tested) ----
@@ -491,7 +524,8 @@ def main(argv=None):
     n.add_argument("--version", required=True)
     n.add_argument("--out", required=True)
     n.add_argument("--previous", help="the previous tag; default: the newest v* tag before this one")
-    n.add_argument("--server", default=FORGEJO_SERVER)
+    n.add_argument("--server", default=FORGEJO_SERVER, help="where the API is read from")
+    n.add_argument("--public-server", default=FORGEJO_SERVER, help="the address the links use")
     n.add_argument("--repo", default=FORGEJO_REPO)
     n.add_argument("--github-repo", default=GITHUB_REPO)
     c = sub.add_parser("check")
@@ -551,7 +585,13 @@ def main(argv=None):
     issues = closed_since(fetch_closed_issues(args.server, args.repo, token, since), since)
     support = read_funding(os.path.join(REPO_ROOT, ".forgejo", "FUNDING.yml"))
     notes = format_notes(args.version, args.tag, group_issues(issues), previous, since, support,
-                         args.server, args.repo, args.github_repo, known_problems=known_problems(args.version))
+                         args.public_server, args.repo, args.github_repo,
+                         known_problems=known_problems(args.version))
+    foreign = foreign_addresses(notes, args.server, args.public_server)
+    if foreign:
+        print("The notes link to addresses readers cannot use (links to Forgejo start %s): %s"
+              % (args.public_server, ", ".join(foreign)), file=sys.stderr)
+        return 1
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(notes)
     print("Notes for %s: %d issues closed since %s, written to %s"

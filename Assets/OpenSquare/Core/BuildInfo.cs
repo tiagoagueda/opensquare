@@ -123,6 +123,25 @@ namespace OpenSquare.Core
         /// <summary>Whether a commit id looks like one: lowercase hex, 7 to 64 characters.</summary>
         public static bool IsCommit(string commit) => commit != null && s_Commit.IsMatch(commit);
 
+        /// <summary>
+        /// Whether Unity's <c>-buildTarget</c> value <paramref name="asked"/> names the editor's active
+        /// target (<c>BuildTarget</c> as text), desktop players only. An editor without the target's
+        /// module keeps its own target and would build that instead (issue #2107).
+        /// </summary>
+        public static bool IsAskedTarget(string asked, string active)
+        {
+            switch (asked?.ToLowerInvariant())
+            {
+                case "win64":
+                case "standalonewindows64": return active == "StandaloneWindows64";
+                case "linux64":
+                case "standalonelinux64": return active == "StandaloneLinux64";
+                case "osxuniversal":
+                case "standaloneosx": return active == "StandaloneOSX";
+                default: return false;
+            }
+        }
+
         /// <summary>The text of <see cref="FileName"/> for a stamp.</summary>
         public static string Format(string version, string commit, DateTime builtUtc, bool release)
         {
