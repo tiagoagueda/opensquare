@@ -6,6 +6,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Chronicle;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Politics.Policies;
 
@@ -163,6 +164,30 @@ namespace OpenSquare.Tests
             Assert.That(YearReview.Overall(Grade.A, Grade.B, Grade.None), Is.EqualTo(Grade.B), "a half goes to the worse");
         }
 
+        [TestCase(ProjectTags.Roads, "Roads and tracks")]
+        [TestCase(ProjectTags.Transport, "Transport")]
+        [TestCase(ProjectTags.Utilities, "Utilities")]
+        [TestCase(ProjectTags.Services, "A service building")]
+        [TestCase("social_housing", "Social housing")]
+        public void ACeremonysTitleStartsWithACapital(string tag, string title)
+        {
+            Assert.That(new ProjectOpening { Tag = tag }.Title(), Is.EqualTo(title));
+        }
+
+        [Test]
+        public void ATranslatedTitleTakesTheLanguagesCapital()
+        {
+            try
+            {
+                Translations.Use("tr", new Dictionary<string, string> { ["utilities"] = "ikmal hatları" });
+                Assert.That(new ProjectOpening { Tag = ProjectTags.Utilities }.Title(), Is.EqualTo("İkmal hatları"));
+            }
+            finally
+            {
+                Translations.Use(Translations.English, null);
+            }
+        }
+
         [Test]
         public void OnlyBigProjectsWaitForACeremonyAndEachGetsOne()
         {
@@ -174,7 +199,7 @@ namespace OpenSquare.Tests
             chronicle.ObserveProject(paid, ProjectTags.Roads, 60_000_00, startingCash);
             chronicle.ObserveProject(paid, ProjectTags.Roads, 70_000_00, startingCash);
             chronicle.ObserveProject(paid, ProjectTags.Services, 80_000_00, startingCash, "Primary school", 10f, 20f);
-            Assert.That(chronicle.WaitingOpenings.Select(o => o.Title()), Is.EqualTo(new[] { "roads and tracks", "Primary school" }),
+            Assert.That(chronicle.WaitingOpenings.Select(o => o.Title()), Is.EqualTo(new[] { "Roads and tracks", "Primary school" }),
                 "one for the road's payments, one for the school");
             Assert.That(chronicle.WaitingOpenings[0].HasPlace, Is.False);
             Assert.That(chronicle.WaitingOpenings[1].HasPlace, Is.True);
