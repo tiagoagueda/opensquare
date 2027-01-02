@@ -61866,7 +61866,6 @@ msgstr ""
 msgid "TEXT"
 msgstr ""
 
-#. A text in the settings page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
 msgid "Text size"
 msgstr ""
@@ -64647,6 +64646,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Tutorial finished. Carry on with your city, or start another from Tutorials in the pause menu."
+msgstr ""
+
+#. On the tutorial card for a moment, after a load: the game looks whether the city needs the next step. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+msgid "Looking at your city..."
 msgstr ""
 
 #. Mouse-over of the button that brings a lesson's card back. {0} is the lesson's name; {1} is its step; {2} is how many steps it has
