@@ -323,7 +323,7 @@ namespace OpenSquare.Tests
                 Household h = Of(e);
                 h.NextMemberSerial = 2;
                 DynamicBuffer<Person> members = Em.GetBuffer<Person>(e);
-                for (int day = 0; day < 1500; day++) LifeCycle.StepDay(ref h, members, m_Today + day, 7u, settings, events.AsParallelWriter());
+                for (int day = 0; day < 1500; day++) LifeCycle.StepDay(ref h, members, m_Today + day, 7u, settings, PeopleFigures.Default, 1000, events.AsParallelWriter());
                 var births = new List<int>();
                 foreach (Person p in members)
                 {

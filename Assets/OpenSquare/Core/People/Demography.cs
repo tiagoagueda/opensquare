@@ -17,9 +17,12 @@ namespace OpenSquare.Core.People
     /// random <c>uint</c>, so the result is the same on every machine. They were
     /// derived from a Gompertz-Makeham fit to Portugal's 2022 life table (life
     /// expectancy 78.0 for men and 83.5 for women) and its 2022 fertility by age
-    /// (1.43 children per woman); see <c>Tools/people/tables.py</c>.</para>
+    /// (1.43 children per woman); see <c>Tools/people/tables.py</c>. Those are
+    /// the tables of cities of before the figures by country (issue #1870,
+    /// <see cref="PeopleFigures.BuiltIn"/>); every other has its country's, from
+    /// <see cref="LifeTables"/> and <see cref="BirthRates"/>.</para>
     /// </summary>
-    public static class Demography
+    public static partial class Demography
     {
         public const int MaxAge = 110;
         public const int SchoolAge = 6;
@@ -105,24 +108,6 @@ namespace OpenSquare.Core.People
             today - age * 365 - (age / 4) - random.NextInt(0, 365);
 
         /// <summary>
-        /// How much a person's health changes their chance of dying, in percent:
-        /// 100 at the health expected for their age, more when sicker.
-        /// </summary>
-        public static int HealthMortalityPercent(int health, int age)
-        {
-            int expected = ExpectedHealth(age);
-            return math.clamp(100 + (expected - health) * 4, 40, 400);
-        }
-
-        /// <summary>Typical health for an age: high in youth, falling slowly after 50.</summary>
-        public static int ExpectedHealth(int age) =>
-            age < 50 ? 90 : math.max(30, 90 - (age - 50) * 3 / 2);
-
-        /// <summary>Scales a threshold by a percentage without overflowing.</summary>
-        public static uint Scale(uint threshold, int percent) =>
-            (uint)math.min((ulong)threshold * (ulong)math.max(0, percent) / 100ul, uint.MaxValue);
-
-        /// <summary>
         /// Health spreads people around the table's rates, and since health is
         /// capped at 100 the spread lowers deaths on average; this brings life
         /// expectancy back to the table's (checked by a test).
@@ -133,6 +118,13 @@ namespace OpenSquare.Core.People
         public static uint DeathThreshold(in Person person, int age, int mortalityPercent) =>
             Scale(Scale(DailyDeathThreshold(person.Sex, age), HealthMortalityPercent(person.Health, age)),
                 mortalityPercent * HealthSpreadCorrectionPercent / 100);
+
+        /// <summary>Chance of dying today by the game's figures (issue #1870): the country's life table, which allows for the spread of health itself.</summary>
+        public static uint DeathThreshold(in Person person, int age, int mortalityPercent, in PeopleFigures figures) =>
+            figures.BuiltIn != 0
+                ? DeathThreshold(person, age, mortalityPercent)
+                : Scale(Scale(LifeTables.DailyDeath(person.Sex == Sex.Male ? figures.LifeMen : figures.LifeWomen, age),
+                    HealthMortalityPercent(person.Health, age)), mortalityPercent);
 
         /// <summary>
         /// Chance of giving birth today. The national rates average over all
@@ -149,6 +141,50 @@ namespace OpenSquare.Core.People
 
             return Scale(DailyBirthThreshold(age), percent * fertilityPercent / 100);
         }
+
+        /// <summary>
+        /// Chance of giving birth today by the game's figures (issue #1870): the
+        /// country's rate at the age, more or less by the family, brought to the
+        /// country's births by the town's balance (<see cref="AddBirthBalance"/>).
+        /// </summary>
+        public static uint BirthThreshold(int age, bool hasPartner, int childrenAtHome, int fertilityPercent, in PeopleFigures figures, int balancePermille) =>
+            figures.BuiltIn != 0
+                ? BirthThreshold(age, hasPartner, childrenAtHome, fertilityPercent)
+                : BirthRates.Of(BirthRates.Daily(figures, age), BirthRates.FamilyPercent(hasPartner, childrenAtHome, BirthRates.ThirdChildPercent(figures)),
+                    balancePermille, fertilityPercent);
+
+        /// <summary>
+        /// Adds a household's women to the sums <see cref="BirthRates.BalancePermille"/>
+        /// takes: every woman of an age to give birth at the country's rate, and
+        /// the heads and partners among them, who do, at their own. Ages by the
+        /// count of days, which is quick and right to a day.
+        /// </summary>
+        public static void AddBirthBalance(in DynamicBuffer<Person> members, int today, in PeopleFigures figures, ref long expected, ref long given)
+        {
+            bool anyWoman = false, hasPartner = false;
+            int children = 0;
+            for (int i = 0; i < members.Length; i++)
+            {
+                Person p = members[i];
+                int age = AgeByDays(p.BirthDay, today);
+                anyWoman |= p.Sex == Sex.Female && age >= FertileFrom && age <= FertileTo;
+                hasPartner |= p.Role == HouseholdRole.Partner;
+                if (p.Role == HouseholdRole.Child && age < AdultAge) children++;
+            }
+
+            if (!anyWoman) return;
+            int family = BirthRates.FamilyPercent(hasPartner, children, BirthRates.ThirdChildPercent(figures));
+            for (int i = 0; i < members.Length; i++)
+            {
+                Person p = members[i];
+                if (p.Sex != Sex.Female) continue;
+                long daily = BirthRates.Daily(figures, AgeByDays(p.BirthDay, today));
+                expected += daily;
+                if (p.Role == HouseholdRole.Head || p.Role == HouseholdRole.Partner) given += daily * family / 100;
+            }
+        }
+
+        static int AgeByDays(int birthDay, int day) => day <= birthDay ? 0 : (int)((day - (long)birthDay) * 4 / 1461);
 
         /// <summary>Days after a birth in which the same household has no other (issue #1866): about a pregnancy and the weeks after it.</summary>
         public const int DaysBetweenBirths = 300;
@@ -235,9 +271,11 @@ namespace OpenSquare.Core.People
         /// Advances every person of a household by one day: death, birth, school,
         /// university and retirement. Returns the events in <paramref name="events"/>.
         /// People who died are removed from <paramref name="members"/>; babies are added.
+        /// Births and deaths are by <paramref name="figures"/>; <paramref name="birthBalance"/>
+        /// is the town's for the day (<see cref="BirthRates.BalancePermille"/>).
         /// </summary>
         public static void StepDay(ref Household household, DynamicBuffer<Person> members, int today, uint worldSeed,
-            in PeopleSettings settings, NativeQueue<LifeEvent>.ParallelWriter events)
+            in PeopleSettings settings, in PeopleFigures figures, int birthBalance, NativeQueue<LifeEvent>.ParallelWriter events)
         {
             // Partner present and children at home, for the birth rate.
             bool hasPartner = false;
@@ -259,7 +297,7 @@ namespace OpenSquare.Core.People
                 int age = Demography.AgeOn(p.BirthDay, today);
                 Random random = SimRandom.ForKey(worldSeed, StreamId, today, p.Id);
 
-                if (random.NextUInt() < Demography.DeathThreshold(p, age, settings.MortalityPercent))
+                if (random.NextUInt() < Demography.DeathThreshold(p, age, settings.MortalityPercent, figures))
                 {
                     events.Enqueue(new LifeEvent { Kind = LifeEventKind.Death, HouseholdId = household.Id, PersonId = p.Id, JobId = p.JobId, Age = age, Sex = p.Sex, Home = household.HomePosition });
                     members.RemoveAt(i);
@@ -270,7 +308,7 @@ namespace OpenSquare.Core.People
                 if (p.Sex == Sex.Female && age >= Demography.FertileFrom && age <= Demography.FertileTo
                     && (p.Role == HouseholdRole.Head || p.Role == HouseholdRole.Partner)
                     && random.NextUInt() < (today - lastBirth < Demography.DaysBetweenBirths ? 0u
-                        : Demography.SpacedBirthThreshold(Demography.BirthThreshold(age, hasPartner, children, settings.FertilityPercent))))
+                        : Demography.SpacedBirthThreshold(Demography.BirthThreshold(age, hasPartner, children, settings.FertilityPercent, figures, birthBalance))))
                 {
                     lastBirth = today;
                     Person baby = NewBaby(ref household, p, today, ref random, members);

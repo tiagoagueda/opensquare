@@ -263,6 +263,25 @@ namespace OpenSquare.Scripting
             return result;
         }
 
+        /// <summary>A list of whole numbers, or one standing alone; empty when absent.</summary>
+        public int[] Integers(string key)
+        {
+            LuaValue v = Raw(key);
+            if (v.Type == LuaValueType.Nil) return Array.Empty<int>();
+            if (v.TryRead(out double one)) return new[] { Whole(one) };
+            if (!v.TryRead(out LuaTable list)) throw Error($"'{LuaData.Clip(key)}' must be a list of whole numbers");
+            TakeItems($"'{LuaData.Clip(key)}'", list.ArrayLength);
+            var numbers = new int[list.ArrayLength];
+            for (int i = 0; i < numbers.Length; i++)
+            {
+                numbers[i] = list[(double)(i + 1)].TryRead(out double d) ? Whole(d) : throw Error($"'{LuaData.Clip(key)}' must be a list of whole numbers");
+            }
+
+            return numbers;
+
+            int Whole(double d) => d == Math.Floor(d) && d >= int.MinValue && d <= int.MaxValue ? (int)d : throw Error($"'{LuaData.Clip(key)}' must be a list of whole numbers");
+        }
+
         /// <summary>The string keys of a table-of-anything field, sorted, so the order never depends on hashing.</summary>
         public IEnumerable<(string key, LuaValue value)> Entries(string key)
         {

@@ -42,16 +42,18 @@ namespace OpenSquare.Simulation.People
                 governedAttractiveness = NeighbourSet.Attraction(stats.UnemploymentPermille, stats.HomeQuality, HouseholdMonthSystem.OpenJobs(), stats.JobSeekers);
             }
 
-            Advance(clock, governedAttractiveness, governedPopulation);
+            // The region's births and deaths are its country's (issue #1870).
+            int natural = SystemAPI.TryGetSingleton(out PeopleFigures figures) ? figures.NaturalChange : PeopleFigures.Default.NaturalChange;
+            Advance(clock, governedAttractiveness, governedPopulation, natural);
         }
 
         /// <summary>One month of the neighbours. Public so tests and commands can run it.</summary>
-        public static void Advance(SimClock clock, int governedAttractiveness = -1, int governedPopulation = 0)
+        public static void Advance(SimClock clock, int governedAttractiveness = -1, int governedPopulation = 0, int naturalPer10000 = NeighbourSet.NaturalGrowthPermillePerYear * 10)
         {
             TerrainMap map = MapSession.Current;
             if (map == null) return;
             NeighbourSet neighbours = NeighbourSession.For(map, map.Territory, clock.WorldSeed);
-            neighbours.AdvanceMonth(clock.WorldSeed, GameCalendar.MonthNumber(clock.CalendarMs), governedAttractiveness, governedPopulation);
+            neighbours.AdvanceMonth(clock.WorldSeed, GameCalendar.MonthNumber(clock.CalendarMs), governedAttractiveness, governedPopulation, naturalPer10000);
             CityMarkets.Neighbours = neighbours;
         }
     }

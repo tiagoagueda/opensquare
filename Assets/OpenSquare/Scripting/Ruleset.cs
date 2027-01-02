@@ -109,6 +109,9 @@ namespace OpenSquare.Scripting
         /// <summary>School holidays and day care closures from the <c>school_calendar</c> table, or null for the game's default calendar.</summary>
         public Core.People.SchoolCalendar? SchoolCalendar { get; private set; }
 
+        /// <summary>The figures of people the ruleset sets for itself, from its <c>people</c> table (issue #1870, docs/RULESETS.md "People"); null without one.</summary>
+        public Core.People.PeopleTable People { get; private set; }
+
         /// <summary>The <c>public_holidays</c> list (issue #760), or null for the game's default (New Year's Day).</summary>
         public Core.People.PublicHolidayCalendar PublicHolidays { get; private set; }
 
@@ -356,6 +359,7 @@ namespace OpenSquare.Scripting
                 r.Transit = ReadTransit(reader);
                 r.ReadPlatformTables(reader); // #1384, #1385: platforms, price_factors and the part cost tables (RulesetPlatforms.cs)
                 r.SchoolCalendar = ReadSchoolCalendar(reader);
+                r.People = ReadPeople(reader);
                 r.PublicHolidays = ReadPublicHolidays(reader);
                 r.ReadRestDays(reader); // issue #773
                 r.Disasters = ReadDisasters(reader);
@@ -1972,6 +1976,29 @@ namespace OpenSquare.Scripting
             }
 
             return calendar;
+        }
+
+        /// <summary>
+        /// The <c>people</c> table (issue #1870): any of the keys of
+        /// <see cref="Core.People.PeopleKeys"/>, each a list of whole numbers
+        /// (one number may stand alone). What it leaves out is the country's.
+        /// </summary>
+        static Core.People.PeopleTable ReadPeople(LuaTableReader root)
+        {
+            LuaTableReader t = root.Table("people");
+            if (t == null)
+            {
+                return null;
+            }
+
+            var people = new Core.People.PeopleTable();
+            foreach ((string key, LuaValue _) in t.Entries())
+            {
+                string problem = people.Set(key, t.Integers(key));
+                if (problem != null) throw t.Error(problem);
+            }
+
+            return people;
         }
 
         static void AddPeriod(ref Unity.Collections.FixedList128Bytes<Core.People.HolidayPeriod> list, LuaTableReader p)

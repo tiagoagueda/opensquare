@@ -49,7 +49,7 @@ namespace OpenSquare.Tests
 
             var household = new Household { Id = 1, HomePosition = new float3(10f, 2f, 30f) };
             using var events = new NativeQueue<LifeEvent>(Allocator.TempJob);
-            LifeCycle.StepDay(ref household, members, Today, 1, PeopleSettings.Default, events.AsParallelWriter());
+            LifeCycle.StepDay(ref household, members, Today, 1, PeopleSettings.Default, PeopleFigures.Default, 1000, events.AsParallelWriter());
 
             int passed = 0, degrees = 0;
             foreach (Person p in members) degrees += p.Education == Education.Tertiary ? 1 : 0;

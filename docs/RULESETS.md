@@ -64,6 +64,7 @@ return {
   services = { ... },
   networks = { ... },
   traffic = { ... },
+  people = { ... },
   school_calendar = { ... },
   disasters = { ... },
   on_new_day = function(date) end,
@@ -1605,6 +1606,49 @@ bridges = {
 Every key is optional; the values above are the defaults (`BridgeRules.Default`).
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
+
+### People
+
+```lua
+people = {
+  life_expectancy = { 780, 835 },                  -- men, women: tenths of a year
+  births = { 7, 30, 63, 95, 70, 19, 2 },           -- a year per 1,000 women of 15-19, 20-24 ... 45-49
+  religious = 70,                                  -- percent; a single number needs no braces
+}
+```
+
+The figures a new city's people live by come from the map's country, or the
+ruleset's `country` on an invented map, out of the packages' `people/*.toml`.
+A country without figures, and an invented map without a country, get the
+world's. A ruleset sets here only what it wants otherwise, key by key. All are
+whole numbers; a wrong one stops the ruleset from loading.
+
+| Key | Numbers | Unit |
+|---|---|---|
+| `life_expectancy` | men, women | tenths of a year, 300 to 1000 (the life tables hold 35 to 95 years) |
+| `births` | women of 15-19 to 45-49, seven groups | births a year per 1,000 women |
+| `ages` | 0-14, 15-24, 25-44, 45-64, 65-79, 80 and over | percent of residents, 100 in all |
+| `natural_change` | one | births less deaths a year per 10,000 residents |
+| `household_kinds` | one person, couple, couple with children, single parent, other | percent, 100 in all |
+| `household_sizes` | 1, 2-3, 4-5, 6 and more people | percent, 100 in all |
+| `household_size` | one | average people, hundredths |
+| `school_ages` | school starts, upper secondary starts, school ends, degree | years |
+| `education_25_34`, `education_35_54`, `education_55_plus` | tertiary, secondary, none | percent, at most 100; the rest is basic schooling |
+| `leaving_home` | one | tenths of a year |
+| `retirement` | men, women | tenths of a year |
+| `religious` | one | percent |
+| `homes_lived_in` | one | percent of homes |
+| `holidays` | long school break from, to, second break from, to | month * 100 + day, inclusive; a break that ends before it starts runs over new year, and the two may overlap or be the same |
+
+Homes of one person are in both `household_kinds` and `household_sizes`. Where a
+table gives both, the first number of `household_sizes` stands (the kinds are
+often an older count) and the other four kinds share the rest in proportion.
+Where it gives only one of them, that one stands and the other follows it.
+
+They are chosen once, when the game starts, and saved with the city: changing
+the ruleset or a package later does not change a running city, and cities from
+before these figures keep the ones they were played with. So far births,
+deaths and the neighbouring towns' growth use them (issue #1870).
 
 ### School calendar
 

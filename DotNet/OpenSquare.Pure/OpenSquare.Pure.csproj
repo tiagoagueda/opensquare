@@ -31,6 +31,11 @@
     <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\People\EarlyNewcomers.cs" />
+    <!-- The figures of people by country, life tables and births (#1870). -->
+    <Compile Include="$(OsDir)Core\People\PeopleFigures.cs" />
+    <Compile Include="$(OsDir)Core\People\PeopleCatalog.cs" />
+    <Compile Include="$(OsDir)Core\People\LifeTables.cs" />
+    <Compile Include="$(OsDir)Core\People\DemographyHealth.cs" />
     <!-- Life events and rare surprises in the feed (#759, #789). -->
     <Compile Include="$(OsDir)Core\People\NewsDraw.cs" />
     <Compile Include="$(OsDir)Core\People\LifeNews.cs" />

@@ -122,7 +122,7 @@ namespace OpenSquare.Core.Territory
         public const int ReferenceUnemploymentPermille = 65;
         public const int ReferenceQualityOfLife = 50;
 
-        /// <summary>Natural change (births less deaths) a year, in thousandths: slightly negative, as in Portugal.</summary>
+        /// <summary>Natural change (births less deaths) a year, in thousandths, of a game without its country's (<see cref="PeopleFigures.NaturalChange"/>): slightly negative, as in Portugal.</summary>
         public const int NaturalGrowthPermillePerYear = -2;
 
         /// <summary>Yearly migration, in thousandths, per point of attractiveness above the region's average.</summary>
@@ -472,9 +472,11 @@ namespace OpenSquare.Core.Territory
         /// places of the region (the governed city counting, when
         /// <paramref name="governedPopulation"/> is above 0, with
         /// <paramref name="governedAttractiveness"/>), and its jobs follow its
-        /// residents. <paramref name="month"/> keys the random draws.
+        /// residents. <paramref name="month"/> keys the random draws;
+        /// <paramref name="naturalPer10000"/> is the country's natural change a
+        /// year (issue #1870).
         /// </summary>
-        public void AdvanceMonth(uint worldSeed, long month, int governedAttractiveness = -1, int governedPopulation = 0)
+        public void AdvanceMonth(uint worldSeed, long month, int governedAttractiveness = -1, int governedPopulation = 0, int naturalPer10000 = NaturalGrowthPermillePerYear * 10)
         {
             // The region's average attractiveness, as it stood before this month (governed neighbours are the city's own).
             long sum = 0, weight = 0;
@@ -518,8 +520,8 @@ namespace OpenSquare.Core.Territory
 
                 // Residents: natural change plus migration, carried in 1/12 000ths of a person.
                 int migration = Math.Max(-MaxMigrationPermillePerYear, Math.Min(MaxMigrationPermillePerYear, (n.Attractiveness - regional) * MigrationPermillePerPoint));
-                n.GrowthPermillePerYear = NaturalGrowthPermillePerYear + migration;
-                n.Remainder += (long)n.Population * n.GrowthPermillePerYear;
+                n.GrowthPermillePerYear = (naturalPer10000 + (naturalPer10000 < 0 ? -5 : 5)) / 10 + migration;
+                n.Remainder += (long)n.Population * migration + (long)n.Population * naturalPer10000 / 10;
                 long change = n.Remainder / 12_000;
                 n.Remainder -= change * 12_000;
                 n.Population = (int)Math.Max(0, Math.Min(int.MaxValue, n.Population + change));

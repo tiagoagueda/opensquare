@@ -63,6 +63,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheCountrysBirthsAndDeathsGrowTheRegion()
+        {
+            // Issue #1870: every neighbour shrank by 2 in a thousand a year, wherever the map was.
+            NeighbourSet young = NeighbourSet.Seed(RealTerritory(), 5), today = NeighbourSet.Seed(RealTerritory(), 5), plain = NeighbourSet.Seed(RealTerritory(), 5);
+            long start = young.TotalPopulation;
+            for (int m = 0; m < 120; m++)
+            {
+                young.AdvanceMonth(5, m, naturalPer10000: 250);
+                today.AdvanceMonth(5, m, naturalPer10000: -20);
+                plain.AdvanceMonth(5, m);
+            }
+
+            // Ten years at 2.5 % a year, and a little moving between them.
+            Assert.That(young.TotalPopulation, Is.InRange(start * 122 / 100, start * 136 / 100));
+            Assert.That(today.TotalPopulation, Is.LessThan(start * 103 / 100));
+            Assert.That(Bytes(today), Is.EqualTo(Bytes(plain)), "a city of before keeps its region as it was");
+        }
+
+        [Test]
         public void SameSeedSameRegion()
         {
             NeighbourSet a = NeighbourSet.Seed(RealTerritory(), 42), b = NeighbourSet.Seed(RealTerritory(), 42);

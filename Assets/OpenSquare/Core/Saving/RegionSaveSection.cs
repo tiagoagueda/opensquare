@@ -44,6 +44,13 @@ namespace OpenSquare.Core.Saving
         public static string KitCountry(GameSetup setup) =>
             !string.IsNullOrEmpty(setup?.MapCountry) ? setup.MapCountry : BuildingStyles.RulesetCountry ?? string.Empty;
 
+        /// <summary>The country the figures of people are of for a new game on a map (issue #1870), as <see cref="KitCountry"/>: the map's, else the ruleset's.</summary>
+        public static string CountryOf(TerrainMap map)
+        {
+            string country = map != null && map.Definition.IsGeographic ? Rail.RailRules.CleanCountry(map.Territory?.Country) : string.Empty;
+            return string.IsNullOrEmpty(country) ? BuildingStyles.RulesetCountry ?? string.Empty : country;
+        }
+
         /// <summary>
         /// A game's home regions: its map's place, else its ruleset's (<see cref="ActiveRegions.Resolve"/>),
         /// without what a sandbox player adds. Worked out again from the map and the ruleset, so it needs no save of its own.

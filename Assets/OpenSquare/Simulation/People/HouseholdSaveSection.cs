@@ -52,8 +52,11 @@ namespace OpenSquare.Simulation.People
         /// <see cref="Household.LostMember"/>), a byte after the mortgage's
         /// instalment, and last month's average home quality at the end of the
         /// statistics (issue #1865, two ints); older saves have no average yet.
+        /// 10: the figures the people live by (issue #1870, <see cref="PeopleFigures"/>),
+        /// how many and the numbers, after the settings; older saves keep the
+        /// built-in ones they were played with.
         /// </summary>
-        public override int Version => 9;
+        public override int Version => 10;
 
         /// <summary>After the buildings (400 to 449) that homes will be.</summary>
         public override int Order => 450;
@@ -76,6 +79,7 @@ namespace OpenSquare.Simulation.People
             bool has = query.TryGetSingletonEntity<PeopleSingleton>(out Entity singleton);
 
             WriteSettings(o, has ? em.GetComponentData<PeopleSettings>(singleton) : PeopleSettings.Default);
+            WriteFigures(o, has ? em.GetComponentData<PeopleFigures>(singleton) : PeopleFigures.Default);
             o.Write(has ? em.GetComponentData<PeopleIds>(singleton).NextHouseholdId : 1u);
 
             // Statistics: plain counters, written as their bytes (change the structs, bump the version).
@@ -168,6 +172,7 @@ namespace OpenSquare.Simulation.People
             Entity singleton = PeopleWorld.Ensure(em);
 
             em.SetComponentData(singleton, ReadSettings(i));
+            em.SetComponentData(singleton, r.Version >= 10 ? ReadFigures(r) : PeopleFigures.Default);
             em.SetComponentData(singleton, new PeopleIds { NextHouseholdId = i.ReadUInt32() });
 
             em.SetComponentData(singleton, r.Version >= 9 ? r.ReadRaw<PopulationStats>()
@@ -284,6 +289,7 @@ namespace OpenSquare.Simulation.People
             EntityManager em = r.EntityManager;
             Entity singleton = PeopleWorld.Ensure(em);
             em.SetComponentData(singleton, PeopleSettings.Default);
+            em.SetComponentData(singleton, PeopleFigures.Default);
             em.SetComponentData(singleton, new PeopleIds { NextHouseholdId = 1 });
             em.SetComponentData(singleton, default(PopulationStats));
             em.SetComponentData(singleton, new TripExchange { SampleEvery = 1 });
@@ -412,6 +418,26 @@ namespace OpenSquare.Simulation.People
             LivingCostAdultCents = i.ReadInt32(),
             LivingCostChildCents = i.ReadInt32(),
         };
+
+        static void WriteFigures(BinaryWriter o, in PeopleFigures f)
+        {
+            o.Write(PeopleFigures.Count);
+            for (int n = 0; n < PeopleFigures.Count; n++) o.Write(f[n]);
+        }
+
+        /// <summary>As many figures as were written: those a newer game added at the end are left, those an older one did not have are the game's own.</summary>
+        static PeopleFigures ReadFigures(SaveReader r)
+        {
+            PeopleFigures f = PeopleFigures.Default;
+            int count = r.ReadCount(sizeof(int), 1024, "the people's figures");
+            for (int n = 0; n < count; n++)
+            {
+                int value = r.In.ReadInt32();
+                if (n < PeopleFigures.Count) f[n] = value;
+            }
+
+            return f.Sound();
+        }
 
         static void WriteHousehold(BinaryWriter o, in Household h)
         {

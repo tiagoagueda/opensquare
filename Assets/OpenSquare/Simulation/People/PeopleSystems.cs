@@ -45,9 +45,10 @@ namespace OpenSquare.Simulation.People
                 return existing;
             }
 
-            Entity e = em.CreateEntity(typeof(PeopleSingleton), typeof(PeopleSettings), typeof(PeopleIds), typeof(PopulationStats), typeof(TripExchange));
+            Entity e = em.CreateEntity(typeof(PeopleSingleton), typeof(PeopleSettings), typeof(PeopleFigures), typeof(PeopleIds), typeof(PopulationStats), typeof(TripExchange));
             em.SetName(e, "People"); // i18n-ignore: entity name for the debugger
             em.SetComponentData(e, PeopleSettings.Default);
+            em.SetComponentData(e, PeopleFigures.Default); // until a new game or a save says (Begin, HouseholdSaveSection)
             em.SetComponentData(e, new PeopleIds { NextHouseholdId = 1 });
             em.SetComponentData(e, new TripExchange { SampleEvery = 1 });
             em.AddBuffer<ScheduledTrip>(e);
@@ -64,6 +65,16 @@ namespace OpenSquare.Simulation.People
 
             return e;
         }
+
+        /// <summary>
+        /// A new game's figures of people (issue #1870): its country's, with what
+        /// the ruleset sets for itself over them (<see cref="PeopleCatalog.For"/>).
+        /// Only as a game starts, on every computer of a shared one alike: a
+        /// running city keeps its own, and a save brings its own after this.
+        /// </summary>
+        /// <param name="country">The map's country, else the ruleset's (<see cref="Core.Saving.GameRegions.KitCountry"/>); empty for the world's figures.</param>
+        public static void Begin(EntityManager em, string country) =>
+            em.SetComponentData(Ensure(em), PeopleCatalog.Current.For(country, PeopleCatalog.OfRuleset));
     }
 
     /// <summary>Closes the month and the year in the statistics before anything else of the new day happens.</summary>
@@ -165,6 +176,9 @@ namespace OpenSquare.Simulation.People
                 settings.MortalityPercent = settings.MortalityPercent * Core.Sky.WeatherEffects.HeatColdMortalityPercent(outlook) / 100;
             }
 
+            PeopleFigures figures = SystemAPI.GetSingleton<PeopleFigures>();
+            int birthBalance = BirthBalance((int)clock.DayNumber, figures);
+
             DeathsToday.Clear();
             var events = new NativeQueue<LifeEvent>(Allocator.TempJob);
             new LifeCycleJob
@@ -172,6 +186,8 @@ namespace OpenSquare.Simulation.People
                 Today = (int)clock.DayNumber,
                 Seed = clock.WorldSeed,
                 Settings = settings,
+                Figures = figures,
+                BirthBalance = birthBalance,
                 Events = events.AsParallelWriter(),
             }.ScheduleParallel(m_Households, Dependency).Complete();
 
@@ -215,10 +231,41 @@ namespace OpenSquare.Simulation.People
             public int Today;
             public uint Seed;
             public PeopleSettings Settings;
+            public PeopleFigures Figures;
+            public int BirthBalance;
             public NativeQueue<LifeEvent>.ParallelWriter Events;
 
             void Execute(ref Household household, DynamicBuffer<Person> members) =>
-                LifeCycle.StepDay(ref household, members, Today, Seed, Settings, Events);
+                LifeCycle.StepDay(ref household, members, Today, Seed, Settings, Figures, BirthBalance, Events);
+        }
+
+        /// <summary>The day's balance of births (<see cref="BirthRates.BalancePermille"/>), counted from who lives here this morning, so it needs no place in a save.</summary>
+        int BirthBalance(int today, in PeopleFigures figures)
+        {
+            if (figures.BuiltIn != 0) return 1000;
+            var sums = new NativeArray<long>(2, Allocator.TempJob);
+            new BirthBalanceJob { Today = today, Figures = figures, Sums = sums }.Run(m_Households);
+            int balance = BirthRates.BalancePermille(sums[0], sums[1]);
+            sums.Dispose();
+            return balance;
+        }
+
+        [BurstCompile]
+        partial struct BirthBalanceJob : IJobEntity
+        {
+            public int Today;
+            public PeopleFigures Figures;
+
+            /// <summary>The births expected of every woman, and those given by the mothers' families.</summary>
+            public NativeArray<long> Sums;
+
+            void Execute(in DynamicBuffer<Person> members)
+            {
+                long expected = Sums[0], given = Sums[1];
+                Demography.AddBirthBalance(members, Today, Figures, ref expected, ref given);
+                Sums[0] = expected;
+                Sums[1] = given;
+            }
         }
 
         struct LifeEventOrder : System.Collections.Generic.IComparer<LifeEvent>

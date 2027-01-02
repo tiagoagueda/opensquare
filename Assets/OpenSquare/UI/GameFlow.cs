@@ -312,6 +312,8 @@ namespace OpenSquare.UI
             GovernmentGodMode.Follow(GameSetup.Current);
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
             Core.Saving.GameRegions.Apply(GameSetup.Current, map); // the map is opened below
+            // Its people's births, lifespans and families, for good (#1870): a starting city read below brings its own.
+            if (World.DefaultGameObjectInjectionWorld is World people && people.IsCreated) Simulation.People.PeopleWorld.Begin(people.EntityManager, Core.Saving.GameRegions.KitCountry(GameSetup.Current));
             GameSession.IsScenarioEditor = editor;
             UserSettings.Current.ReloadLanguage(); // the game's packages may bring translations
             ResetClock(setup);
