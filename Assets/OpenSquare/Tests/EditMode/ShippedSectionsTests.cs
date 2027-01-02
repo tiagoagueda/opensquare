@@ -415,6 +415,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryBogieStaysOnTheTrackRoundTheTightestCurveAndOverTheHills()
         {
             var problems = new List<string>();
@@ -465,6 +466,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RoadVehiclesKeepTheirFrontAxleOnTheLaneAndTheRestInsideTheCorner()
         {
             var problems = new List<string>();
@@ -497,6 +499,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheBodiesAtAGangwayDoNotRunIntoEachOtherOnTheTightestCurve()
         {
             var problems = new List<string>();

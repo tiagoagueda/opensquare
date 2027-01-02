@@ -481,6 +481,7 @@ namespace OpenSquare.Tests
         [TestCase("a dead end", 1, new[] { WaitBar.LeadsNowhere })]
         [TestCase("the only way out", 1, new[] { WaitBar.ShutsIn })]
         [TestCase("both ways out", 2, new[] { WaitBar.None, WaitBar.ShutsIn })]
+        [Category(TestCategories.Slow)]
         public void TheCardHasRoomForAsManyTrainsAsEverStandThere(string arrivals, int room, WaitBar[] bars)
         {
             bool both = bars.Length == 2, beside = both || bars[0] == WaitBar.None;
@@ -600,6 +601,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ALorryTrainFromTheEdgeOfTheMapHasItsLastWagonAtTheRamp(
             [Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection, [Values] bool twoPieces)
         {
@@ -637,6 +639,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ADividedLorryTrainHasWagonsAtEachRamp()
         {
             var site = new Site(new[] { Ramp(180f), Ramp(180f) }, goods: 0, lorries: 1);
@@ -708,6 +711,7 @@ namespace OpenSquare.Tests
 
         /// <summary>A train that comes in to a track that is one no more must not keep the way to it, or the train on the other track never leaves it.</summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void ATrainWhoseTrackIsClosedOnItsWayLetsTheOtherOut(
             [Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection, [Values] bool noRole, [Values] Then then)
         {
@@ -736,6 +740,7 @@ namespace OpenSquare.Tests
 
         /// <summary>A save from before #1760 has a train on its way to a stop that is none of the terminal's tracks now, and all of those are taken.</summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void ATrainOfAnOldSaveOnItsWayToNoTrackLetsTheOtherOut([Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection)
         {
             var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 2, connection: connection, stands: false);
@@ -782,6 +787,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TrainsKeepApartThroughSavesAndEdits()
         {
             var site = new Site(new[] { Loading(330f), Loading(330f, true), new Track { Role = FreightTrackRole.Loading, Metres = 340f, Ramp = true }, Arrival(330f) }, goods: 4, lorries: 2, bypass: true, loop: true);
@@ -817,6 +823,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void HeldTrainsWaitInAPassingLoopNotBeforeThePoints([Values] bool loop)
         {
             var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 3, loop: loop);

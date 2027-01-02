@@ -327,6 +327,7 @@ namespace OpenSquare.Tests
         /// railway beyond it, or two stand for good.
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void TramTrainsPassAStopInSingleTrackBeforeASingleTrackRailway()
         {
             var sim = new TrafficSim(Along(-700f, (-300f, RoadPresets.TramTrack), (0f, RoadPresets.TramSingleTrack), (600f, Railway(RailKind.Commuter))));

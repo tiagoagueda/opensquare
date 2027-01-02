@@ -262,6 +262,7 @@ namespace OpenSquare.Tests
 
         [TestCase(0f)]
         [TestCase(100f)]
+        [Category(TestCategories.Slow)]
         public void ARiverOutOfADirtyReservoirIsAsDirty(float dam)
         {
             // A reservoir over the river from x = 2500 to 4500, the works by it, and a dam (dry cells) at its end.

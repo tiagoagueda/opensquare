@@ -96,6 +96,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AMapTheFirstReleaseWouldPlayDifferentlyHasAVersionItRefuses()
         {
             // 0.1.0-rc.1 reads map.json up to version 5 and looks at neither the generator nor the hazards.

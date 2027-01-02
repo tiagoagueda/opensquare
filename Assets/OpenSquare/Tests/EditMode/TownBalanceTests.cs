@@ -246,6 +246,7 @@ namespace OpenSquare.Tests
         /// </summary>
         [TestCase(2_000)]
         [TestCase(20_000, Category = TestCategories.Slow)]
+        [Category(TestCategories.Slow)]
         public void ATownsMoneyUnderTheDefaultRules(int people)
         {
             bool large = people >= 10_000;

@@ -47,6 +47,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ShippedLanguageFilesLoadAndTheTemplateIsThere()
         {
             // The full checks run in .NET (dotnet test DotNet/OpenSquare.Pure.sln); this one guards the shipped folder.
@@ -352,6 +353,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void PagesBuildWithoutErrors()
         {
             Assert.That(SettingsPage.Build(null, SettingsPage.Tab.General).Query<Button>().ToList().Count, Is.GreaterThan(8));
@@ -527,6 +529,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheQuickStartsMapHasARoadOutAndRoomForTheStarterArea()
         {
             GameSetup quick = GameSetup.QuickStart(null);
@@ -676,6 +679,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void APastedCodeSaysWhatItStartsAndABadOneSaysWhy()
         {
             var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
@@ -704,6 +708,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheNewGamePageOpensTheAskedForMapSource()
         {
             foreach (NewGamePage.Source source in System.Enum.GetValues(typeof(NewGamePage.Source)))

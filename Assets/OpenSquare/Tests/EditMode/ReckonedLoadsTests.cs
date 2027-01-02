@@ -103,6 +103,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AtADayAnHourEveryLoadIsDrawnAndComesWhenItDid()
         {
             Assert.That(Fixed(), Is.EqualTo(Before));
@@ -269,6 +270,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void LorriesOfAnOlderSaveThatWaitAtTheEdgeGoOn([Values(Day, Month)] int pace)
         {
             // An older save had eight docks there, as a port still has: a port's, with its number made the road's.

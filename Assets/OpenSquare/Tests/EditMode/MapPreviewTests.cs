@@ -132,6 +132,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ACopiedMapIsPastedWhole()
         {
             var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
@@ -183,6 +184,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void APastedMapIsTheCopiedOneWithTheIslandRuleOnToo()
         {
             var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);

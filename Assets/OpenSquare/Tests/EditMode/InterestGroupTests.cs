@@ -407,6 +407,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ALoadedGameGoesOnExactlyAsTheOneSaved()
         {
             var places = new Places();

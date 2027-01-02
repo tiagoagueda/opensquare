@@ -216,6 +216,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ABusyGridWithFilteringFlowsAndOnlyMotorcyclesAreEverBesideAnother()
         {
             Filter(FilteringRule.UpTo(50));

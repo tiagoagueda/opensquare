@@ -472,13 +472,13 @@ How the Unity jobs work, and why:
 
 ## Test tiers
 
-A hundred or so of the nearly ten thousand edit-mode tests take three quarters
-of the time, so a run plays one of two sets (issue #1303):
+Some 250 of the 16,500 edit-mode tests take three quarters of the 83 minutes they
+need on okeanos (2 January 2027), so a run plays one of two sets (issue #1303):
 
 | Tier | Plays | When |
 | --- | --- | --- |
 | full | every test | `main`, a run started by hand, and a branch with an open pull request that is not marked WIP |
-| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch, also while its pull request is marked WIP |
+| fast | all but the category `Slow`, about 19 minutes on okeanos | a push to any other branch, also while its pull request is marked WIP |
 
 `Tools/ci/test-tier.ps1` chooses, asking the server for open pull requests;
 when it cannot ask, the run is full. The log says which tier and why (`Test

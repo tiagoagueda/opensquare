@@ -63,6 +63,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheSettingsTabsEachHaveContent()
         {
             foreach (SettingsPage.Tab tab in System.Enum.GetValues(typeof(SettingsPage.Tab)))

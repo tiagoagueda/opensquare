@@ -293,6 +293,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ThroughTheCarrierEachIsDeliveredOnceAndInTurnAsByRoad([Values] bool import, [Values] bool saved)
         {
             SortedDictionary<long, int> train = TenThroughTheCarrier(import, true, saved), road = TenThroughTheCarrier(import, false, false);

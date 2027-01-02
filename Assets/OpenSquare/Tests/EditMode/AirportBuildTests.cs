@@ -138,6 +138,7 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- every ready-made airport, then its cargo
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryReadyMadeAirportIsPlacedAndThenTakesItsCargoPartByPart()
         {
             // Open at once, so that its cones are there and every part counts.

@@ -157,6 +157,7 @@ namespace OpenSquare.Tests
         [TestCase(WaterwayKind.River, 30)]
         [TestCase(WaterwayKind.River, 90)]
         [TestCase(WaterwayKind.Canal, 90)]
+        [Category(TestCategories.Slow)]
         public void OnSlowWaterShipsStillComeInAtEvenTimes(WaterwayKind water, int pace)
         {
             float limit = water == WaterwayKind.River ? 5f : water == WaterwayKind.Canal ? 2f : float.PositiveInfinity;

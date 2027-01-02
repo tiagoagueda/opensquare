@@ -168,6 +168,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryShippedModelPasses()
         {
             string packages = null;

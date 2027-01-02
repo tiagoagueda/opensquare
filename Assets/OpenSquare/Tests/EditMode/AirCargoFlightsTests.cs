@@ -207,6 +207,7 @@ namespace OpenSquare.Tests
         [TestCase(24, 60)]
         [TestCase(168, 420)]
         [TestCase(720, 1_800)]
+        [Category(TestCategories.Slow)]
         public void TheGoodsFlyAndFillTheShedsAtEveryPace(int pace, int days)
         {
             var c = new City(pace);

@@ -673,6 +673,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCostOfSeveralBusyAirportsOverNetworks()
         {
             Airfield[] fields = Enumerable.Range(0, 4).Select(i => Field(24, true, true, 50, 10 + i)).ToArray();

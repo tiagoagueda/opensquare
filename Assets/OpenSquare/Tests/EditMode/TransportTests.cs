@@ -1253,6 +1253,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheSystemBuildsParkingFromTheRoadsAndCarParksAndRunsTheBuses()
         {
             var lanes = m_World.CreateSystemManaged<LaneNetworkSystem>();

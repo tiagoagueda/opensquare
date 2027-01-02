@@ -335,6 +335,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCarTableJobGivesTheManagedStepsPlaces([Values] bool halfCoarse, [Values] bool inBurst,
             [Values(IntersectionControl.Signal, IntersectionControl.StopSign, IntersectionControl.Roundabout)] IntersectionControl control)
         {

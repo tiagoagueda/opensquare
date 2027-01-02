@@ -49,6 +49,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryGameCommandIsKnownToTheCodec()
         {
             List<Type> commands = GameCommands();

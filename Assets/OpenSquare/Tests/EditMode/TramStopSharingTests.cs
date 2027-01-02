@@ -524,6 +524,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void NobodyIsStuckAtACapeThatIsATerminus([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values(1, 2)] int berths, [Values(false, true)] bool tram)
         {
             // #1611: they lay over there for minutes, longer than the cars and those behind wait for them (CapeWaitSeconds).

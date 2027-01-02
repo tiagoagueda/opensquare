@@ -97,6 +97,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryElectionPutsATermOnRecordAndAReturnIsAComeback()
         {
             PoliticsWorld w = World();
@@ -162,6 +163,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ATermCountsThePromisesJudgedInIt()
         {
             PoliticsWorld w = World();
@@ -207,6 +209,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AnOlderSaveWorksItsTermsOutFromItsElections()
         {
             PoliticsWorld w = World();
@@ -231,6 +234,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AnOlderSaveWithADamagedElectionStillLoadsAndSaves()
         {
             PoliticsWorld w = World();
@@ -246,6 +250,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheOppositionHasGoalsItCanMeet()
         {
             PoliticsWorld w = World();

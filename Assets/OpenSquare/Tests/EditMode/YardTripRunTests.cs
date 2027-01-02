@@ -187,6 +187,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ATripHasTracksAtBothItsEnds()
         {
             Assert.That((Trip.Stands != null, Trip.FarStands != null, Trip.FarIndex, Trip.OutsideIndex > 0), Is.EqualTo((true, true, 1, false)));
@@ -202,6 +203,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void GoodsLeaveTheMapByTheYard()
         {
             long kg = m_Trains.WagonKg(StockClass.Box) * 2;
@@ -214,6 +216,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void StaffWhoComeLaterShortenWhatWaitsAtTheYard()
         {
             float staffing = 0f;
@@ -229,6 +232,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void GoodsGoFromOneFirmsSidingToAnothersByTheYard()
         {
             // Each of the two loading tracks is a firm's own.

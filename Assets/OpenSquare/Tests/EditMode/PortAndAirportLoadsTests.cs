@@ -175,6 +175,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AtADayAnHourTheyComeWhenTheyDid()
         {
             Assert.That(Fixed(), Is.EqualTo(Before));

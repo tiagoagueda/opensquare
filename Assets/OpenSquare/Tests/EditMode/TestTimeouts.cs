@@ -21,11 +21,11 @@ namespace OpenSquare.Tests
     {
         /// <summary>
         /// Takes more than about 3 s on pegasus. Left out on a push to a branch with no open
-        /// pull request; every other run plays it. Tools/ci/slow_tests.py says when a mark is wrong.
+        /// pull request, or one marked WIP; every other run plays it. Tools/ci/slow_tests.py says when a mark is wrong.
         /// </summary>
         public const string Slow = "Slow";
 
-        /// <summary>Reads the language files: the only tests a push to weblate plays.</summary>
+        /// <summary>Reads the language files. Pushes of translations alone skip Unity, so main is where these find a fault.</summary>
         public const string Text = "Text";
     }
 }

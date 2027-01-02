@@ -958,6 +958,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void StartingAScenarioImposesItsRulesetAndLocksItsFeatures()
         {
             var errors = new List<string>();
