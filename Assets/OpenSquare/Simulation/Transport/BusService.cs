@@ -2693,7 +2693,6 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            if (line.Stands != null && !run.ShortLeg && run.At < 0)
             if (run.At < 0 && !run.ShortLeg && DepotWrecked(line))
             {
                 run.ReadyTick = tick + (ulong)RetryTicks; // nothing leaves a wrecked depot (#1816)

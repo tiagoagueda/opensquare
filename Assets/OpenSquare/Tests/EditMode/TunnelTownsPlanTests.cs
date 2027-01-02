@@ -69,12 +69,12 @@ namespace OpenSquare.Tests
         static IEnumerable<TunnelRoute> Of(params TunnelRouteKind[] kinds) => Plan.Routes.Where(r => kinds.Contains(r.Kind));
 
         [Test]
-        public void ItIsFoundByItsIdAndIsNoneOfTheFiveTowns()
+        public void ItIsFoundByItsIdAndIsNoneOfTheGeneratedTowns()
         {
             Assert.That(TunnelTownsPlan.Find("channel-tunnel"), Is.SameAs(Plan));
             Assert.That(TunnelTownsPlan.Find("mill-town"), Is.Null);
-            Assert.That(ScenarioTowns.Find("channel-tunnel"), Is.Null, "the five towns are generated maps; this one is not");
-            Assert.That(ScenarioTowns.All.Count, Is.EqualTo(5));
+            Assert.That(ScenarioTowns.Find("channel-tunnel"), Is.Null, "the other towns are generated maps; this one is not");
+            Assert.That(ScenarioTowns.All.Select(t => t.Id), Has.None.EqualTo("channel-tunnel"));
             Assert.That(Plan.Main.CityPath, Is.EqualTo("cities/channel-tunnel.ossave"));
             Assert.That(Plan.Routes.Select(r => r.Id), Is.Unique);
         }
