@@ -76,9 +76,10 @@ DOWNLOADS = {
     "SP.DYN.SMAM.FE.json": WORLD_BANK % "SP.DYN.SMAM.FE",
     "SP.DYN.SMAM.MA.json": WORLD_BANK % "SP.DYN.SMAM.MA",
 }
-#: Eurostat's notice lets data of EU, EFTA and candidate countries be reused commercially; others only not for profit.
+#: Eurostat's notice lets data of EU, EFTA and official candidate countries be reused commercially; others (Kosovo, a
+#: potential candidate, and the United Kingdom among them) only not for profit.
 EUROSTAT = ("AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK "
-            "IS LI NO CH AL BA ME MK RS TR XK MD UA GE").split()
+            "IS LI NO CH AL BA ME MK RS TR MD UA GE").split()
 
 
 # ---- numbers
@@ -247,6 +248,11 @@ def xlsx_rows(path, sheet_name):
             yield cells
 
 
+def fewest_members(sizes):
+    """The smallest average household, in hundredths, that shares of 1, 2-3, 4-5 and 6 or more members allow."""
+    return sum(n * share for n, share in zip((1, 2, 4, 6), sizes)) * 100 / sum(sizes)
+
+
 def households(folder, table, people):
     names = {}  # header text -> column letters
     best = {}  # (code, key) -> (year, order, values)
@@ -266,11 +272,15 @@ def households(folder, table, people):
         order += 1
         found = {}
         size = cell("Average household size (number of members)")
-        if size is not None:
-            found["household_size"] = [whole(size * 100)]
         sizes = [cell(n) for n in ("1 member", "2-3 members", "4-5 members", "6 or more members")]
         if None not in sizes and 98 <= sum(sizes) <= 102:
             found["household_sizes"] = percents(sizes)
+            # Pakistan 2017 says 0.81 members beside 55 percent of six or more: an error of the source, so an older row's.
+            if size is not None and size * 100 < fewest_members(sizes) - 10:
+                print("%s %d: an average of %s members contradicts the shares by size; left out" % (code, year, size))
+                size = None
+        if size is not None:
+            found["household_size"] = [whole(size * 100)]
         kinds = [cell(n) for n in ("One-person", "Couple only", "Couple with children", "Single parent with children")]
         if None not in kinds and sum(kinds) <= 101:  # the rest: extended, other and unclassified
             rest = max(100 - sum(kinds), Decimal(0))
@@ -283,9 +293,11 @@ def households(folder, table, people):
         sys.exit("no household figures read")
     for (code, key), (year, _, values) in best.items():
         table[code, key] = (values, "unhh2026", int(year), False)
+    # The database has no world figure: the countries', weighted by their households (people by average size), so the
+    # world's average size is its people by its households. Countries without an average size are left out.
+    homes = {code: people[code] / best[code, "household_size"][2][0] for code in people if (code, "household_size") in best}
     for key in ("household_size", "household_sizes", "household_kinds"):
-        # The database has no world figure: the countries', weighted by their people (not their households).
-        pairs = [(people[code], table[code, key][0]) for code, k in best if k == key and code in people]
+        pairs = [(homes[code], table[code, key][0]) for code, k in best if k == key and code in homes]
         values = [mean([(w, Decimal(v[i])) for w, v in pairs]) for i in range(KEYS[key])]
         values = [whole(values[0])] if key == "household_size" else percents(values)
         table["world", key] = (values, "unhh2026", YEAR, True)
@@ -439,6 +451,10 @@ def problems(table):
             result.append(where + ": more than 100 percent")
         elif key != "natural_change" and min(values) < 0:
             result.append(where + ": negative")
+        elif key == "household_size" and values[0] < 100:
+            result.append(where + ": fewer than one member")
+        elif key == "school_ages" and not values[0] < values[1] <= values[2] < values[3]:
+            result.append(where + ": ages that do not rise")
     return result
 
 

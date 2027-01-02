@@ -36,9 +36,9 @@ life_expectancy = { v = [709, 762], source = "wpp2024", year = 2025 }
 births = { v = [39, 113, 128, 96, 51, 18, 3], source = "wpp2024", year = 2025 }
 ages = { v = [24, 16, 29, 21, 8, 2], source = "wpp2024", year = 2025 }
 natural_change = { v = [84], source = "wpp2024", year = 2025 }
-household_kinds = { v = [12, 11, 39, 8, 30], source = "unhh2026", year = 2025, stand_in = true }
-household_sizes = { v = [16, 37, 29, 18], source = "unhh2026", year = 2025, stand_in = true }
-household_size = { v = [358], source = "unhh2026", year = 2025, stand_in = true }
+household_kinds = { v = [14, 13, 38, 8, 27], source = "unhh2026", year = 2025, stand_in = true }
+household_sizes = { v = [19, 40, 27, 14], source = "unhh2026", year = 2025, stand_in = true }
+household_size = { v = [341], source = "unhh2026", year = 2025, stand_in = true }
 school_ages = { v = [6, 15, 18, 22], source = "wb", year = 2025, stand_in = true }
 education_25_34 = { v = [28, 32, 9], source = "wic3", year = 2025 }
 education_35_54 = { v = [21, 27, 13], source = "wic3", year = 2025 }

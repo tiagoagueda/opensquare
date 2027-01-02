@@ -1796,7 +1796,7 @@ PK	ages	36,20,26,13,4,1	wpp2024	2025	0
 PK	natural_change	206	wpp2024	2025	0
 PK	household_kinds	1,3,39,6,51	unhh2026	2013	0
 PK	household_sizes	2,16,27,55	unhh2026	2017	0
-PK	household_size	81	unhh2026	2017	0
+PK	household_size	680	unhh2026	2013	0
 PK	school_ages	5,13,17,21	wb	2025	1
 PK	education_25_34	11,28,34	wic3	2025	0
 PK	education_35_54	8,20,45	wic3	2025	0
@@ -2529,9 +2529,9 @@ world	life_expectancy	709,762	wpp2024	2025	0
 world	births	39,113,128,96,51,18,3	wpp2024	2025	0
 world	ages	24,16,29,21,8,2	wpp2024	2025	0
 world	natural_change	84	wpp2024	2025	0
-world	household_kinds	12,11,39,8,30	unhh2026	2025	1
-world	household_sizes	16,37,29,18	unhh2026	2025	1
-world	household_size	358	unhh2026	2025	1
+world	household_kinds	14,13,38,8,27	unhh2026	2025	1
+world	household_sizes	19,40,27,14	unhh2026	2025	1
+world	household_size	341	unhh2026	2025	1
 world	school_ages	6,15,18,22	wb	2025	1
 world	education_25_34	28,32,9	wic3	2025	0
 world	education_35_54	21,27,13	wic3	2025	0

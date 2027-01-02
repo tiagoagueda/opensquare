@@ -133,7 +133,7 @@ ages = { v = [36, 20, 26, 13, 4, 1], source = "wpp2024", year = 2025 }
 natural_change = { v = [206], source = "wpp2024", year = 2025 }
 household_kinds = { v = [1, 3, 39, 6, 51], source = "unhh2026", year = 2013 }
 household_sizes = { v = [2, 16, 27, 55], source = "unhh2026", year = 2017 }
-household_size = { v = [81], source = "unhh2026", year = 2017 }
+household_size = { v = [680], source = "unhh2026", year = 2013 }
 school_ages = { v = [5, 13, 17, 21], source = "wb", year = 2025, stand_in = true }
 education_25_34 = { v = [11, 28, 34], source = "wic3", year = 2025 }
 education_35_54 = { v = [8, 20, 45], source = "wic3", year = 2025 }
