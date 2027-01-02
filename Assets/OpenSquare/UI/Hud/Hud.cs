@@ -98,6 +98,7 @@ namespace OpenSquare.UI
         Label m_Unread;
         VisualElement m_PauseMenu;
         VisualElement m_PanelLayer;
+        MenuSubmitHold m_SubmitHold;
         bool m_PausedBeforeMenu;
         bool m_ToolbarDirty = true;
         bool m_DevOverlaysOpened;
@@ -202,6 +203,9 @@ namespace OpenSquare.UI
             ToolCoordinator.BuildsInHand = false;
             AudioSystem.CoveredByMenu = false;
             ToolCoordinator.MenuOpen = false;
+            // A city left from under the menu (#1995): the console's document keeps the panel, and the hold with it.
+            m_SubmitHold?.Release();
+            m_PauseMenu = null;
             if (GameFlow.AskBeforeLeaving == (System.Action<System.Action>)AskToSave) GameFlow.AskBeforeLeaving = null;
             HudRegistry.Changed -= MarkToolbarDirty;
             Translations.Changed -= OnLanguageChanged;

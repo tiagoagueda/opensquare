@@ -689,7 +689,9 @@ namespace OpenSquare.UI
             {
                 using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
                 submit.target = e;
-                e.SendEvent(submit);
+                MenuSubmitHold.Scripted = submit; // a script presses behind the pause menu too (#1995)
+                try { e.SendEvent(submit); }
+                finally { MenuSubmitHold.Scripted = null; }
                 return;
             }
 
