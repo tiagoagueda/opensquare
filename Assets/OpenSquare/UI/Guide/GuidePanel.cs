@@ -206,14 +206,14 @@ namespace OpenSquare.UI
                 play.name = "guide.lesson"; // for scripted runs (-osuiscript)
                 play.Add(Ui.Box("os-row").With(new Icon(IconKind.Graduate).Classes("os-icon-md"), Ui.Text("Play the lesson")));
                 Ui.LocaliseTooltip(play, "A short lesson in your city, with this panel's controls lit up.");
+                m_View.Add(play);
                 string refusal = GuideLessons.Refusal(lesson);
                 if (refusal != null)
                 {
+                    // Said under it too: a disabled button shows no tooltip.
                     play.SetEnabled(false);
-                    play.tooltip = refusal; // already translated (TutorialSession.Refusal)
+                    m_View.Add(Ui.Raw(refusal, "os-lesson-reason")); // already translated (TutorialSession.Refusal)
                 }
-
-                m_View.Add(play);
             }
 
             if (page.Summary.Length > 0) m_View.Add(Ui.Raw(GuideHud.Show(page, page.Summary), "os-note", "os-wrap"));

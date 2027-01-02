@@ -104,7 +104,7 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>
         /// A named place other than <c>river</c>: <c>start</c> (where the road
         /// to the outside ends in town; null falls back to the map's centre),
-        /// <c>last-road</c>, <c>zone-here</c>, <c>power-in</c>, <c>water-in</c>,
+        /// <c>last-road</c>, <c>zone-here</c>, <c>zone-here-jobs</c>, <c>power-in</c>, <c>water-in</c>,
         /// <c>unpowered</c>, <c>dry</c>.
         /// </summary>
         TutorialPoint? Find(string name);
@@ -125,13 +125,14 @@ namespace OpenSquare.Core.Tutorials
         public const string Start = "start";
         public const string LastRoad = "last-road";
         public const string ZoneHere = "zone-here";
+        public const string ZoneHereJobs = "zone-here-jobs";
         public const string PowerIn = "power-in";
         public const string WaterIn = "water-in";
         public const string Unpowered = "unpowered";
         public const string Dry = "dry";
 
         /// <summary>Every name a <c>place</c> may give.</summary>
-        public static readonly string[] Names = { River, Start, LastRoad, ZoneHere, PowerIn, WaterIn, Unpowered, Dry };
+        public static readonly string[] Names = { River, Start, LastRoad, ZoneHere, ZoneHereJobs, PowerIn, WaterIn, Unpowered, Dry };
 
         /// <summary>How far beside a road <c>zone-here</c> points, metres: the depth of a first row of plots.</summary>
         public const float BesideRoad = 20f;
@@ -225,10 +226,13 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>
         /// Beside a road: <paramref name="metres"/> to the side of its middle
         /// (<paramref name="middle"/>, heading along (<paramref name="dirX"/>,
-        /// <paramref name="dirZ"/>)) that has no zone yet, the right first;
-        /// the right when both are zoned. Null for a road of no length.
+        /// <paramref name="dirZ"/>)) where the wanted zone may be painted
+        /// (<paramref name="allowed"/>; anywhere when null) and no zone is yet,
+        /// the right first; the first allowed side when every allowed one is
+        /// zoned. Null for a road of no length, or when neither side allows it.
         /// </summary>
-        public static TutorialPoint? Beside(TutorialPoint middle, float dirX, float dirZ, Func<float, float, bool> zoned, float metres = BesideRoad)
+        public static TutorialPoint? Beside(TutorialPoint middle, float dirX, float dirZ, Func<float, float, bool> zoned, float metres = BesideRoad,
+            Func<float, float, bool> allowed = null)
         {
             float length = (float)Math.Sqrt(dirX * dirX + dirZ * dirZ);
             if (length <= 1e-4f)
@@ -240,12 +244,24 @@ namespace OpenSquare.Core.Tutorials
             float rx = dirZ / length * metres, rz = -dirX / length * metres;
             var right = new TutorialPoint(middle.X + rx, middle.Z + rz);
             var left = new TutorialPoint(middle.X - rx, middle.Z - rz);
-            if (zoned == null || !zoned(right.X, right.Z))
+            bool rightAllowed = allowed == null || allowed(right.X, right.Z);
+            bool leftAllowed = allowed == null || allowed(left.X, left.Z);
+            if (rightAllowed && (zoned == null || !zoned(right.X, right.Z)))
             {
                 return right;
             }
 
-            return zoned(left.X, left.Z) ? right : left;
+            if (leftAllowed && (zoned == null || !zoned(left.X, left.Z)))
+            {
+                return left;
+            }
+
+            if (rightAllowed)
+            {
+                return right;
+            }
+
+            return leftAllowed ? left : (TutorialPoint?)null;
         }
     }
 }

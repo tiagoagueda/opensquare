@@ -189,6 +189,9 @@ namespace OpenSquare.Commands
 
         public string Permission => Core.Economy.MunicipalBudget.TaxPermission(FiscalRules, TaxId);
 
+        /// <summary>Why the rate was not set (English), or null. A tutorial does not count a refused change (#1998).</summary>
+        public string Reason { get; private set; }
+
         public readonly string TaxId;
         public readonly int RateBp;
         public readonly int MinRateBp;
@@ -228,9 +231,11 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager em, ulong tick)
         {
+            Reason = null;
             (int min, int max) = Bounds();
             if (RateBp < min || RateBp > max)
             {
+                Reason = "The rate is outside the range the ruleset allows.";
                 return;
             }
 
@@ -238,6 +243,7 @@ namespace OpenSquare.Commands
             bool stateTax = StateTax;
             if (stateTax && !Core.Economy.MunicipalBudget.GodMode)
             {
+                Reason = "The state sets this rate.";
                 if (Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796)
                 // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),
@@ -248,6 +254,7 @@ namespace OpenSquare.Commands
             // Under the state's recovery programme after a bankruptcy, municipal taxes stay at their maximum (issue #306).
             if (Core.Economy.EconomySession.Current?.Budget is Core.Economy.MunicipalBudget budget && RateBp < budget.TaxFloorBp(TaxId))
             {
+                Reason = "Under the state's recovery programme municipal taxes stay at their maximum.";
                 if (Issuer != GovernanceSession.LocalPlayer) return;
                 // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),

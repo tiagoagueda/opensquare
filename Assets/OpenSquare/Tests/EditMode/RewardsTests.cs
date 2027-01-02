@@ -252,6 +252,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMapsOwnRoadIsNotTheFirstRoad()
+        {
+            CityFacts city = CityFacts.Empty;
+            city.RoadMetres = city.MapRoadMetres = 900;
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Is.EqualTo(new[] { "roads" }));
+            city.RoadMetres = 1100;
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Is.EqualTo(new[] { "zones" }));
+        }
+
+        [Test]
         public void AContentTownIsOnlyAskedToGrow()
         {
             List<NextGoal> goals = NextGoals.Suggest(Town(300));
@@ -272,6 +282,32 @@ namespace OpenSquare.Tests
             Assert.That(goals[0].Text, Is.EqualTo("Connect water to the north block"));
             Assert.That(goals[0].Place?.Z, Is.EqualTo(900f));
             Assert.That(goals[1].Text, Is.EqualTo("Make more electricity: 50% of demand is met"));
+        }
+
+        /// <summary>Issue #1998: whatever the card suggests has a tool to take in hand.</summary>
+        [Test]
+        public void EveryIdeaNamesItsTool()
+        {
+            var ideas = new List<NextGoal>(NextGoals.Suggest(CityFacts.Empty));
+            var fresh = new CityFacts { RoadMetres = 500, Buildings = 0, PowerSupplied = 1, WaterSupplied = 1, SewageCollected = 1 };
+            ideas.AddRange(NextGoals.Suggest(fresh));
+            CityFacts needy = Town(3000);
+            needy.HasPower = needy.HasWater = needy.HasFire = needy.HasPolice = needy.HasHealth = needy.HasParks = false;
+            needy.TransitLines = needy.Districts = 0;
+            needy.Unemployment = 0.5;
+            needy.PowerSupplied = needy.WaterSupplied = needy.SewageCollected = 0;
+            needy.NoPower = needy.NoWater = needy.NoSewer = new CityBlock { Count = 4 };
+
+            // Dismissed one after another, so every idea gets its turn.
+            var dismissed = new HashSet<string>();
+            for (List<NextGoal> next = NextGoals.Suggest(needy, dismissed); next.Count > 0; next = NextGoals.Suggest(needy, dismissed))
+            {
+                ideas.AddRange(next);
+                foreach (NextGoal goal in next) dismissed.Add(goal.Id);
+            }
+
+            Assert.That(ideas.Select(g => g.Id).Distinct().Count(), Is.EqualTo(18));
+            foreach (NextGoal goal in ideas) Assert.That(goal.Tools, Is.Not.Null.And.Not.Empty, goal.Id);
         }
 
         [Test]

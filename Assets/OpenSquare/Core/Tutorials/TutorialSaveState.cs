@@ -9,7 +9,7 @@ namespace OpenSquare.Core.Tutorials
     /// <summary>
     /// The tutorial a city was playing when it was saved (issue #642), so a
     /// load brings the card back where it was: the tutorial's full id, the
-    /// step, the counts, whether the player had ended it (the pause menu can
+    /// step, the counts, whether the card was put aside, whether the player had ended it (the pause menu can
     /// take it up again), and the player who saved, so a joiner of a shared
     /// game starts without the saver's tutorial. Kept in the local-only save
     /// section <c>tutorial.run</c> (<c>TutorialSaveSection</c>), never in the
@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Tutorials
         public const string SectionId = "tutorial.run";
 
         /// <summary>The layout this build writes.</summary>
-        public const int Layout = 1;
+        public const int Layout = 3; // 2: the streets followed, 3: the card put aside (#1998)
 
         /// <summary>Most counts kept: far above the statistics and commands a tutorial counts.</summary>
         public const int MaxCounts = 256;
@@ -31,6 +31,11 @@ namespace OpenSquare.Core.Tutorials
 
         readonly SortedDictionary<string, long> m_Counts = new SortedDictionary<string, long>(StringComparer.Ordinal);
 
+        readonly List<TutorialStreet> m_Streets = new List<TutorialStreet>();
+
+        /// <summary>The streets followed (<see cref="TutorialRun.Streets"/>); empty in a save of layout 1.</summary>
+        public IReadOnlyList<TutorialStreet> Streets => m_Streets;
+
         public string FullId { get; private set; }
 
         /// <summary>The step showing, 0 based.</summary>
@@ -38,6 +43,9 @@ namespace OpenSquare.Core.Tutorials
 
         /// <summary>True when the player had ended it: it comes back closed, and the pause menu offers Resume.</summary>
         public bool Ended { get; private set; }
+
+        /// <summary>True when the card was folded to its button: it comes back folded.</summary>
+        public bool Folded { get; private set; }
 
         /// <summary>The player who saved (<c>GovernanceSession.LocalPlayer</c> then).</summary>
         public int Player { get; private set; }
@@ -57,7 +65,7 @@ namespace OpenSquare.Core.Tutorials
                 return null;
             }
 
-            var state = new TutorialSaveState { FullId = run.Tutorial.FullId, Step = run.StepIndex, Ended = run.Abandoned, Player = player };
+            var state = new TutorialSaveState { FullId = run.Tutorial.FullId, Step = run.StepIndex, Ended = run.Abandoned, Folded = run.Folded, Player = player };
             foreach (KeyValuePair<string, long> c in run.Counts)
             {
                 if (c.Value > 0 && state.m_Counts.Count < MaxCounts)
@@ -66,6 +74,7 @@ namespace OpenSquare.Core.Tutorials
                 }
             }
 
+            state.m_Streets.AddRange(run.Streets);
             return state;
         }
 
@@ -88,6 +97,19 @@ namespace OpenSquare.Core.Tutorials
                 w.Write(c.Key);
                 w.Write(c.Value);
             }
+
+            w.Write(state.m_Streets.Count);
+            foreach (TutorialStreet street in state.m_Streets)
+            {
+                w.Write(street.Points.Count);
+                foreach (TutorialPoint p in street.Points)
+                {
+                    w.Write(p.X);
+                    w.Write(p.Z);
+                }
+            }
+
+            w.Write(state.Folded);
         }
 
         /// <summary>
@@ -137,6 +159,36 @@ namespace OpenSquare.Core.Tutorials
                 }
             }
 
+            if (layout < 2)
+            {
+                return state;
+            }
+
+            // A street takes at least its count of points, four bytes; a point eight.
+            int streets = BoundedRead.Count(r, 4, TutorialRun.MaxStreets, "the tutorial's streets");
+            for (int i = 0; i < streets; i++)
+            {
+                int m = BoundedRead.Count(r, 8, TutorialStreet.MaxPoints, "a tutorial street's points");
+                var points = new TutorialPoint[m];
+                for (int j = 0; j < m; j++)
+                {
+                    float x = r.ReadSingle(), z = r.ReadSingle();
+                    if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(z) || float.IsInfinity(z))
+                    {
+                        throw new InvalidDataException("The save is damaged (a tutorial street's point is not a number).");
+                    }
+
+                    points[j] = new TutorialPoint(x, z);
+                }
+
+                state.m_Streets.Add(new TutorialStreet(points));
+            }
+
+            if (layout >= 3)
+            {
+                state.Folded = r.ReadBoolean();
+            }
+
             return state;
         }
 
@@ -160,7 +212,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             var run = new TutorialRun(tutorial, Step);
-            run.Restore(m_Counts.Where(c => c.Value > 0), Ended);
+            run.Restore(m_Counts.Where(c => c.Value > 0), Ended, m_Streets, Folded);
             return run;
         }
     }

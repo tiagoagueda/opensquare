@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using OpenSquare.Core.Keys;
 
 namespace OpenSquare.Core.Tutorials
 {
@@ -9,10 +11,11 @@ namespace OpenSquare.Core.Tutorials
     /// (<c>game.stat</c>) their conditions read. The counts are of what the
     /// player did since the tutorial started (restarting it sets them back to
     /// zero); the others are the city as it is now.
+    /// <see cref="RoadsBuilt"/> also falls when a street is removed.
     /// </summary>
     public static class TutorialStats
     {
-        /// <summary>Roads built (each road drawn, roundabout or grid counts once).</summary>
+        /// <summary>The player's streets still standing: a road drawn or a roundabout is one, a grid one for each block side.</summary>
         public const string RoadsBuilt = "roads_built";
 
         /// <summary>Cells given a zone (removing zoning does not count).</summary>
@@ -42,6 +45,27 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>Buildings with drinking water now, at the last check of the networks.</summary>
         public const string WateredBuildings = "watered_buildings";
 
+        /// <summary>Buildings with no electricity now (not connected, cut off or shed).</summary>
+        public const string UnpoweredBuildings = "unpowered_buildings";
+
+        /// <summary>Buildings with no drinking water now (not connected, dry or short).</summary>
+        public const string DryBuildings = "dry_buildings";
+
+        /// <summary>Grid connections and power plants standing in the city.</summary>
+        public const string PowerSources = "power_sources";
+
+        /// <summary>Electricity transformers standing in the city.</summary>
+        public const string PowerTransformers = "power_transformers";
+
+        /// <summary>Water connections and water sources standing in the city.</summary>
+        public const string WaterSources = "water_sources";
+
+        /// <summary>Streets with no power cable under them (<see cref="TutorialStreets"/>): bought, free or imported, not the map's own road.</summary>
+        public const string StreetsWithoutPower = "streets_without_power";
+
+        /// <summary>Streets with no water main under them, as <see cref="StreetsWithoutPower"/>.</summary>
+        public const string StreetsWithoutWater = "streets_without_water";
+
         /// <summary>The counts kept by <see cref="TutorialRun.Count"/>.</summary>
         public static readonly IReadOnlyList<string> Counted = new[]
         {
@@ -51,6 +75,7 @@ namespace OpenSquare.Core.Tutorials
         public static readonly IReadOnlyList<string> Names = new[]
         {
             RoadsBuilt, ZoneCellsPainted, HomeZoneCells, JobZoneCells, PowerFacilities, PowerLines, WaterFacilities, WaterMains, PoweredBuildings, WateredBuildings,
+            UnpoweredBuildings, DryBuildings, PowerSources, PowerTransformers, WaterSources, StreetsWithoutPower, StreetsWithoutWater,
         };
 
         /// <summary>True when a zone of this ruleset group gives homes (residential, mixed).</summary>
@@ -156,6 +181,189 @@ namespace OpenSquare.Core.Tutorials
     }
 
     /// <summary>
+    /// The <c>{key:id}</c> placeholder in a step's title, text and hint: it
+    /// prints the key the player has for that action of the key map
+    /// (<see cref="KeyMap"/>). Filled in after translating. Unity-free.
+    /// </summary>
+    public static class TutorialText
+    {
+        const string Opening = "{key:";
+
+        static readonly Regex s_Key = new Regex(@"\{key:([^{}]*)\}", RegexOptions.CultureInvariant);
+
+        /// <summary>What is wrong with a text's placeholders, or null.</summary>
+        public static string Problem(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return null;
+            }
+
+            foreach (Match m in s_Key.Matches(text))
+            {
+                if (KeyMap.Find(m.Groups[1].Value) == null)
+                {
+                    return $"{m.Value} names no action of the key map, such as {{key:road.straight}}";
+                }
+            }
+
+            return s_Key.Replace(text, string.Empty).Contains(Opening) ? "a {key:...} is not closed" : null;
+        }
+
+        /// <summary>
+        /// <paramref name="text"/> with each known <c>{key:id}</c> replaced by
+        /// <paramref name="keyName"/> of the id (null: the key in force as
+        /// <see cref="KeyChord.Display"/> writes it). An unknown one (a
+        /// translation's slip) is left as written.
+        /// </summary>
+        public static string Expand(string text, Func<string, string> keyName = null)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf(Opening, StringComparison.Ordinal) < 0)
+            {
+                return text;
+            }
+
+            return s_Key.Replace(text, m =>
+            {
+                string id = m.Groups[1].Value;
+                if (KeyMap.Find(id) == null)
+                {
+                    return m.Value;
+                }
+
+                return keyName != null ? keyName(id) : KeyBindings.Current.ChordOf(id).Display();
+            });
+        }
+    }
+
+    /// <summary>
+    /// Whether the player may do what a lesson asks (#1998): its tools are not
+    /// locked, and the player's offices may give its commands. Unity-free; the
+    /// interface says what the tools and commands need.
+    /// </summary>
+    public static class TutorialAccess
+    {
+        /// <summary>
+        /// The locked feature that stops <paramref name="tutorial"/>, or null.
+        /// A step is stopped when its <c>tool</c> is locked, or, with no
+        /// <c>tool</c>, when every tool it lights is. <paramref name="featureOf"/>
+        /// gives a HUD id's feature: null when the id is no tool, empty when
+        /// the tool is never locked.
+        /// </summary>
+        public static string LockedFeature(Tutorial tutorial, Func<string, string> featureOf, Func<string, bool> unlocked)
+        {
+            if (tutorial == null || featureOf == null || unlocked == null)
+            {
+                return null;
+            }
+
+            foreach (TutorialStep step in tutorial.Steps)
+            {
+                IEnumerable<string> ids = step.Tool != null ? new[] { step.Tool } : step.Highlight;
+                string locked = null;
+                bool open = false;
+                foreach (string id in ids)
+                {
+                    string feature = featureOf(id);
+                    if (feature == null)
+                    {
+                        continue;
+                    }
+
+                    if (feature.Length == 0 || unlocked(feature))
+                    {
+                        open = true;
+                        break;
+                    }
+
+                    locked = locked ?? feature;
+                }
+
+                if (!open && locked != null)
+                {
+                    return locked;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The first permission a step's <c>command</c> needs that the player
+        /// does not have, or null. <paramref name="permissionOf"/> gives a
+        /// command type's permission (null: none).
+        /// </summary>
+        public static string MissingPermission(Tutorial tutorial, Func<string, string> permissionOf, Func<string, bool> may)
+        {
+            if (tutorial == null || permissionOf == null || may == null)
+            {
+                return null;
+            }
+
+            foreach (TutorialStep step in tutorial.Steps)
+            {
+                string permission = step.Command != null ? permissionOf(step.Command) : null;
+                if (permission != null && !may(permission))
+                {
+                    return permission;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A street the player built in a tutorial, as points along it: four for
+    /// each piece (an eighth, three, five and seven eighths), at most three
+    /// pieces. It stands while a road is under any of them.
+    /// </summary>
+    public sealed class TutorialStreet
+    {
+        /// <summary>Most points kept of one street.</summary>
+        public const int MaxPoints = 12;
+
+        public IReadOnlyList<TutorialPoint> Points { get; }
+
+        public TutorialStreet(IReadOnlyList<TutorialPoint> points)
+        {
+            if (points == null || points.Count <= MaxPoints)
+            {
+                Points = points != null ? new List<TutorialPoint>(points) : new List<TutorialPoint>();
+                return;
+            }
+
+            // A long road keeps its first, middle and last pieces.
+            var kept = new List<TutorialPoint>(MaxPoints);
+            int pieces = points.Count / 4;
+            foreach (int piece in new[] { 0, pieces / 2, pieces - 1 })
+            {
+                for (int i = 0; i < 4; i++) kept.Add(points[piece * 4 + i]);
+            }
+
+            Points = kept;
+        }
+
+        /// <summary>The middle and heading of its middle piece; false when it has too few points.</summary>
+        public bool TryMiddle(out TutorialPoint middle, out float dirX, out float dirZ)
+        {
+            middle = default;
+            dirX = dirZ = 0f;
+            if (Points.Count < 2)
+            {
+                return false;
+            }
+
+            int first = Points.Count >= 4 ? Points.Count / 4 / 2 * 4 + 1 : 0;
+            TutorialPoint a = Points[first], b = Points[first + 1];
+            middle = new TutorialPoint((a.X + b.X) * 0.5f, (a.Z + b.Z) * 0.5f);
+            dirX = b.X - a.X;
+            dirZ = b.Z - a.Z;
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Which applied commands a tutorial counts (issue #642, #643): only the
     /// local player's, so in a shared game another player's roads do not
     /// pass this player's step, and nor do the rules' or the AI's. A command
@@ -230,6 +438,11 @@ namespace OpenSquare.Core.Tutorials
         readonly Dictionary<string, long> m_Counts = new Dictionary<string, long>(StringComparer.Ordinal);
         bool m_ToolSeen;
         bool m_OpenSeen;
+        bool m_SkipJudged;
+        readonly List<TutorialStreet> m_Streets = new List<TutorialStreet>();
+
+        /// <summary>Most streets followed; any beyond are counted and never taken off again.</summary>
+        public const int MaxStreets = 256;
 
         public Tutorial Tutorial { get; }
 
@@ -242,12 +455,31 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>True once the player ended the tutorial early.</summary>
         public bool Abandoned { get; private set; }
 
-        /// <summary>True while a step is showing.</summary>
+        /// <summary>True while it is being played, its card folded or not.</summary>
         public bool Running => !Finished && !Abandoned;
+
+        /// <summary>
+        /// True while the player has put the card aside (#1998). What the
+        /// player does still counts, but no step is passed or left out until
+        /// the card is back, so nothing it says is missed.
+        /// </summary>
+        public bool Folded { get; private set; }
+
+        /// <summary>True once the player closed the card that says it is finished.</summary>
+        public bool Dismissed { get; private set; }
+
+        /// <summary>True while the card is up: a step, or the word that it is finished.</summary>
+        public bool CardUp => (Running && !Folded) || (Finished && !Dismissed);
+
+        /// <summary>True while it needs the HUD's corner, as the card or the button that brings it back; then the goals card steps aside.</summary>
+        public bool HoldsCorner => Running || CardUp;
+
+        /// <summary>True when it stopped or was put aside and can be taken up where it was.</summary>
+        public bool CanResume => !Finished && (Abandoned || Folded);
 
         public TutorialStep Current => Running ? Tutorial.Steps[StepIndex] : null;
 
-        /// <summary>Raised after the step changes, the tutorial finishes, restarts or is ended.</summary>
+        /// <summary>Raised after the step changes, the card is put aside or comes back, and the tutorial finishes, restarts or is ended.</summary>
         public event Action<TutorialRun> Changed;
 
         public TutorialRun(Tutorial tutorial, int startStep = 0)
@@ -268,6 +500,55 @@ namespace OpenSquare.Core.Tutorials
             }
 
             m_Counts[stat] = CountOf(stat) + by;
+        }
+
+        /// <summary>The streets followed, oldest first.</summary>
+        public IReadOnlyList<TutorialStreet> Streets => m_Streets;
+
+        /// <summary>The newest street still standing, for <c>last-road</c> and <c>zone-here</c>; null when none is.</summary>
+        public TutorialStreet LastStreet => m_Streets.Count > 0 ? m_Streets[m_Streets.Count - 1] : null;
+
+        /// <summary>Counts a street the player built (<see cref="TutorialStats.RoadsBuilt"/>) and follows it.</summary>
+        public void StreetBuilt(IReadOnlyList<TutorialPoint> points)
+        {
+            Count(TutorialStats.RoadsBuilt);
+            if (points != null && points.Count > 0 && m_Streets.Count < MaxStreets)
+            {
+                m_Streets.Add(new TutorialStreet(points));
+            }
+        }
+
+        /// <summary>
+        /// Takes off the streets no longer there (undone or pulled down):
+        /// <paramref name="roadAt"/> says whether a road runs under a point.
+        /// </summary>
+        public void DropRemovedStreets(Func<TutorialPoint, bool> roadAt)
+        {
+            if (roadAt == null)
+            {
+                return;
+            }
+
+            for (int i = m_Streets.Count - 1; i >= 0; i--)
+            {
+                bool stands = false;
+                foreach (TutorialPoint p in m_Streets[i].Points)
+                {
+                    if (roadAt(p))
+                    {
+                        stands = true;
+                        break;
+                    }
+                }
+
+                if (!stands)
+                {
+                    m_Streets.RemoveAt(i);
+                    long left = CountOf(TutorialStats.RoadsBuilt) - 1;
+                    if (left > 0) m_Counts[TutorialStats.RoadsBuilt] = left;
+                    else m_Counts.Remove(TutorialStats.RoadsBuilt);
+                }
+            }
         }
 
         /// <summary>Every count kept: the counted statistics and the commands applied (<see cref="TutorialCommands.CountOf"/>), for the save.</summary>
@@ -360,13 +641,32 @@ namespace OpenSquare.Core.Tutorials
 
         /// <summary>
         /// Moves past every step that is done, so a player ahead of the
-        /// tutorial is not held back. Returns how many steps were passed.
+        /// tutorial is not held back, and leaves out a step whose
+        /// <see cref="TutorialStep.SkipIf"/> holds as it begins (judged once,
+        /// at the first check of the step). Returns how many steps were passed;
+        /// none while the card is folded.
         /// </summary>
         public int Check(Func<string, double?> read)
         {
             int passed = 0;
-            while (StepDone(read))
+            while (Running && !Folded)
             {
+                if (!m_SkipJudged)
+                {
+                    m_SkipJudged = true;
+                    if (Current.SkipIf != null && Current.SkipIf.Holds(name => Read(name, read)))
+                    {
+                        Advance();
+                        passed++;
+                        continue;
+                    }
+                }
+
+                if (!StepDone(read))
+                {
+                    break;
+                }
+
                 Advance();
                 passed++;
             }
@@ -396,29 +696,61 @@ namespace OpenSquare.Core.Tutorials
         {
             StepIndex = 0;
             Abandoned = false;
+            Folded = false;
+            Dismissed = false;
             m_ToolSeen = false;
             m_OpenSeen = false;
+            m_SkipJudged = false;
             m_Counts.Clear();
+            m_Streets.Clear();
             Changed?.Invoke(this);
         }
 
-        /// <summary>Takes an ended tutorial up again at the step it ended on (the pause menu's Resume).</summary>
-        public void Resume()
+        /// <summary>
+        /// The card's cross: a step folds to the button that brings it back,
+        /// a finished tutorial's card goes for good. Never ends a tutorial.
+        /// </summary>
+        public void PutAside()
         {
-            if (!Abandoned || Finished)
+            if (!CardUp)
             {
                 return;
             }
 
-            Abandoned = false;
-            m_ToolSeen = false;
-            m_OpenSeen = false;
+            if (Finished) Dismissed = true;
+            else Folded = true;
             Changed?.Invoke(this);
         }
 
-        /// <summary>Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended.</summary>
-        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended)
+        /// <summary>
+        /// Takes a tutorial put aside or ended up again at its step (the
+        /// folded card's button, the pause menu's Resume). One that was put
+        /// aside keeps what the step has seen since.
+        /// </summary>
+        public void Resume()
         {
+            if (!CanResume)
+            {
+                return;
+            }
+
+            if (Abandoned)
+            {
+                Abandoned = false;
+                m_ToolSeen = false;
+                m_OpenSeen = false;
+                m_SkipJudged = false;
+            }
+
+            Folded = false;
+            Changed?.Invoke(this);
+        }
+
+        /// <summary>Puts back what a save kept (<see cref="TutorialSaveState"/>): the counts, and whether it had been ended or put aside.</summary>
+        internal void Restore(IEnumerable<KeyValuePair<string, long>> counts, bool ended, IEnumerable<TutorialStreet> streets = null, bool folded = false)
+        {
+            m_Streets.Clear();
+            if (streets != null) m_Streets.AddRange(streets);
             m_Counts.Clear();
             if (counts != null)
             {
@@ -432,6 +764,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             Abandoned = ended && !Finished;
+            Folded = folded && Running;
         }
 
         /// <summary>Ends the tutorial where it is.</summary>
@@ -443,6 +776,7 @@ namespace OpenSquare.Core.Tutorials
             }
 
             Abandoned = true;
+            Folded = false;
             Changed?.Invoke(this);
         }
 
@@ -451,6 +785,7 @@ namespace OpenSquare.Core.Tutorials
             StepIndex++;
             m_ToolSeen = false;
             m_OpenSeen = false;
+            m_SkipJudged = false;
         }
     }
 }

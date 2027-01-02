@@ -62,7 +62,7 @@ namespace OpenSquare.UI
         /// then Hud (top bar, toolbar, submenus, timeline, console), then Panels (in-game panels and windows), then Menu (the pause menu's pages).
         /// One sheet until M12 split it; a later sheet's rule wins over an earlier one's as a later rule did.
         /// </summary>
-        public static readonly string[] StyleSheetNames = { "Common", "Hud", "Panels", "Menu" };
+        public static readonly string[] StyleSheetNames = { "Common", "Hud", "Panels", "Menu", "Tutorials" };
 
         static StyleSheet[] s_Styles;
 

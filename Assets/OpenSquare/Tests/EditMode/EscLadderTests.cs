@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Presentation.Tools;
+using OpenSquare.UI;
 
 namespace OpenSquare.Tests
 {
@@ -50,6 +51,20 @@ namespace OpenSquare.Tests
             EscLadder.Join(new object(), EscRung.Tool, () => false);
             Assert.That(EscLadder.Press(), Is.False);
             Assert.That(EscLadder.LastTaken, Is.Null);
+        }
+
+        [Test]
+        public void WithALessonsCardUpEscGoesOnToThePauseMenu()
+        {
+            var book = new HudSlotBook();
+            bool closed = false, paused = false;
+            book.Open(HudSlot.Tutorial, "tutorial", () => closed = true);
+            EscLadder.Join(book, EscRung.Panel, book.CloseNewest);
+            EscLadder.Join(book, EscRung.Pause, () => paused = true);
+            Assert.That(EscLadder.Press(), Is.True);
+            Assert.That(EscLadder.LastTaken, Is.EqualTo(EscRung.Pause));
+            Assert.That(paused, Is.True);
+            Assert.That(closed, Is.False);
         }
 
         [Test]

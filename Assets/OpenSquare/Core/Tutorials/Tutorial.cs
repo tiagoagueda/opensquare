@@ -62,6 +62,19 @@ namespace OpenSquare.Core.Tutorials
         /// <summary>True when the camera flies to <see cref="Place"/> as the step begins (unless a tool is in hand).</summary>
         public bool Camera { get; internal set; }
 
+        /// <summary>
+        /// The step is left out when this holds as it begins
+        /// (<c>skip_if = "power_sources &gt;= 1"</c>): the city has what it
+        /// teaches already. Null when the step is always shown.
+        /// </summary>
+        public AchievementCondition SkipIf { get; internal set; }
+
+        /// <summary>True when the land-use plan is drawn on the map while the step shows (<c>plan = true</c>).</summary>
+        public bool ShowPlan { get; internal set; }
+
+        /// <summary>True when the card shows the keys and mouse moves of the camera as pictures (<c>camera_keys = true</c>).</summary>
+        public bool CameraKeys { get; internal set; }
+
         /// <summary>A hint, English, shown only when the player asks for it (the bulb on the card); empty for none.</summary>
         public string Hint { get; internal set; } = string.Empty;
 
@@ -260,6 +273,21 @@ namespace OpenSquare.Core.Tutorials
                 }
             }
 
+            string skipIf = ReadString(table, "skip_if", where);
+            if (skipIf != null)
+            {
+                try
+                {
+                    step.SkipIf = AchievementCondition.Parse(skipIf);
+                }
+                catch (FormatException e)
+                {
+                    throw new ModException($"{where}: skip_if: {e.Message}");
+                }
+            }
+
+            step.ShowPlan = ReadBool(table, "plan", where);
+            step.CameraKeys = ReadBool(table, "camera_keys", where);
             step.Open = ReadString(table, "open", where);
             if (step.Open != null && step.Open.Trim().Length == 0)
             {
@@ -293,6 +321,14 @@ namespace OpenSquare.Core.Tutorials
 
             step.Hint = ReadString(table, "hint", where) ?? string.Empty;
             step.Icon = ReadString(table, "icon", where);
+            foreach ((string key, string value) in new[] { ("title", step.Title), ("text", step.Text), ("hint", step.Hint) })
+            {
+                if (TutorialText.Problem(value) is string problem)
+                {
+                    throw new ModException($"{where}: \"{key}\": {problem}");
+                }
+            }
+
             return step;
         }
 

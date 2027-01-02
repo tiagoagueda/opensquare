@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Terrain;
@@ -68,11 +69,9 @@ namespace OpenSquare.UI
                 case TutorialPlaces.LastRoad:
                     return m_LastRoad?.middle;
                 case TutorialPlaces.ZoneHere:
-                    if (m_LastRoad == null) return null;
-                    (TutorialPoint middle, float dirX, float dirZ) road = m_LastRoad.Value;
-                    TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
-                    return TutorialPlaces.Beside(road.middle, road.dirX, road.dirZ,
-                        (x, z) => map != null && ZoningMap.ZoneAt(map, new float2(x, z)) != null);
+                    return BesideLastRoad(group => group == "residential");
+                case TutorialPlaces.ZoneHereJobs:
+                    return BesideLastRoad(group => group == "commercial" || group == "industrial");
                 case TutorialPlaces.Unpowered:
                     return NearestWith(BuildingProblem.NoPower);
                 case TutorialPlaces.Dry:
@@ -80,6 +79,25 @@ namespace OpenSquare.UI
                 default:
                     return null;
             }
+        }
+
+        /// <summary>Beside the last road, on a side where a zone of these groups may be painted (the land-use plan and protected areas).</summary>
+        TutorialPoint? BesideLastRoad(Func<string, bool> groups)
+        {
+            if (m_LastRoad == null || !MapSession.HasMap) return null;
+            (TutorialPoint middle, float dirX, float dirZ) road = m_LastRoad.Value;
+            TerrainMap map = MapSession.Current;
+            return TutorialPlaces.Beside(road.middle, road.dirX, road.dirZ,
+                (x, z) => ZoningMap.ZoneAt(map, new float2(x, z)) != null,
+                allowed: (x, z) =>
+                {
+                    foreach (ZoneRules zone in ZoneCatalog.Zones)
+                    {
+                        if (groups(zone.Group) && ZoningMap.Allowed(map, zone, new float2(x, z))) return true;
+                    }
+
+                    return false;
+                });
         }
 
         /// <summary>The outside connection of that kind (any kind for null) nearest the map's centre.</summary>

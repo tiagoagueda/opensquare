@@ -19,6 +19,9 @@ namespace OpenSquare.UI
     public struct CityFacts
     {
         public double RoadMetres;
+
+        /// <summary>Of those, the road a generated map starts with (built free): not the player's.</summary>
+        public double MapRoadMetres;
         public int Residents;
         public int Buildings;
         public int TransitLines;
@@ -57,8 +60,15 @@ namespace OpenSquare.UI
         /// <summary>The place it is about, when there is one.</summary>
         public readonly CityBlock? Place;
 
-        public NextGoal(string id, string icon, string text, CityBlock? place = null)
+        /// <summary>
+        /// The tools that do it, the first that can be used is offered: toolbar ids or a lesson's
+        /// highlight entries (<c>zone:residential</c>), or <c>service:fire</c> for the buildings of a service.
+        /// </summary>
+        public readonly string[] Tools;
+
+        public NextGoal(string id, string icon, string text, string[] tools, CityBlock? place = null)
         {
+            Tools = tools;
             Id = id;
             Icon = icon;
             Text = text;
@@ -90,27 +100,28 @@ namespace OpenSquare.UI
                 if (dismissed == null || !dismissed.Contains(goal.Id)) all.Add(goal);
             }
 
-            if (city.RoadMetres < 100)
+            // The map's own road does not count, until there are buildings to show the player has built (#1998).
+            if (city.RoadMetres < 100 || (city.Buildings == 0 && city.RoadMetres - city.MapRoadMetres < 100))
             {
-                Add(new NextGoal("roads", "route", Translations.T("Draw your first road")));
+                Add(new NextGoal("roads", "route", Translations.T("Draw your first road"), new[] { "road.straight" }));
             }
             else if (city.Buildings == 0)
             {
-                Add(new NextGoal("zones", "house", Translations.T("Zone land beside a road so buildings can rise")));
+                Add(new NextGoal("zones", "house", Translations.T("Zone land beside a road so buildings can rise"), new[] { "zone:residential" }));
             }
 
             if (!city.UtilitiesEverywhere) AddUtilities(city, Add);
 
             if (city.Residents >= 200 && city.Unemployment > 0.1)
                 // TRANSLATORS: A text in the next goals. {0} is a percentage
-                Add(new NextGoal("jobs", "briefcase", Translations.T("Make room for jobs: {0}% are looking for work", Percent(city.Unemployment))));
+                Add(new NextGoal("jobs", "briefcase", Translations.T("Make room for jobs: {0}% are looking for work", Percent(city.Unemployment)), new[] { "zone:commercial", "zone:industrial" }));
 
-            if (city.Residents >= 300 && !city.HasFire) Add(new NextGoal("fire", "flame", Translations.T("Build a fire station")));
-            if (city.Residents >= 500 && !city.HasHealth) Add(new NextGoal("health", "heart-pulse", Translations.T("Give residents a place to see a doctor")));
-            if (city.Residents >= 500 && city.TransitLines == 0) Add(new NextGoal("transit", "bus", Translations.T("Start a first transit line")));
-            if (city.Residents >= 500 && !city.HasParks) Add(new NextGoal("parks", "trees", Translations.T("Lay out a park")));
-            if (city.Residents >= 1_000 && !city.HasPolice) Add(new NextGoal("police", "shield", Translations.T("Build a police station")));
-            if (city.Residents >= 2_000 && city.Districts == 0) Add(new NextGoal("district", "map", Translations.T("Draw a district to give a neighbourhood its name")));
+            if (city.Residents >= 300 && !city.HasFire) Add(new NextGoal("fire", "flame", Translations.T("Build a fire station"), new[] { "service:fire" }));
+            if (city.Residents >= 500 && !city.HasHealth) Add(new NextGoal("health", "heart-pulse", Translations.T("Give residents a place to see a doctor"), new[] { "service:health" }));
+            if (city.Residents >= 500 && city.TransitLines == 0) Add(new NextGoal("transit", "bus", Translations.T("Start a first transit line"), new[] { "transport.bus.line" }));
+            if (city.Residents >= 500 && !city.HasParks) Add(new NextGoal("parks", "trees", Translations.T("Lay out a park"), new[] { "service:parks" }));
+            if (city.Residents >= 1_000 && !city.HasPolice) Add(new NextGoal("police", "shield", Translations.T("Build a police station"), new[] { "service:police" }));
+            if (city.Residents >= 2_000 && city.Districts == 0) Add(new NextGoal("district", "map", Translations.T("Draw a district to give a neighbourhood its name"), new[] { "districts" }));
 
             // The next population keeps one place on the card, so there is always something to grow towards.
             NextGoal? population = null;
@@ -120,7 +131,7 @@ namespace OpenSquare.UI
                 {
                     if (city.Residents >= target) continue;
                     // TRANSLATORS: A text in the next goals. {0} is a number
-                    var goal = new NextGoal("population." + target, "users", Translations.T("Reach {0} residents", DisplayUnits.Count(target)));
+                    var goal = new NextGoal("population." + target, "users", Translations.T("Reach {0} residents", DisplayUnits.Count(target)), new[] { "zone:residential" });
                     if (dismissed == null || !dismissed.Contains(goal.Id)) population = goal;
                     break;
                 }
@@ -136,29 +147,29 @@ namespace OpenSquare.UI
         {
             if (city.Buildings > 0)
             {
-                if (!city.HasPower) add(new NextGoal("power.first", "zap", Translations.T("Bring electricity to the first buildings")));
-                if (!city.HasWater) add(new NextGoal("water.first", "droplet", Translations.T("Bring water to the first buildings")));
+                if (!city.HasPower) add(new NextGoal("power.first", "zap", Translations.T("Bring electricity to the first buildings"), new[] { "power.connection", "power.plant" }));
+                if (!city.HasWater) add(new NextGoal("water.first", "droplet", Translations.T("Bring water to the first buildings"), new[] { "water.source" }));
             }
 
             if (city.NoPower.Count > 0)
                 // TRANSLATORS: A text in the next goals. {0} is the where
-                add(new NextGoal("power", "zap", Translations.T("Connect electricity to {0}", Where(city.NoPower)), city.NoPower));
+                add(new NextGoal("power", "zap", Translations.T("Connect electricity to {0}", Where(city.NoPower)), new[] { "power.road" }, city.NoPower));
             if (city.NoWater.Count > 0)
                 // TRANSLATORS: A text in the next goals. {0} is the where
-                add(new NextGoal("water", "droplet", Translations.T("Connect water to {0}", Where(city.NoWater)), city.NoWater));
+                add(new NextGoal("water", "droplet", Translations.T("Connect water to {0}", Where(city.NoWater)), new[] { "water.road" }, city.NoWater));
             if (city.NoSewer.Count > 0)
                 // TRANSLATORS: A text in the next goals. {0} is the where
-                add(new NextGoal("sewers", "waves", Translations.T("Connect sewers to {0}", Where(city.NoSewer)), city.NoSewer));
+                add(new NextGoal("sewers", "waves", Translations.T("Connect sewers to {0}", Where(city.NoSewer)), new[] { "sewage.road" }, city.NoSewer));
 
             if (city.PowerSupplied < Enough)
                 // TRANSLATORS: A text in the next goals. {0} is a percentage
-                add(new NextGoal("power.more", "zap", Translations.T("Make more electricity: {0}% of demand is met", Percent(city.PowerSupplied))));
+                add(new NextGoal("power.more", "zap", Translations.T("Make more electricity: {0}% of demand is met", Percent(city.PowerSupplied)), new[] { "power.plant", "power.connection" }));
             if (city.WaterSupplied < Enough)
                 // TRANSLATORS: A text in the next goals. {0} is a percentage
-                add(new NextGoal("water.more", "droplet", Translations.T("Supply more water: {0}% of demand is met", Percent(city.WaterSupplied))));
+                add(new NextGoal("water.more", "droplet", Translations.T("Supply more water: {0}% of demand is met", Percent(city.WaterSupplied)), new[] { "water.source" }));
             if (city.SewageCollected < Enough)
                 // TRANSLATORS: A text in the next goals. {0} is a percentage
-                add(new NextGoal("sewers.more", "waves", Translations.T("Improve the sewers: {0}% of wastewater is carried away", Percent(city.SewageCollected))));
+                add(new NextGoal("sewers.more", "waves", Translations.T("Improve the sewers: {0}% of wastewater is carried away", Percent(city.SewageCollected)), new[] { "sewage.treatment" }));
         }
 
         /// <summary>"the north block": which side of the city the buildings are on.</summary>

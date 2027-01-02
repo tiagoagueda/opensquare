@@ -74,6 +74,24 @@ namespace OpenSquare.Tests
             return place.Placed;
         }
 
+        /// <summary>What a lesson's skip_if reads (#1998): built free here, as in a free-build city or an import.</summary>
+        [Test]
+        public void ALessonSeesFreeStreetsWithNoLines()
+        {
+            var noMapRoad = new Core.Tutorials.TutorialPoint[0];
+            var start = new float3(-200, 0, 0);
+            Core.Roads.Lanes.CrossSection bare = Core.Roads.Lanes.RoadPresets.Get(Core.Roads.Lanes.RoadPresets.RuralRoad);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Core.Roads.Bezier3.Line(start, new float3(200, 0, 0)), bare, Core.Terrain.TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Power, noMapRoad), Is.EqualTo(1));
+            Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Power, null), Is.Null, "it may be the map's own");
+            var mapRoad = new[] { new Core.Tutorials.TutorialPoint(-200, 0), new Core.Tutorials.TutorialPoint(200, 0) };
+            Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Power, mapRoad), Is.Zero);
+
+            Apply(new LayRoadUtilityCommand(float3.zero, UtilityKind.Power, 4));
+            Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Power, noMapRoad), Is.Zero);
+            Assert.That(UI.TutorialCityStats.StreetsWithout(Em, UtilityKind.Water, noMapRoad), Is.EqualTo(1));
+        }
+
         [Test]
         public void HomesInATownWithCablesAndMainsGetPowerAndWater()
         {

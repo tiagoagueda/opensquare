@@ -181,7 +181,8 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Esc: closes the newest frame shown that has a close and is not
-        /// pinned (the modal slot is the pause menu's own and is left alone).
+        /// pinned (the modal slot is the pause menu's own and is left alone, and
+        /// so is the tutorial's: Esc never puts a lesson away, #1998).
         /// False when there is none, so Esc goes on to the pause menu.
         /// </summary>
         public bool CloseNewest()
@@ -189,7 +190,7 @@ namespace OpenSquare.UI
             Entry newest = null;
             foreach (Entry e in m_Shown.Values)
             {
-                if (e.Slot == HudSlot.Modal || e.Close == null || e.Pinned) continue;
+                if (e.Slot == HudSlot.Modal || e.Slot == HudSlot.Tutorial || e.Close == null || e.Pinned) continue;
                 if (newest == null || e.Opened > newest.Opened) newest = e;
             }
 
