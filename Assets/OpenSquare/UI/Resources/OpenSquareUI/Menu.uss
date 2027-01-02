@@ -1,0 +1,6 @@
+/* The pause menu's pages (issue #1995). Loaded after Panels.uss (Ui.Styles). */
+
+/* Cheat tools: a calendar with the days skipped beside it, coins with the sum. */
+.os-cheat-row { flex-wrap: wrap; }
+.os-root .unity-button.os-cheat { width: auto; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px; margin: 0 4px 4px 0; }
+.os-cheat-figure { margin-left: 4px; }

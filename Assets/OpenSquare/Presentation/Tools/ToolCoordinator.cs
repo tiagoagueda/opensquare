@@ -41,6 +41,12 @@ namespace OpenSquare.Presentation.Tools
         public static bool TextInputActive;
 
         /// <summary>
+        /// True while the pause menu or one of its pages is open, set by the game UI: the game's keys wait meanwhile
+        /// (<see cref="Core.Keys.KeyMap.ActsUnderPauseMenu"/>, issue #1995).
+        /// </summary>
+        public static bool MenuOpen;
+
+        /// <summary>
         /// True while a tool that works on the map is in hand, set by the game
         /// UI each frame. At night the view is lit for building meanwhile
         /// (<see cref="Sky.NightWork"/>, issue #596).
@@ -91,6 +97,7 @@ namespace OpenSquare.Presentation.Tools
             PointerOverUi = null;
             GameUiShowsToolbar = false;
             TextInputActive = false;
+            MenuOpen = false;
             ToolInHand = false;
             BuildsInHand = false;
             Hand = HandState.Look;

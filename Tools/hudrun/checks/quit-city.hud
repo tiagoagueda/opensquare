@@ -10,6 +10,18 @@ note Esc opens the pause menu (a tutorial's first Esc may end the card: up to th
 key-until Escape pause.menu 3
 expect-modal
 shot quit-city-pause.png
+note Space does not start the city behind the menu (#1995)
+key Space
+wait 1
+expect-paused
+note "This city": a city started without cheats has no cheat tools (#1995)
+press pause.this-city
+expect-shown pause.city
+expect-hidden pause.cheats
+expect-modal
+shot quit-city-this-city.png
+press pause.city.back
+expect-shown pause.menu
 note Quit to the main menu asks first, and the question sits centred above the toolbar
 press pause.quit-menu
 expect-shown pause.save-first

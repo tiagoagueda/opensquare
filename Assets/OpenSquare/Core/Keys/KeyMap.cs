@@ -264,6 +264,13 @@ namespace OpenSquare.Core.Keys
         }
 
         /// <summary>
+        /// Whether the action's key still acts while the pause menu or one of its pages is open (issue #1995): closing
+        /// the menu, saving, loading and pictures. Every other key waits, so nothing behind the menu moves or changes.
+        /// </summary>
+        public static bool ActsUnderPauseMenu(string id) =>
+            id == KeyIds.Menu || id == KeyIds.QuickSave || id == KeyIds.QuickLoad || id == KeyIds.Screenshot || id == KeyIds.DebugOverlay;
+
+        /// <summary>
         /// Pairs of actions that can listen at once and have the same key, each pair once. With
         /// <paramref name="chordOf"/> null, the defaults.
         /// </summary>
